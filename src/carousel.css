@@ -1,0 +1,24 @@
+/* Одна карточка героя; стрелки и порядок берутся из списка героев. */
+#ui[data-screen=select] .hero-carousel{position:absolute;top:142px;left:0;right:0;height:382px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none}
+#ui[data-screen=select] .hero-carousel:focus-visible{outline:2px solid #ffe0a0;outline-offset:-5px;border-radius:12px}
+#ui[data-screen=select] .carousel-card{position:relative;width:264px;height:357px;margin:0 auto;padding:10px 13px 9px;text-align:center;overflow:hidden;animation:hero-arrive .18s ease-out}
+#ui[data-screen=select] .carousel-card .hero-role{display:block;font-size:7px;line-height:9px;letter-spacing:.8px}
+#ui[data-screen=select] .carousel-card h2{font-size:26px;line-height:31px;margin:3px 0 0}
+#ui[data-screen=select] .carousel-card .pixel-character{display:block;position:static;width:206px;height:145px;margin:0 auto;object-fit:contain}
+#ui[data-screen=select] .carousel-card .hero-quote{height:15px;margin:0 0 7px;font-size:9px;line-height:15px}
+#ui[data-screen=select] .carousel-card .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px;font-size:9px;text-align:left}
+#ui[data-screen=select] .carousel-card .stats>span{gap:6px;line-height:11px}
+#ui[data-screen=select] .carousel-card .gear-label{font-size:7px;line-height:10px;margin:8px 0 4px;letter-spacing:.3px}
+#ui[data-screen=select] .carousel-card .gear{min-height:47px;gap:12px}
+#ui[data-screen=select] .carousel-card .gear .item-art{width:30px;height:30px}
+#ui[data-screen=select] .carousel-card .gear small{font-size:8px;line-height:10px}
+.carousel-arrow{position:absolute;top:137px;z-index:1;width:44px;height:54px;font-family:Georgia,serif;font-size:38px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 0 #16091e,inset 0 0 0 2px #4c2a50,0 0 9px #190b2f88}
+.carousel-prev{left:3px}.carousel-next{right:3px}
+.carousel-position{height:25px;display:flex;align-items:center;justify-content:center;gap:10px;color:#f4d89c;font-size:9px;text-shadow:0 1px 2px #16091e}
+.carousel-dots{display:flex;gap:5px;align-items:center}.carousel-dots i{display:block;width:5px;height:5px;background:#805b8a;border:1px solid #b78cba;border-radius:50%}.carousel-dots i.active{background:#ffe0a0;border-color:#ffebbd;box-shadow:0 0 4px #edbc7977}
+@keyframes hero-arrive{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#ui[data-screen=select] .carousel-card{animation:none}}
+
+/* Отделяем вспомогательные надписи от пёстрого фонового рисунка. */
+#ui[data-screen=select] .screen-heading>p{display:table;max-width:100%;margin:0 auto;padding:0 6px;font-size:8px;line-height:14px;color:#fff1df;background:#1a1029ed;border-radius:5px;box-shadow:0 0 0 3px #1a1029ed;text-shadow:0 1px 2px #100719}
+#ui[data-screen=select]>.footnote{left:25px;right:25px;bottom:11px;padding:5px 7px;font-size:8px;line-height:12px;color:#f5e4ec;background:#1a1029ed;border:1px solid #a47c984d;border-radius:6px;text-shadow:0 1px 2px #100719}

@@ -1,0 +1,25 @@
+export function bossStatus(run) {
+  if (!run.isBoss) return '';
+  if (run.boss.skill === 'heavy-strike') return `Атак до усиленного удара: ${3 - run.enemy.attacks % 3}`;
+  if (run.boss.skill === 'spore-shield') return run.enemy.shield > 0 ? `Щит босса: ${run.enemy.shield}` : `Атак до нового щита: ${3 - run.enemy.attacks % 3}`;
+  if (run.boss.skill === 'fifth-dodge') {
+    const remaining = 5 - run.enemy.incomingAttacks % 5;
+    return remaining === 1 ? 'Следующий удар героя будет пропущен' : `Уворот через ${remaining} ${remaining === 5 ? 'ударов' : 'удара'} героя`;
+  }
+  return run.enemy.enraged ? 'ЯРОСТЬ: атака +20% · скорость +25%' : 'При половине HP босс впадёт в ярость';
+}
+
+export function bossIntroduction(run, icon) {
+  return `<section class="overlay-page boss-intro" aria-label="Встреча с боссом">
+    <span class="eyebrow">ОПАСНОСТЬ · ЭТАЖ ${run.floor}</span>
+    <h1>Босс преграждает путь</h1>
+    <div class="boss-portrait">${icon(run.enemyId)}</div>
+    <h2>${run.enemyName}</h2>
+    ${run.boss.tribute ? `<p class="boss-tribute">${run.boss.tribute}</p>` : ''}
+    <p class="boss-quote">«${run.boss.quote}»</p>
+    <div class="boss-brief"><b>ОСОБЫЙ ПРИЁМ</b><p>${run.boss.mechanic}</p><span>♥ ${run.enemy.maxHp} &nbsp; ⚔ ${run.enemy.attack} &nbsp; ⬟ ${run.enemy.defense}</span></div>
+    <p class="boss-prize">✦ Победи — получишь легендарную карточку на выбор</p>
+    <button class="gold" data-action="boss-fight">⚔ &nbsp; К БОЮ!</button>
+    <p class="footnote">Бой начнётся, когда будешь готов</p>
+  </section>`;
+}

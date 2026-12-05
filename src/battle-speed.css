@@ -1,0 +1,5 @@
+.battle-controls{display:flex;align-items:center;gap:8px}
+.battle-top .small-title{margin-left:22px}
+.speed-button{display:grid;place-items:center;min-width:43px;height:36px;padding:0 5px;border:2px solid #b18ea9;border-radius:9px;background:linear-gradient(#62426e,#35243f);color:#f5dfbc;font-size:14px;font-weight:900;box-shadow:0 3px 0 #0c0718,inset 0 0 0 1px #30182f;font-variant-numeric:tabular-nums}
+.speed-button.accelerated{border-color:#f4cc74;color:#ffe096;background:linear-gradient(#63424d,#382339);box-shadow:0 3px 0 #0c0718,inset 0 0 0 1px #8f6146}
+.speed-button:hover{filter:brightness(1.12)}

@@ -1,0 +1,52 @@
+import { REWARD_BY_ID } from './data.js';
+import { rewardEffects } from './healing.js';
+import { armorDamageBonus } from './game.js';
+
+export function inventoryStacks(items) {
+  const stacks = new Map();
+  for (const id of items) stacks.set(id, (stacks.get(id) ?? 0) + 1);
+  return [...stacks].map(([id, count]) => ({ item: REWARD_BY_ID[id], count }));
+}
+
+const number = value => Number(value.toFixed(2)).toLocaleString('ru');
+const labels = { attack: 'Атака', defense: 'Защита', maxHp: 'Максимум HP', speed: 'Атак/сек', damageMultiplier: 'Наносимый урон', damageTakenMultiplier: 'Получаемый урон' };
+
+export function stackDescription(item, count, healed) {
+  if (item.skipFloor) return [`Использовано свитков: ${count}. Пропущено этажей без боя: ${count}. Награды за них получены обычным выбором.`];
+  if (item.id === 'cat-in-bag') return ['Неизвестный эффект'];
+  if (item.id === 'safety-textbook') return ['Мультикласс открыт до конца забега: в следующих наградах могут появляться предметы Варвара, Мага и Лучника. Чужие классовые эффекты работают вместе со своими; предметы не выдаются автоматически. Ограничения на копии сохраняются.'];
+  if (item.id === 'bowel-curse') return ['В начале каждого боя, включая боссов, противник получает порчу: его урон −25%. Действует до конца забега; не складывается.'];
+  if (item.id === 'offensive-shield') return ['К урону каждого удара прибавляется 50% текущей защиты. Бонус пересчитывается при изменении брони; не расходует её и не складывается повторно. Учитывает защиту врага и усиления урона.'];
+  if (item.id === 'laser-designator') return ['Каждый третий удар наносит ×3 обычного урона после защиты врага и усилений, до поглощения щитом. Попадания мультикаста считаются отдельно; уклонение врага расходует удар. Счётчик начинается заново на каждом этаже и после второго шанса.'];
+  if (item.id === 'paladin-shield') return [`Каждая копия: +15% текущей защиты, затем +4. Применено ${count} раз.`];
+  return rewardEffects(item).map(effect => {
+    if (effect.stat === 'lifeStealRate') return `Вампиризм: ${number(Math.min(effect.max, effect.firstAdd + effect.add * (count - 1)) * 100)}%`;
+    if (effect.stat === 'hitsPerAttack' || effect.stat === 'evadeEvery') return item.effect;
+    if (effect.stat === 'hp' && effect.fullHeal) return `Каждая копия полностью восстанавливает HP при получении.${healed !== undefined ? ` Всего восстановлено: ${number(healed)} HP.` : ''}`;
+    if (effect.stat === 'hp' && effect.maxHpRate) return `Лечение каждой копии при получении: ${number(effect.maxHpRate * 100)}% ${item.id === 'second-heart' ? 'нового ' : ''}максимума HP, минимум ${effect.add}.${healed !== undefined ? ` Всего восстановлено: ${number(healed)} HP.` : ''}`;
+    if (effect.stat === 'hp') return `Лечение при получении: до ${number((effect.add ?? 0) * count)} HP суммарно`;
+    if (effect.multiply !== undefined) return `${labels[effect.stat]}: ×${number(effect.multiply ** count)}${effect.round ? ' (с округлением при каждой копии)' : ''}`;
+    return `${labels[effect.stat]}: +${number(effect.add * count)}`;
+  });
+}
+
+export function inventoryMarkup(items, itemIcon, itemHealing = {}) {
+  return inventoryStacks(items).map(({ item, count }) => `<article class="inventory-entry inventory-${item.rarity ?? item.tier ?? 'common'}" data-item="${item.id}"><span class="inventory-entry-icon">${itemIcon(item.id)}</span><div class="inventory-entry-copy"><h3>${item.name}</h3><span class="inventory-entry-count">КОПИЙ: ${count}${item.maxCopies ? ` / ${item.maxCopies}` : ''}</span><ul>${stackDescription(item, count, itemHealing[item.id]).map(line => `<li>${line}</li>`).join('')}</ul></div></article>`).join('') || '<p class="empty-inventory">Награды появятся после первой победы</p>';
+}
+
+export function inventoryScreen(run, itemIcon) {
+  const hero = run.hero;
+  const curseStats = hero.enemyDamageMultiplier < 1 ? [['Урон врага под порчей', `×${number(hero.enemyDamageMultiplier)}`]] : [];
+  if (run.items.includes('safety-textbook')) curseStats.push(['Мультикласс', 'Все классовые предметы доступны']);
+  if (hero.armorDamageRate) curseStats.push(['Урон от Наступательного щита', `+${number(armorDamageBonus(hero))} за удар`]);
+  if (hero.criticalEvery) curseStats.push(['Критический удар', `Каждый ${hero.criticalEvery}-й · ×${hero.criticalMultiplier}`]);
+  const stats = [...curseStats, ['Здоровье', `${hero.hp} / ${hero.maxHp}`], ['Атака', number(hero.attack)], ['Защита', number(hero.defense)], ['Атак/сек', number(hero.speed)], ['Наносимый урон', `×${number(hero.damageMultiplier)}`], ['Получаемый урон', `×${number(hero.damageTakenMultiplier)}`], ['Вампиризм', `${number(hero.lifeStealRate * 100)}%`], ['Попаданий за атаку', hero.hitsPerAttack], ['Отмена входящего удара', hero.evadeEvery ? `Каждый ${hero.evadeEvery}-й` : 'Нет']];
+  return `<div class="inventory-overlay"><section class="inventory-panel" role="dialog" aria-modal="true" aria-labelledby="inventory-title"><header class="inventory-header"><div><h2 id="inventory-title">Инвентарь</h2><p>Бой приостановлен · ${run.items.length} улучшений</p></div><button class="square" data-action="close-inventory" aria-label="Закрыть инвентарь">×</button></header><div class="inventory-scroll"><h3 class="inventory-section-title">ТЕКУЩИЕ ХАРАКТЕРИСТИКИ</h3><dl class="inventory-stats">${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl><h3 class="inventory-section-title">ПРЕДМЕТЫ И БОНУСЫ</h3><p class="inventory-help">Показаны все копии каждого предмета. Лечение применяется при получении; процентные бонусы — к характеристике на тот момент.</p><div class="inventory-list">${inventoryMarkup(run.items, itemIcon, run.itemHealing)}</div></div><footer class="inventory-footer"><button class="secondary" data-action="close-inventory">ВЕРНУТЬСЯ В БОЙ</button></footer></section></div>`;
+}
+
+export function inventoryDetails(items, id, itemIcon, itemHealing = {}) {
+  const stack = inventoryStacks(items).find(stack => stack.item.id === id);
+  if (!stack) return '';
+  const { item, count } = stack;
+  return `<div class="inventory-overlay"><section class="inventory-details" role="dialog" aria-modal="true" aria-labelledby="inventory-name"><span class="detail-icon inventory-${item.rarity ?? item.tier ?? 'common'}">${itemIcon(id)}</span><h2 id="inventory-name">${item.name}</h2><p class="inventory-copies">КОПИЙ: ${count}${item.maxCopies ? ` / ${item.maxCopies}` : ''}</p><ul>${stackDescription(item, count, itemHealing[id]).map(line => `<li>${line}</li>`).join('')}</ul><p class="inventory-note">${rewardEffects(item).some(effect => effect.stat === 'hp') ? 'Лечение применяется один раз при получении и ограничено недостающим здоровьем.' : item.id === 'paladin-shield' ? 'Процентный и плоский бонус применяются в указанном порядке при каждом получении.' : 'Суммарный эффект всех копий этого предмета.'}${item.effects?.some(effect => effect.multiply !== undefined) ? ' Проценты применяются последовательно к характеристике на момент получения.' : ''}</p><button class="secondary" data-action="close-item">ПОНЯТНО</button></section></div>`;
+}

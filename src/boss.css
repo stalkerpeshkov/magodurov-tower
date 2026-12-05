@@ -1,0 +1,14 @@
+.boss-intro{padding:28px 22px 17px;background:linear-gradient(#1b0b29eb,#2b1238f5);backdrop-filter:blur(3px)}
+.boss-intro>.eyebrow{color:#ffb478;font-size:9px;letter-spacing:2px}
+.boss-intro h1{font-size:22px;line-height:1.15;margin-top:10px}
+.boss-portrait{height:208px;width:248px;display:grid;place-items:center;margin-top:2px;background:radial-gradient(ellipse,#a53d6b33,transparent 70%)}
+.boss-portrait .pixel-character{width:230px;height:208px;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 3px 3px #10061d) drop-shadow(0 0 5px #ffba5b44)}
+.boss-intro h2{font-size:22px;line-height:1.1;color:#ffce91;margin:1px 0 8px;text-align:center;text-shadow:0 2px #22092d}
+.boss-quote{font-size:10px;line-height:1.4;color:#d5adc8;text-align:center;margin:0 0 14px}
+.boss-tribute{font-size:8px;line-height:1.3;color:#f3ca8a;text-align:center;margin:0 0 8px}
+.boss-brief{width:100%;background:linear-gradient(#493051,#2d193c);border:1px solid #c38a9d;border-radius:9px;padding:12px 14px;text-align:center;box-shadow:inset 0 0 0 2px #23112f}
+.boss-brief>b{font-size:8px;letter-spacing:1.2px;color:#ffc585}.boss-brief p{font-size:11px;line-height:1.5;margin:7px 0 9px;color:#f9dfc5}.boss-brief>span{font-size:10px;color:#cba8cd}
+.boss-prize{font-size:9px;text-align:center;color:#f4cb83;line-height:1.4;margin:14px 0 7px}
+.boss-intro>.gold{min-height:70px;font-size:21px;flex-shrink:0}.boss-intro>.footnote{font-size:8px;margin-top:6px}
+.boss-state{height:18px;line-height:18px;font-size:8px;text-align:center;color:#ffd3a5;background:#431a3fa8;border:1px solid #a16b7a66;border-radius:4px;margin-top:8px;white-space:nowrap}
+#app[data-screen=boss-intro]:after{border-color:#bb7786}

@@ -1,0 +1,67 @@
+// Временный баланс первого прототипа. Стартовая экипировка уже учтена в stats.
+export const HEROES = {
+  barbarian: { id: 'barbarian', damageLabel: 'ФИЗИЧЕСКИЙ УРОН', equipmentIcons: ['axe', 'armor'], name: 'Варвар', role: 'Сила есть. Магия подождёт.', color: '#ffab57', stats: { maxHp: 160, attack: 19, defense: 5, speed: 0.9 }, equipment: ['Ржавый топор', 'Потёртый нагрудник'] },
+  mage: { id: 'mage', damageLabel: 'МАГИЧЕСКИЙ УРОН', equipmentIcons: ['staff', 'book'], name: 'Маг', role: 'Взрывы решают всё. Почти.', color: '#cf91ff', stats: { maxHp: 128, attack: 17, defense: 3, speed: 1.35 }, equipment: ['Трещащий посох', 'Учебник колдовства'] },
+  archer: { id: 'archer', damageLabel: 'ФИЗИЧЕСКИЙ УРОН', equipmentIcons: ['compound-bow', 'bathrobe'], name: 'Лучник', role: 'Из душа. Сразу в душу.', color: '#bbdf60', stats: { maxHp: 144, attack: 13, defense: 3, speed: 1.65 }, equipment: ['Блочный лук', 'Банный халат'] },
+};
+export const ENEMIES = [
+  { id: 'mushroom', name: 'Грибной сектант', stats: { maxHp: 75, attack: 10, defense: 2, speed: 0.75 } },
+  { id: 'goblin', name: 'Гоблин-коуч', stats: { maxHp: 64, attack: 9, defense: 1, speed: 1 } },
+  { id: 'skeleton', name: 'Скелет-бюрократ', stats: { maxHp: 88, attack: 12, defense: 3, speed: 0.65 } },
+  { id: 'orc-masseur', name: 'Орк-массажист', minFloor: 6, spriteSize: 191, spriteX: 262, stats: { maxHp: 100, attack: 14, defense: 1, speed: 0.45 } },
+  { id: 'rat-storekeeper', name: 'Крыса-кладовщик', minFloor: 6, spriteSize: 183, spriteX: 262, stats: { maxHp: 68, attack: 8, defense: 0, speed: 1.15 } },
+  { id: 'mimic-discount', name: 'Мимик-дисконт', minFloor: 6, spriteSize: 183, spriteX: 262, stats: { maxHp: 100, attack: 7, defense: 5, speed: 0.5 } },
+  { id: 'fairy-support', name: 'Фея техподдержки', minFloor: 11, spriteSize: 170, spriteX: 262, stats: { maxHp: 52, attack: 7, defense: 1, speed: 1.3 } },
+  { id: 'expired-knight', name: 'Рыцарь просроченного ордена', minFloor: 11, spriteSize: 191, spriteX: 262, stats: { maxHp: 84, attack: 10, defense: 6, speed: 0.5 } },
+  { id: 'slime-sommelier', name: 'Слизень-сомелье', minFloor: 11, spriteSize: 183, spriteX: 262, stats: { maxHp: 96, attack: 9, defense: 0, speed: 0.7 } },
+  { id: 'sarcastic-kim', name: 'Еxxчий Ким', rarity: 'rare', weight: 0.2, minFloor: 16, spriteSize: 191, spriteX: 262, stats: { maxHp: 90, attack: 11, defense: 2, speed: 0.7 } },
+  { id: 'lady-pronhabl', name: 'Госпожа Пронхабл', rarity: 'rare', weight: 0.2, minFloor: 16, spriteSize: 191, spriteX: 262, stats: { maxHp: 96, attack: 10, defense: 3, speed: 0.8 } },
+  { id: 'irkutsk-seal', name: 'Иркутский тюлень', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
+];
+export const enemiesForFloor = floor => ENEMIES.filter(enemy => (enemy.minFloor ?? 1) <= floor);
+export const BOSSES = [
+  { id: 'boss-false-king', name: 'Барон Самозван', arena: 'arena-throne', quote: 'Корону купил. Подданных забыл.', mechanic: 'Каждый третий удар наносит ×1,6 урона.', skill: 'heavy-strike', stats: { maxHp: 92, attack: 11, defense: 3, speed: 0.66 } },
+  { id: 'boss-fungal-pope', name: 'Верховный гриб', arena: 'arena-catacombs', quote: 'Ты ещё не вступил в нашу грибницу?', mechanic: 'После каждой третьей атаки получает щит на 10% своего максимального HP.', skill: 'spore-shield', stats: { maxHp: 90, attack: 10, defense: 2, speed: 0.72 } },
+  { id: 'boss-necro-auditor', name: 'Некроаудитор', arena: 'arena-laboratory', quote: 'За смерть без декларации — штраф.', mechanic: 'При половине HP один раз входит в ярость: +20% атаки и +25% скорости.', skill: 'audit-rage', stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
+  { id: 'boss-hod-kotami', name: 'ХОД КОТАМИ', tribute: 'Гостевой босс · подкаст «Ход Котами»', arena: 'arena-throne', quote: 'Пятый удар? Обсудим после выпуска.', mechanic: 'Каждый пятый удар героя проходит мимо и не наносит урона.', skill: 'fifth-dodge', stats: { maxHp: 78, attack: 10, defense: 2, speed: 0.85 } },
+];
+export const REWARDS = [
+  { id: 'safety-textbook', art: 'safety-textbook', tier: 'rare', weight: 0.35, unique: true, maxCopies: 1, name: 'Учебник ОБЖ', effect: 'Мультикласс: в наградах могут появляться предметы всех классов', joke: 'Основы Безрассудной Жизнедеятельности.', effects: [] },
+  { id: 'laser-designator', art: 'laser-designator', tier: 'rare', weight: 0.35, heroes: ['archer'], unique: true, maxCopies: 1, name: 'Лазерный целеуказатель', effect: 'Каждый третий удар — критический: ×3 урона', joke: 'Древняя эльфийская технология. Батарейки отдельно.', effects: [{ stat: 'criticalEvery', set: 3 }, { stat: 'criticalMultiplier', set: 3 }] },
+  { id: 'offensive-shield', art: 'offensive-shield', tier: 'rare', weight: 0.35, heroes: ['barbarian'], unique: true, maxCopies: 1, name: 'Наступательный щит', effect: 'Каждый удар: дополнительный урон равен 50% текущей защиты', joke: 'Садиться уже поздно. Защищайся.', effects: [{ stat: 'armorDamageRate', set: 0.5 }] },
+  { id: 'bowel-curse', art: 'bowel-curse', tier: 'rare', weight: 0.35, heroes: ['mage'], unique: true, maxCopies: 1, name: 'Порча на понос', effect: 'Урон противника −25% в каждом бою', joke: 'Противнику не по себе. Очень не по себе.', effects: [{ stat: 'enemyDamageMultiplier', set: 0.75 }] },
+  { id: 'axe', icon: '⚔', name: 'Топор внушения', effect: '+4 к атаке', joke: 'Весомый аргумент в любом споре.', stat: 'attack', value: 4 },
+  { id: 'armor', icon: '⬟', name: 'Броня самомнения', effect: '+2 к защите', joke: 'Пробить сложно. Переубедить невозможно.', stat: 'defense', value: 2 },
+  { id: 'heart', icon: '♥', name: 'Запасное мужество', effect: '+30 к максимальному и текущему HP', joke: 'Теперь страшно немного дольше.', effects: [{ stat: 'maxHp', add: 30 }, { stat: 'hp', add: 30 }] },
+  { id: 'boots', icon: 'ϟ', name: 'Тапки паникёра', effect: '+0,15 атаки в секунду', joke: 'Беги, пока не передумал.', stat: 'speed', value: 0.15 },
+  { id: 'potion', icon: '✚', name: 'Зелье «И так сойдёт»', effect: 'Лечение: 20% максимума HP, минимум 45; +1 к защите', joke: 'Побочные эффекты: желание жить.', effects: [{ stat: 'hp', add: 45, maxHpRate: 0.2 }, { stat: 'defense', add: 1 }] },
+  { id: 'feast', icon: '❋', name: 'Обед некроманта', effect: 'Лечение: 30% максимума HP, минимум 75', joke: 'Свежесть — понятие относительное.', stat: 'hp', value: 75, healRate: 0.3 },
+  { id: 'elven-bread', art: 'elven-bread', tier: 'rare', weight: 0.1, name: 'Хлеб эльфов', effect: 'Полностью восстанавливает HP; +0,15 атаки в секунду', joke: 'Одного кусочка хватит. Но ты уже съел всё.', effects: [{ stat: 'hp', fullHeal: true }, { stat: 'speed', add: 0.15 }] },
+  { id: 'fate-scroll', art: 'fate-scroll', tier: 'mythic', weight: 0.002, skipFloor: true, name: 'Свиток обхода судьбы', effect: 'Пропускает следующий этаж, даже босса, и сразу открывает выбор награды', joke: 'Этот бой мог быть письмом.', effects: [] },
+];
+export const SPECIAL_REWARDS = [
+  { id: 'folya-blessing', art: 'folya-blessing', rarity: 'legendary', unique: true, maxCopies: 1, name: 'Благословение Фоли', effect: '+20 к защите, одна копия за забег', joke: 'Гостевой дар', effects: [{ stat: 'defense', add: 20 }] },
+  { id: 'titan-axe', art: 'titan-axe', rarity: 'legendary', name: 'Топор последнего слова', effect: '+10 к атаке и +2 к защите', joke: 'После него возражения не принимаются.', effects: [{ stat: 'attack', add: 10 }, { stat: 'defense', add: 2 }] },
+  { id: 'archmage-boots', art: 'archmage-boots', rarity: 'legendary', name: 'Сапоги архискорохода', effect: '+0,35 атаки/сек и +5 к атаке', joke: 'Сначала ударил. Потом поздоровался.', effects: [{ stat: 'speed', add: 0.35 }, { stat: 'attack', add: 5 }] },
+  { id: 'second-heart', art: 'second-heart', rarity: 'legendary', name: 'Сердце упрямого титана', effect: '+60 к максимуму HP; лечение 30% нового максимума, минимум 60', joke: 'Умирать? У меня ещё дела.', effects: [{ stat: 'maxHp', add: 60 }, { stat: 'hp', add: 60, maxHpRate: 0.3 }] },
+  { id: 'counts-gift', art: 'counts-gift', rarity: 'legendary', maxCopies: 6, name: 'Подарок Графа', effect: 'Вампиризм 10%; повторы +3 п.п., максимум 25%', joke: 'Граф просил вернуть чистым.', effects: [{ stat: 'lifeStealRate', firstAdd: 0.1, add: 0.03, max: 0.25 }] },
+  { id: 'paladin-shield', art: 'paladin-shield', rarity: 'legendary', name: 'Щит Паладина', effect: '+15% к текущей защите, затем +4 к защите', joke: 'Светлая сторона. Тяжёлый аргумент.', effects: [{ stat: 'defense', multiply: 1.15 }, { stat: 'defense', add: 4 }] },
+  { id: 'strange-device', art: 'strange-device', rarity: 'legendary', unique: true, name: 'Странный предмет', effect: 'Мультикаст: 2 попадания за одну атаку', joke: 'Экран разбит. Реальность — тоже.', effects: [{ stat: 'hitsPerAttack', set: 2 }] },
+  { id: 'pretenders-relic', art: 'pretenders-relic', rarity: 'legendary', name: 'Реликвия Самозвана', effect: '+20% к наносимому урону', joke: 'Власть кулака подтверждена печатью.', effects: [{ stat: 'damageMultiplier', multiply: 1.2 }] },
+  { id: 'vidocq-mask', art: 'vidocq-mask', rarity: 'legendary', unique: true, name: 'Видок', effect: 'Каждый пятый удар противника не наносит урон', joke: 'В зеркале сегодня кто-то другой.', effects: [{ stat: 'evadeEvery', set: 5 }] },
+  { id: 'cat-in-bag', art: 'cat-in-bag', rarity: 'legendary', name: 'Кот в мешке', effect: 'Неизвестный эффект', joke: 'Не развязывать. Он всё контролирует.', effects: [] },
+  { id: 'hungry-axe', art: 'hungry-axe', rarity: 'cursed', name: 'Голодный топор', effect: '+14 к атаке', cost: 'Получаемый урон ×1,2 до конца забега', joke: 'Любит кровь. Твою тоже.', effects: [{ stat: 'attack', add: 14 }, { stat: 'damageTakenMultiplier', multiply: 1.2 }] },
+  { id: 'debtor-boots', art: 'debtor-boots', rarity: 'cursed', name: 'Сапоги взаймы у смерти', effect: '+0,5 атаки в секунду', cost: '−15% максимума HP до конца забега', joke: 'Быстрые ноги. Мелкий шрифт.', effects: [{ stat: 'speed', add: 0.5 }, { stat: 'maxHp', multiply: 0.85, round: true }] },
+  { id: 'coward-armor', art: 'coward-armor', rarity: 'cursed', name: 'Доспех трусливого демона', effect: '+8 к защите', cost: '−15% текущей атаки до конца забега', joke: 'Не больно. Но как-то неубедительно.', effects: [{ stat: 'defense', add: 8 }, { stat: 'attack', multiply: 0.85 }] },
+];
+export const ALL_REWARDS = [...REWARDS, ...SPECIAL_REWARDS];
+export const REWARD_BY_ID = Object.fromEntries(ALL_REWARDS.map(reward => [reward.id, reward]));
+
+export const FLOORS = [
+  { name: 'Магическая лаборатория', frame: 0, texture: 'arena-laboratory' },
+  { name: 'Тронный зал лжекороля', frame: 1, texture: 'arena-throne' },
+  { name: 'Грибные катакомбы', frame: 2, texture: 'arena-catacombs' },
+  { name: 'Земли Мияд-Заки', frame: 3, texture: 'arena-miyad-zaki' },
+  { name: 'Черная бездна', frame: 4, texture: 'arena-black-abyss' },
+];
+export const BALANCE = { hpGrowth: 0.17, attackGrowth: 0.12, defenseEvery: 4, bossHpMultiplier: 1.2, bossAttackMultiplier: 1.05 };

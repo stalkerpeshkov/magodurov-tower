@@ -1,0 +1,97 @@
+/* Иллюстрации созданы отдельно от живого текста и элементов управления. */
+#arena canvas{width:360px!important;height:640px!important;image-rendering:auto}
+.enemy-rarity{display:table;margin:7px auto 0;padding:3px 8px;border:1px solid #83c8df;border-radius:5px;background:#21132ee8;color:#bdefff;font-size:8px;font-weight:900;letter-spacing:.6px;line-height:1.2}
+:root[data-clean-sprites="true"] .pixel-character,:root[data-clean-sprites="true"] .hud-portrait img{filter:none!important}
+.reward-card.reward-rare{height:112px;min-height:112px;filter:drop-shadow(0 0 4px #71c9ec99)}
+.reward-card.reward-mythic{height:112px;min-height:112px;filter:drop-shadow(0 0 5px #da8bffcc)}
+.mythic-label{display:block;font-size:7px;font-style:normal;font-weight:900;letter-spacing:.5px;color:#853791;margin-bottom:4px}
+.overlay-page:has(.reward-mythic) .subheading{margin-bottom:12px}
+.overlay-page:has(.reward-mythic) .medallion{margin-bottom:9px}
+.rare-label{display:block;font-size:7px;font-style:normal;font-weight:900;letter-spacing:.5px;color:#256a7b;margin-bottom:4px}
+.inventory>.inventory-rare,.detail-icon.inventory-rare{border-color:#8ad9e6;box-shadow:0 0 4px #71c9ec55}
+:root{color:#fff0ce}
+#app{background:#1b1030}
+#app:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;border:3px solid #65476b;box-shadow:inset 0 0 0 1px #c19aaf66,inset 0 0 35px #10071b70}
+.game-logo{position:absolute;width:292px;height:195px;object-fit:contain;top:14px;left:34px;filter:drop-shadow(0 5px 3px #190a2b99)}
+.blog{z-index:3;right:12px;top:13px;width:32px;height:34px;font-size:20px;border-radius:7px}
+.menu-copy{top:207px;left:30px;width:300px;padding:7px 10px;color:#fff1d5;font-weight:600;text-shadow:0 1px 2px #100719;font-size:10px;line-height:1.4;background:#1a1029ed;border:1px solid #a47c9866;border-radius:9px;box-shadow:0 3px 10px #10071966}
+.menu-bottom{left:13px;right:13px;bottom:14px}
+.gold{background:transparent url('/art/ui-gold-button.png') center/100% 100% no-repeat;border:0;box-shadow:none;border-radius:0;min-height:68px;padding:22px 15px 21px;filter:drop-shadow(0 4px 3px #170c2190);color:#381b21;font-weight:900;text-shadow:0 1px #ffeab0}
+.gold:hover{filter:drop-shadow(0 0 7px #fbc94070) brightness(1.06)}
+.gold:active{transform:translateY(2px)}
+.play{height:86px;font-size:27px;letter-spacing:.2px;padding-bottom:25px;padding-top:23px}
+.leaderboard{height:158px;margin-top:10px;background:transparent url('/art/ui-parchment.png') center/100% 100% no-repeat;border:0;box-shadow:none;border-radius:0;padding:26px 38px 20px;color:#503047}
+.leaderboard .eyebrow{font-size:9px;letter-spacing:.4px;border-bottom:1px solid #a57b6455;padding-bottom:6px;color:#5b3449}
+.leaderboard p{font-size:10px;line-height:1.35;margin:0;color:#603b50}
+.trophy{height:46px;margin:0;display:grid;place-items:center}
+.trophy .item-art{width:42px;height:42px;filter:sepia(.4) saturate(.7)}
+.version{font-size:6px;margin-top:7px;color:#f4deeb;text-shadow:0 1px #190d25;background:#1a1029ed;border:1px solid #a47c984d;border-radius:6px;padding:5px 7px;line-height:10px}
+.item-art{display:inline-block;width:40px;height:40px;flex-shrink:0;background-image:url('/art/item-atlas.png');background-size:300% 300%;background-repeat:no-repeat;vertical-align:middle;filter:drop-shadow(0 2px 1px #1e0b2b99)}
+.item-axe{background-position:0 0}.item-armor{background-position:50% 0}.item-heart{background-position:100% 0}
+.item-boots{background-position:0 50%}.item-potion{background-position:50% 50%}.item-feast{background-position:100% 50%}
+.item-staff{background-position:0 100%}.item-book{background-position:50% 100%}.item-crown{background-position:100% 100%}
+#ui[data-screen=select]{background:linear-gradient(#180d2a33,#180d2a88)}
+.small-title{color:#ffe3a3;text-shadow:0 2px 2px #1c0b27;letter-spacing:1.1px}.small-title span{color:#ff72b2}
+#ui[data-screen=select]>.small-title{margin-top:20px}
+.screen-heading h1{background:transparent url('/art/ui-parchment.png') center/100% 100% no-repeat;padding:20px 12px 14px;color:#4d253b;font-family:'Rubik',Arial,sans-serif;font-weight:900;font-size:24px;text-transform:uppercase;margin:0 0 5px}
+#ui[data-screen=select] .screen-heading{top:57px;left:14px;right:14px}
+.screen-heading>.eyebrow{display:none}.screen-heading>p{font-size:8px;color:#f5e0d4;text-shadow:0 1px 2px #180921}
+#ui[data-screen=select] .hero-grid{top:147px;left:13px;right:13px;gap:10px}
+#ui[data-screen=select] .hero-card{padding:9px 7px 7px;border:3px solid #9b6f9e;border-radius:14px;background:radial-gradient(ellipse at 50% 22%,#71417b66,transparent 45%),linear-gradient(#35213fe8,#21132ff5);box-shadow:inset 0 0 0 2px #30162f,inset 0 0 0 3px #bc91ac55,0 4px 0 #11091d}
+#ui[data-screen=select] .hero-card.selected{border-color:#ffdf7b;box-shadow:inset 0 0 0 2px #a95937,inset 0 0 16px #e8a84425,0 0 12px #ffd26566,0 4px 0 #4c2b27}
+.hero-role{font-size:6px;letter-spacing:.2px}.hero-card h2{text-align:center;color:#ffe5b5;text-transform:uppercase;text-shadow:0 2px #2d142e}
+#ui[data-screen=select] .hero-card h2{margin:4px 0 2px;font-size:21px}
+#ui[data-screen=select] .hero-card .pixel-character{height:110px;width:156px;max-width:none;position:relative;left:calc(50% - 78px);object-fit:contain;image-rendering:auto;filter:drop-shadow(0 5px 3px #170a2566)}
+#ui[data-screen=select] .hero-quote{height:24px;font-size:7px;line-height:1.4;color:#ead2d9}
+#ui[data-screen=select] .stats{background:linear-gradient(110deg,#f4d7ac,#d4aa86);color:#583248;border:1px solid #b88b6c;border-radius:6px;padding:7px 6px;gap:4px;font-size:8px;box-shadow:inset 0 0 8px #98694355}
+.stats b{color:#51293b}
+#ui[data-screen=select] .gear-label{text-align:center;font-size:5.8px;color:#f3ce98;letter-spacing:0;margin:8px 0 4px}
+#ui[data-screen=select] .gear{display:grid;grid-template-columns:1fr 1fr;gap:5px;min-height:52px;font-size:6px;text-align:center;line-height:1.2;color:#ead7cf}
+.gear>span{display:flex;align-items:center;flex-direction:column;gap:2px}.gear .item-art{width:30px;height:30px;border:1px solid #b38a73;border-radius:5px;background-color:#29182c}.gear small{font-size:7px;line-height:1.2}
+#ui[data-screen=select] .selection-mark{font-size:6px;margin-top:5px}
+#ui[data-screen=select] .start{left:12px;width:336px;bottom:37px;min-height:72px;font-size:17px;padding-top:23px;padding-bottom:25px}
+#ui[data-screen=select]>.footnote{font-size:8px;bottom:16px;text-shadow:0 1px #1b0b29}
+.battle-top{margin:12px 13px;position:relative;z-index:1}.battle-top .small-title{font-size:10px}.battle-top .small-title span{font-size:12px}.run-score{background:#301b40b5;border:1px solid #b78ea2;border-radius:7px;padding:8px 5px;font-size:12px}
+.floor-heading{top:62px;left:45px;width:270px;height:92px;padding:10px 15px 16px;background:transparent url('/art/ui-parchment.png') center/100% 100% no-repeat}
+.floor-heading>.eyebrow{display:none}.floor-heading h1{font-family:'Rubik',Arial,sans-serif;font-size:27px;color:#4a2339;text-shadow:none;margin:13px 0 2px;font-weight:900;line-height:1.1}.floor-heading p{color:#673950;font-size:8px;font-weight:600}.versus{top:313px;color:#ffe196;font-size:17px;left:168px;opacity:.85;text-shadow:0 2px #271036,2px 0 #271036,-2px 0 #271036}
+.combat-bottom{left:12px;right:12px;bottom:16px}.health-grid{gap:15px}.health-card{position:relative;padding-left:31px;min-height:39px}.health-card b{font-size:7.5px;text-shadow:0 2px #1b0928;margin:2px 0 6px;min-height:18px;white-space:normal}
+.hud-portrait{position:absolute;width:34px;height:40px;left:-3px;top:1px;border:2px solid #bd90a0;border-radius:6px;background:linear-gradient(#654472,#2b173d);box-shadow:0 2px 0 #15091f,inset 0 0 0 1px #39203f;overflow:hidden;z-index:1}.hud-portrait img{width:58px;height:58px;max-width:none;object-fit:contain;position:absolute;left:-14px;top:-3px;image-rendering:auto}.health-track{height:21px;border-radius:4px;border-color:#a5788b;box-shadow:0 1px 0 #17081d}.health-track>span{font-size:9px}.health-track>div{background:linear-gradient(#ffaaa1,#e64c66 40%,#b62e56)}.health-card:nth-child(2) .health-track>div{background:linear-gradient(#cda0f2,#9256b4)}
+.battle-stats{font-size:9px;margin-top:12px;background:#2513318f;padding:7px 8px;border-radius:5px;border:1px solid #6d456b77;gap:16px}.battle-status{margin-top:17px;background:transparent url('/art/ui-parchment.png') center/100% 100% no-repeat;border:0;border-radius:0;height:65px;padding:20px 33px;color:#48233c}.battle-status b{color:#48233c;font-size:13px;font-weight:900}.battle-status .muted{font-size:7px;color:#744960}.pulse{width:5px;height:5px;background:#729843}.battle-tip{font-size:8px;margin:7px 0 12px;color:#f1d8dd;text-shadow:0 2px #1c0b29}.inventory{height:29px}.inventory>span:not(.empty-inventory){width:29px;height:29px;background:#38213f;border-color:#b18b8e}.inventory .item-art{width:25px;height:25px}.empty-inventory{color:#b89bb9;font-size:7px}.text-button{margin-top:12px;font-size:8px;color:#d7b6cb;text-shadow:0 1px #1a0925}
+.square{border:2px solid #c095ae;background:linear-gradient(135deg,#826088,#352142);box-shadow:0 0 0 1px #21102d,0 3px 0 #180b23,inset 0 0 0 2px #4c2a50;border-radius:9px}.square:hover{filter:brightness(1.2)}
+.overlay-page{background:linear-gradient(#180c2cd9,#21112ff5);padding-top:37px;backdrop-filter:blur(3px)}.overlay-page h1{font-family:'Rubik',Arial,sans-serif;font-weight:900;color:#ffdf9a;font-size:23px;text-shadow:0 3px #2d143a}.medallion{background:transparent;border:0;box-shadow:none;width:65px;height:65px;margin-bottom:15px;position:relative;color:transparent}.medallion:after{content:'';position:absolute;inset:0;background:url('/art/item-atlas.png') 100% 100%/300% 300% no-repeat;filter:drop-shadow(0 2px 8px #f7ca6866)}.subheading{color:#dbbfd4;font-size:9px;margin:10px 0 20px}.reward-list{gap:10px}.reward-card{height:101px;min-height:101px;border:0;border-radius:0;box-shadow:none;background:transparent url('/art/ui-parchment.png') center/100% 100% no-repeat;padding:24px 24px 18px 22px;gap:7px}.reward-card:hover{background-color:transparent;filter:brightness(1.1)}.reward-card b{font-size:10px;color:#4f283d}.reward-card strong{font-size:8px;color:#76503c;margin:4px 0}.reward-card small{font-size:6.7px;color:#6b4750;line-height:1.2}.reward-icon{border:0;background:transparent;width:39px;height:43px;box-shadow:none}.reward-icon .item-art{width:40px;height:40px}.reward-arrow{font-size:20px;color:#855139;margin-left:auto}.survivor{margin-top:18px;color:#f1b5a7}.survivor span{color:#c7a8ca}.overlay-page .footnote{color:#bfa1c3}
+.defeat{padding-top:47px}.defeat .medallion{color:#f2d4a8;font-size:65px;text-shadow:0 4px #3d1b4e;transform:rotate(-8deg)}.defeat .medallion:after{display:none}.defeat h1{font-size:24px}.result{background:transparent url('/art/ui-parchment.png') center/100% 100% no-repeat;border:0;height:184px;padding:32px 25px 20px;margin:0 0 15px}.result>span{color:#6a4051;font-size:9px;letter-spacing:1.4px}.result>strong{color:#66344b;text-shadow:0 2px #fae6b7;font-family:'Rubik',Arial,sans-serif;font-size:66px;font-weight:900;line-height:1.3}.result p{color:#7a4b55;font-size:9px}.defeat .gold{font-size:18px;min-height:73px}.secondary{background:linear-gradient(#56395f,#321d42);border:2px solid #a67b9e;box-shadow:inset 0 0 0 2px #321b3e,0 3px #170a23;color:#f1d4bd;margin-top:10px;padding:13px}.pause-overlay{background:#1a0d2bf2;z-index:3}.pause-overlay .gold{font-size:15px}
+#loading{background:#1b1030 url('/art/tower-courtyard.png') center/cover no-repeat;text-shadow:0 2px #16081f,0 0 12px #16081f;color:#ffe2a9;font-weight:800;box-shadow:inset 0 0 150px 80px #13091cb0}
+.hud-portrait img{width:96px;height:96px;left:-31px;top:-23px}
+.health-card b{font-size:8px;padding-left:8px}
+.reward-card:hover{background:transparent url('/art/ui-parchment.png') center/100% 100% no-repeat;filter:brightness(1.08)}
+@media(prefers-reduced-motion:reduce){.gold:hover{filter:none}}
+/* Тот же лёгкий контур для персонажей в карточках и небольших портретах. */
+#ui[data-screen=select] .hero-card .pixel-character{filter:drop-shadow(1px 0 0 #160b24) drop-shadow(-1px 0 0 #160b24) drop-shadow(0 1px 0 #160b24) drop-shadow(0 -1px 0 #160b24) drop-shadow(0 0 1px #ffe6b666) drop-shadow(2px 4px 3px #10091b99)}
+.hud-portrait img{filter:drop-shadow(1px 1px 0 #160b24) drop-shadow(-1px -1px 0 #160b24)}
+
+/* Компактный статус без растянутой пергаментной рамки. */
+.battle-status{width:196px;height:42px;margin:17px auto 0;padding:10px 16px;justify-content:center;gap:9px;background:linear-gradient(#4d305a,#2b193a);border:1px solid #c5a078;border-radius:7px;box-shadow:inset 0 0 0 2px #26132f,0 3px 5px #10071b66}
+.battle-status b{font-size:14px;line-height:1;color:#ffe3ab;letter-spacing:.4px;text-shadow:0 1px #24102d}
+.battle-status .pulse{width:6px;height:6px;flex-shrink:0;background:#b6d77d;box-shadow:0 0 6px #a0df7455}
+
+/* Каждый пятый этаж: особая карточка с явным бонусом и ценой проклятия. */
+.reward-legendary,.reward-cursed{height:124px;min-height:124px;position:relative;padding-top:21px;padding-bottom:19px}
+.reward-legendary{filter:drop-shadow(0 0 5px #f4c35890)}
+.reward-cursed{filter:drop-shadow(0 0 5px #b756e790)}
+.rarity-label{display:block;font-style:normal;font-size:8px;font-weight:900;letter-spacing:.5px;line-height:1.2;margin-bottom:4px;color:#925206}
+.reward-cursed .rarity-label{color:#772990}
+.reward-copy{min-width:0}
+.reward-cost{display:block;font-size:8px;line-height:1.25;font-weight:700;color:#9a284d;margin:4px 0}
+.reward-legendary strong,.reward-cursed strong{font-size:8px;line-height:1.25}
+.reward-cursed small,.reward-legendary small{font-size:6.5px}
+.inventory>.inventory-legendary{border-color:#f5c85c!important;box-shadow:0 0 4px #f5c85c55}
+.inventory>.inventory-cursed{border-color:#c67ae7!important;box-shadow:0 0 4px #b14edf66}
+.item-art.item-unique{background:none;object-fit:contain;image-rendering:auto;display:block}
+.reward-legendary .reward-icon,.reward-cursed .reward-icon{width:45px;flex-basis:45px}
+.reward-icon .item-unique{width:45px;height:49px}
+.reward-legendary .item-unique{filter:drop-shadow(0 0 2px #eab64b66) drop-shadow(0 2px 1px #24102c88)}
+.reward-cursed .item-unique{filter:drop-shadow(0 0 2px #a647d466) drop-shadow(0 2px 1px #24102c88)}
+.inventory .item-unique{width:25px;height:25px}
+
+
+
