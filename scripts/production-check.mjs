@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { chromium } from '@playwright/test';
+
+// Проверяем собранный dist на вложенном URL, а не исходники через Vite.
+const dist = path.resolve('dist');
+const prefix = '/test-owner/magodurov/';
+const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'};
+const html = await readFile(path.join(dist, 'index.html'), 'utf8');
+assert.ok(html.includes('https://telegram.org/js/telegram-web-app.js'));
+assert.ok(!/src="\/(?:assets|art)\//.test(html));
+assert.ok((await stat(path.join(dist, '.nojekyll'))).isFile());
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    if (!url.pathname.startsWith(prefix)) throw new Error('Outside project URL');
+    const file = path.resolve(dist, decodeURIComponent(url.pathname.slice(prefix.length)) || 'index.html');
+    if (!file.startsWith(dist + path.sep)) throw new Error('Outside dist');
+    res.setHeader('Content-Type', mime[path.extname(file)] ?? 'application/octet-stream');
+    res.end(await readFile(file));
+  } catch { res.writeHead(404); res.end('Not found'); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({headless:true});
+try {
+  for (const mode of ['browser', 'telegram', 'old-telegram']) {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    const errors=[], missing=[];
+    page.on('pageerror', e=>errors.push(e.message));
+    page.on('response', r=>{if(r.url().startsWith(origin) && r.status()>=400)missing.push(r.url());});
+    await page.route('https://**/*', route=>route.abort());
+    await page.route('https://telegram.org/js/telegram-web-app.js*', route=> {
+      if (mode==='browser') return route.abort();
+      return route.fulfill({contentType:'text/javascript',body:`
+        window.__calls=[];window.__tgEvents={};
+        const methods=['ready','expand','setHeaderColor','setBackgroundColor','setBottomBarColor','requestFullscreen','exitFullscreen','lockOrientation'];
+        const app={platform:'ios',version:'${mode==='telegram'?'8.0':'6.0'}',viewportHeight:844,isFullscreen:false,
+          safeAreaInset:${mode==='telegram'?'{top:24,bottom:16,left:0,right:0}':'{}'},
+          contentSafeAreaInset:${mode==='telegram'?'{top:48,bottom:0,left:0,right:0}':'{}'},
+          isVersionAtLeast(v){return parseFloat(this.version)>=parseFloat(v)},
+          onEvent(name,fn){window.__tgEvents[name]=fn}};
+        for(const method of methods)app[method]=(...args)=>{window.__calls.push([method,...args]);if(method==='requestFullscreen')app.isFullscreen=true;if(method==='exitFullscreen')app.isFullscreen=false};
+        window.Telegram={WebApp:app};`});
+    });
+    await page.goto(origin+prefix+'?seed=42');
+    await page.waitForSelector('#loading',{state:'detached'});
+    await page.locator('[data-action=play]').waitFor();
+    if(mode!=='browser') {
+      await page.waitForFunction(()=>document.documentElement.dataset.telegram==='true');
+      const calls=await page.evaluate(()=>window.__calls.map(c=>c[0]));
+      assert.ok(calls.includes('ready')&&calls.includes('expand'));
+      assert.equal(calls.includes('requestFullscreen'),mode==='telegram');
+      assert.equal(calls.includes('lockOrientation'),mode==='telegram');
+    }
+    for(const [width,height]of [[320,568],[390,844],[844,390]]) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const boxes=await page.evaluate(()=>{
+        const a=document.querySelector('#app').getBoundingClientRect(),v=document.querySelector('#viewport').getBoundingClientRect();
+        return {a:{x:a.x,y:a.y,right:a.right,bottom:a.bottom,width:a.width,height:a.height},v:{x:v.x,y:v.y,right:v.right,bottom:v.bottom}};
+      });
+      assert.ok(boxes.a.x>=boxes.v.x-1&&boxes.a.y>=boxes.v.y-1&&boxes.a.right<=boxes.v.right+1&&boxes.a.bottom<=boxes.v.bottom+1);
+      assert.ok(Math.abs(boxes.a.width/boxes.a.height-360/640)<.001);
+      if(mode==='telegram') assert.ok(boxes.a.y>=72&&boxes.a.bottom<=height-16+1);
+    }
+    await page.setViewportSize({width:390,height:844});
+    if(mode==='browser') {
+      await page.locator('[data-action=fullscreen]').click();
+      assert.ok(await page.evaluate(()=>!!document.fullscreenElement));
+      await page.locator('[data-action=fullscreen]').click();
+      await page.waitForFunction(()=>!document.fullscreenElement);
+    }
+    await page.locator('[data-action=play]').click();
+    await page.locator('[data-action=hero-next]').click();
+    await page.locator('[data-action=start]').click();
+    await page.locator('[data-action=inventory]').click();
+    await page.locator('.inventory-panel').waitFor();
+    await page.locator('[data-action=close-inventory]').first().click();
+    if(mode==='telegram') {
+      await page.evaluate(()=>window.__tgEvents.deactivated());
+      await page.locator('.pause-overlay').waitFor();
+      await page.locator('.pause-overlay [data-action=pause]').click();
+      await page.evaluate(()=>{const a=window.Telegram.WebApp;a.contentSafeAreaInset.top=64;window.__tgEvents.contentSafeAreaChanged();});
+      assert.ok(await page.locator('#app').evaluate(el=>el.getBoundingClientRect().top>=88));
+    }
+    await page.locator('[data-reward]').first().waitFor({timeout:45000});
+    await page.locator('[data-reward]:not([data-reward=fate-scroll])').first().click();
+    await page.getByRole('heading',{name:'ЭТАЖ 2',exact:true}).waitFor();
+    assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
+    console.log(`${mode}: nested production URL, all graphics, portrait fit, safe areas, inventory and reward cycle passed.`);
+    await page.close();
+  }
+} finally {await browser.close(); await new Promise(resolve=>server.close(resolve));}
