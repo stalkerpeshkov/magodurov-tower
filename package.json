@@ -1,0 +1,25 @@
+{
+  "name": "magodurov",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test",
+    "test:ui": "node scripts/smoke.mjs",
+    "test:art": "node scripts/art-check.mjs",
+    "test:production": "node scripts/production-check.mjs"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.1",
+    "@playwright/test": "1.56.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
