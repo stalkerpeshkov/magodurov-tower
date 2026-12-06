@@ -5,6 +5,7 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 // Проверяем собранный dist на вложенном URL, а не исходники через Vite.
+const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 const dist = path.resolve('dist');
 const prefix = '/test-owner/magodurov/';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'};
@@ -73,6 +74,7 @@ try {
       await page.locator('[data-action=fullscreen]').click();
       await page.waitForFunction(()=>!document.fullscreenElement);
     }
+    assert.ok((await page.locator('.version').textContent()).includes(version), 'Menu version differs from package version');
     await page.locator('[data-action=play]').click();
     if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
     await page.locator('[data-action=hero-next]').click();
