@@ -9,7 +9,7 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 await mkdir('outputs/previews', { recursive: true });
 try {
-  for (const [hero, boss, priorFloor = 8] of [['barbarian', false], ['mage', false], ['archer', true], ['succubus', false], ['succubus', true, 58]]) {
+  for (const [hero, boss, priorFloor = 8] of [['barbarian', false], ['mage', false], ['archer', true], ['succubus', false], ['succubus', true, 58], ['mage', true, 98]]) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
@@ -66,6 +66,7 @@ try {
     assert.equal(await page.evaluate(() => window.__journeyRun.time), 0);
     if (boss) assert.equal(await page.locator('[data-action=boss-fight]').count(), 1);
     if (priorFloor === 58) { assert.match(await page.locator('.boss-intro').textContent(), /Малыш Вольф/); assert.match(await page.locator('.boss-brief').textContent(), /Вампиризм не работает/); }
+    if (priorFloor === 98) { assert.match(await page.locator('.boss-intro').textContent(), /Верховная жрица Фолика/); assert.match(await page.locator('.boss-brief').textContent(), /65%/); }
     await context.close();
   }
   const context = await browser.newContext({ reducedMotion: 'reduce' });
