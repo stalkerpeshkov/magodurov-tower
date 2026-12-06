@@ -2,6 +2,9 @@ import { artUrl } from './art.js';
 
 const INTRO_KEY = 'magodurov:intro-seen:v1';
 let seenThisSession = false;
+// Start the small transition background during the menu, before the first victory.
+const staircase = new Image();
+staircase.src = artUrl('tower-stairs');
 
 export function hasSeenIntro() {
   if (seenThisSession) return true;
