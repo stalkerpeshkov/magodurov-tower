@@ -69,8 +69,8 @@ export class Arena extends Phaser.Scene {
       this.battleFloor.setTexture(texture, 'ground');
     }
     this.floorShade.setVisible(fight);
-    this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(mode !== 'select');
-    this.enemySprite.setTexture(menu ? 'mage' : run?.enemyId ?? 'mushroom').setVisible(mode !== 'select');
+    this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(!['select', 'intro', 'ascent'].includes(mode));
+    this.enemySprite.setTexture(menu ? 'mage' : run?.enemyId ?? 'mushroom').setVisible(!['select', 'intro', 'ascent'].includes(mode));
     // Герои нарисованы вправо, враги — влево. Маг в меню смотрит на Варвара.
     this.enemySprite.setFlipX(menu);
     fitSprite(this.heroSprite, menu ? 242 : 211);

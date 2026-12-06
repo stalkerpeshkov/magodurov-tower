@@ -1,0 +1,23 @@
+/* Both screens live inside the existing 360×640 safe-area viewport. */
+.intro-screen,.ascent-screen{position:absolute;inset:0;overflow:hidden;background:#1b1030 url('/art/tower-courtyard.png') center/cover no-repeat}
+.intro-screen:before{content:'';position:absolute;inset:0;background:linear-gradient(#160a3010,#160a3030)}
+.intro-scroll{position:absolute;top:148px;left:25px;right:25px;bottom:55px;padding:26px 23px 67px;color:#482132;background:radial-gradient(ellipse at 25% 30%,#ffe6a7,#f4cc8b 70%,#da9d5c);border:8px solid #613865;border-radius:18px;box-shadow:0 0 0 2px #ffcf61,inset 0 0 0 2px #ab6f41,inset 0 0 27px #ac653747,0 7px 0 #1b0c2a,0 0 25px #160824a0}
+.intro-scroll:before{content:'';position:absolute;top:-30px;left:calc(50% - 58px);width:116px;height:48px;background:url('/art/ui-parchment.png') center top/330px 220px no-repeat;pointer-events:none;clip-path:polygon(14% 17%,32% 12%,43% 0,57% 0,68% 12%,86% 17%,100% 50%,94% 80%,70% 80%,60% 100%,40% 100%,30% 80%,6% 80%,0 50%)}
+.intro-scroll h1{margin:5px 0 18px;text-align:center;font-family:'Roboto Slab',Georgia,serif;font-size:25px;font-weight:900;line-height:1.2;color:#4a2035}
+.intro-copy{font-family:'Roboto Slab',Georgia,serif;font-size:14px;font-weight:500;line-height:1.48}
+.intro-copy p{margin:0 0 12px}.intro-copy p:last-child{margin-bottom:0}
+.intro-scroll .intro-continue{position:absolute;bottom:-5px;left:8px;width:calc(100% - 16px);font-size:16px;min-height:68px;padding:23px 10px}
+.ascent-screen{background-image:url('/art/tower-stairs.png');isolation:isolate}
+.ascent-screen:before{content:'';position:absolute;inset:0;background:linear-gradient(#13092252,transparent 38%,transparent 65%,#13092288);z-index:-1}
+.ascent-previous,.ascent-destination{position:absolute;left:36px;right:36px;text-align:center;background:linear-gradient(#47204eeb,#281237f5);border:2px solid #f2bf64;border-radius:9px;box-shadow:0 0 0 3px #48213e,0 4px 0 #130b22;color:#ffe5ad}
+.ascent-previous{top:48px;padding:10px 7px;font-size:12px;font-weight:800;letter-spacing:.6px}
+.ascent-screen h1{position:absolute;top:108px;left:12px;right:12px;margin:0;text-align:center;font-family:'Roboto Slab',Georgia,serif;color:#ffe4b0;font-size:26px;font-weight:900;text-shadow:0 3px 0 #180d27}
+.ascent-traveller{position:absolute;left:72px;top:246px;width:90px;height:126px;animation:tower-climb .6s linear both}
+.ascent-traveller img{width:100%;height:100%;object-fit:contain;object-position:center bottom;animation:tower-step .15s ease-in-out 4;filter:none}
+.ascent-destination{bottom:70px;padding:10px 9px 12px}
+.ascent-destination strong{display:block;font-family:'Roboto Slab',Georgia,serif;font-size:27px;line-height:1.25}
+.ascent-destination span{display:block;margin-top:3px;font-size:11px;line-height:1.4}
+.ascent-caption{position:absolute;bottom:28px;left:0;right:0;margin:0;text-align:center;font-size:11px;font-style:italic;color:#f5dec7;text-shadow:0 2px 2px #14091f}
+@keyframes tower-climb{from{transform:translate(0,0)}to{transform:translate(82px,-50px)}}
+@keyframes tower-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.ascent-traveller{animation:none;transform:translate(41px,-25px)}.ascent-traveller img{animation:none}}

@@ -6,6 +6,8 @@ import './second-chance.css';
 import './inventory.css';
 import './battle-speed.css';
 import './mobile.css';
+import './journey.css';
+import { hasSeenIntro, rememberIntro, introduction, floorTransition } from './journey.js';
 import { gameScale } from './viewport.js';
 import { inventoryScreen } from './inventory.js';
 import { CHARACTER_EFFECTS } from './visual-settings.js';
@@ -51,6 +53,10 @@ function render() {
   if (scene?.background) { scene.show(screen, run); scene.setBattleSpeed(screen === 'battle' ? battleSpeed : 1); }
   if (screen === 'menu') {
     root.innerHTML = `<button class="square fullscreen-button" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">⛶</button><button class="square blog" data-action="blog" aria-label="Открыть Telegram-блог">➤</button>${logo}<div class="menu-copy">У башни нет конца.<br>У твоей самоуверенности — есть.</div><div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button><section class="leaderboard"><div class="eyebrow">♛ &nbsp; ЛИДЕРЫ ЗА 24 ЧАСА</div><span class="trophy">${itemIcon('crown')}</span><p>В будущем тут будет<br>доска лидеров</p></section><div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>0.0.1</span></div></div>`;
+  } else if (screen === 'intro') {
+    root.innerHTML = introduction();
+  } else if (screen === 'ascent') {
+    root.innerHTML = floorTransition(run);
   } else if (screen === 'select') {
     root.innerHTML = heroSelection({ heroes: HEROES, selected: chosenHero, back, icon, itemIcon });
   } else if (screen === 'boss-intro') {
@@ -71,7 +77,17 @@ function render() {
 }
 function health(id, name, stats) { return `<div class="health-card"><span class="hud-portrait"><img src="${spriteUrl(id === 'hero' ? run.heroId : run.enemyId)}" alt=""/></span><b>${name}</b><div class="health-track"><div id="${id}-bar" style="width:${stats.hp / stats.maxHp * 100}%"></div><span id="${id}-hp">${stats.hp} / ${stats.maxHp}</span></div></div>`; }
 function updateHealth() { for (const id of ['hero', 'enemy']) { const stats = run[id]; const bar = document.getElementById(`${id}-bar`); if (bar) { bar.style.width = `${stats.hp / stats.maxHp * 100}%`; document.getElementById(`${id}-hp`).textContent = `${stats.hp} / ${stats.maxHp}`; } } }
-function nextFloor() { inventoryOpen = false; paused = false; transition = false; run.startFloor(); screen = run.state; render(); }
+function nextFloor(animate = false) {
+  inventoryOpen = false; paused = false; transition = false;
+  run.startFloor();
+  if (!animate) { screen = run.state; render(); return; }
+  const climbingRun = run;
+  transition = true; screen = 'ascent'; render();
+  setTimeout(() => {
+    if (run !== climbingRun || screen !== 'ascent') return;
+    screen = run.state; transition = false; render();
+  }, 600);
+}
 function changeHero(offset) {
   if (screen !== 'select') return;
   const focusAction = document.activeElement?.dataset.action;
@@ -113,7 +129,7 @@ root.addEventListener('click', event => {
   if (target.dataset.reward && screen === 'reward') {
     if (run.chooseReward(target.dataset.reward, Number(target.dataset.rewardVersion))) {
       if (run.state === 'reward') { transition = false; render(); }
-      else nextFloor();
+      else nextFloor(true);
     }
     return;
   }
@@ -136,7 +152,8 @@ root.addEventListener('click', event => {
     case 'hero-next': changeHero(1); break;
     case 'fullscreen': requestImmersive(); break;
     case 'blog': openBlog(notify); break;
-    case 'play': requestImmersive({ browser: false }); screen = 'select'; run = null; render(); break;
+    case 'play': requestImmersive({ browser: false }); screen = hasSeenIntro() ? 'select' : 'intro'; run = null; render(); break;
+    case 'intro-continue': if (screen === 'intro') { rememberIntro(); screen = 'select'; render(); root.querySelector('[data-action=start]')?.focus({ preventScroll: true }); } break;
     case 'start': case 'retry': start(); break;
     case 'menu': screen = 'menu'; run = null; transition = false; render(); break;
     case 'pause': paused = !paused; render(); break;
@@ -161,9 +178,9 @@ game.events.on('game-step', delta => {
     setTimeout(() => { if (run !== endingRun || screen !== 'battle') return; screen = run.state; transition = false; render(); }, 650);
   }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'battle' && !transition) { paused = true; render(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ((screen === 'battle' && !transition) || screen === 'ascent')) { paused = true; if (screen === 'battle') render(); } });
 window.addEventListener('error', () => notify('Возникла ошибка. Обнови страницу, чтобы начать заново.'));
 game.events.on('asset-error', () => notify('Не удалось загрузить фон. Игра продолжится с запасным оформлением.'));
 render();
 
-window.addEventListener('game-background', () => { if (screen === 'battle' && !transition) { paused = true; render(); } });
+window.addEventListener('game-background', () => { if ((screen === 'battle' && !transition) || screen === 'ascent') { paused = true; if (screen === 'battle') render(); } });
