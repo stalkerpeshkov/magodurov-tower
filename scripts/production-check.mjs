@@ -75,6 +75,16 @@ try {
       await page.waitForFunction(()=>!document.fullscreenElement);
     }
     assert.ok((await page.locator('.version').textContent()).includes(version), 'Menu version differs from package version');
+    await page.evaluate(async () => {
+      for (const id of ['argument-fork', 'confidence-pot', 'hustle-socks', 'health-certificate', 'suspicious-broth']) {
+        const image = new Image(); image.src = new URL(`art/${id}.png`, location.href).href;
+        await image.decode();
+        if (!image.naturalWidth || image.naturalWidth !== image.naturalHeight) throw new Error(`Invalid item icon: ${id}`);
+        const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+        const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
+        if (context.getImageData(0, 0, 1, 1).data[3] !== 0) throw new Error(`Opaque item background: ${id}`);
+      }
+    });
     await page.locator('[data-action=play]').click();
     if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
     await page.locator('[data-action=hero-next]').click();
