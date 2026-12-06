@@ -9,7 +9,7 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 await mkdir('outputs/previews', { recursive: true });
 try {
-  for (const [hero, boss] of [['barbarian', false], ['mage', false], ['archer', true], ['succubus', false]]) {
+  for (const [hero, boss, priorFloor = 8] of [['barbarian', false], ['mage', false], ['archer', true], ['succubus', false], ['succubus', true, 58]]) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
@@ -38,17 +38,17 @@ try {
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('.hero-details-overlay').count(), 0);
     }
-    await page.evaluate(async boss => {
+    await page.evaluate(async ({boss, priorFloor}) => {
       const { Run } = await import('/src/game.js');
       const startFloor = Run.prototype.startFloor;
       Run.prototype.startFloor = function(...args) {
-        if (boss && this.cleared === 0) this.cleared = 8;
+        if (boss && this.cleared === 0) this.cleared = priorFloor;
         const result = startFloor.apply(this, args);
         this.enemy.hp = 1; this.hero.attack = 100000; this.nextHero = .1;
         window.__journeyRun = this;
         return result;
       };
-    }, boss);
+    }, {boss, priorFloor});
     await page.locator('[data-action=start]').click();
     await page.locator('[data-reward]').first().waitFor();
     await page.clock.install();
@@ -65,6 +65,7 @@ try {
     assert.equal(await page.locator('#ui').getAttribute('data-screen'), boss ? 'boss-intro' : 'battle');
     assert.equal(await page.evaluate(() => window.__journeyRun.time), 0);
     if (boss) assert.equal(await page.locator('[data-action=boss-fight]').count(), 1);
+    if (priorFloor === 58) { assert.match(await page.locator('.boss-intro').textContent(), /Малыш Вольф/); assert.match(await page.locator('.boss-brief').textContent(), /Вампиризм не работает/); }
     await context.close();
   }
   const context = await browser.newContext({ reducedMotion: 'reduce' });
