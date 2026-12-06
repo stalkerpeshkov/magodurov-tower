@@ -1,0 +1,16 @@
+.reward-page{padding-top:22px}
+.reward-page .medallion{height:35px;width:35px;margin-bottom:3px}
+.reward-page h1{font-size:21px;margin-top:5px}
+.reward-page .subheading{margin:7px 0 12px;font-size:9px;line-height:1.4}
+.reward-page .reward-list{gap:8px}
+.reward-page .reward-card{height:94px;min-height:94px;padding-top:19px;padding-bottom:17px}
+.reward-page .reward-card.reward-rare,.reward-page .reward-card.reward-mythic,.reward-page .reward-card.reward-cursed{height:110px;min-height:110px}
+.reroll-button{display:flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0;width:100%;height:43px;margin-top:13px;border:1px solid #dfb673;border-radius:9px;background:linear-gradient(#583665,#31203f);box-shadow:inset 0 0 0 2px #281930,0 3px 0 #130b22;color:#ffe3a6;font-size:12px;font-weight:800;letter-spacing:.2px}
+.reroll-button .reroll-icon{font-family:Arial,sans-serif;font-size:25px;font-weight:500;line-height:1}
+.reroll-note{margin:7px 0 0;font-size:8px;color:#bca7c7;line-height:1.4;text-align:center}
+.reroll-button:disabled{color:#a18ba9;border-color:#6c5078;background:linear-gradient(#34243f,#261a32);box-shadow:inset 0 0 0 2px #25182f;cursor:default}
+.reroll-button:disabled:active{transform:none}
+.reward-page .survivor{margin-top:16px;font-size:11px}
+.reward-page .survivor span{margin-top:5px;font-size:8px}
+.reward-page>.footnote{font-size:7px;margin-top:7px;line-height:1.3}
+.reroll-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

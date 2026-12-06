@@ -41,13 +41,13 @@ export function rewardEligible(item, heroId, ownedItems = []) {
   return (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!item.maxCopies || copies < item.maxCopies);
 }
 
-export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian') {
+export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null) {
   const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems));
   const milestone = cleared > 0 && cleared % 5 === 0;
   const offers = [];
   while (offers.length < (milestone ? 2 : 3)) offers.push(pool.splice(weightedIndex(pool, rng), 1)[0]);
   if (milestone) {
-    const rarity = cleared % 10 === 0 ? 'legendary' : (rng() < 0.5 ? 'legendary' : 'cursed');
+    const rarity = cleared % 10 === 0 ? 'legendary' : (specialRarity ?? (rng() < 0.5 ? 'legendary' : 'cursed'));
     const special = pick(SPECIAL_REWARDS.filter(item => item.rarity === rarity && rewardEligible(item, heroId, ownedItems)), rng);
     offers.splice(Math.floor(rng() * 3), 0, special);
   }
@@ -67,6 +67,8 @@ export class Run {
     this.state = 'ready';
     this.offers = [];
     this.rewardVersion = 0;
+    this.rerollsRemaining = 2;
+    this.rewardRarity = null;
     this.skippedFloor = false;
     this.secondChanceUsed = false;
   }
@@ -192,6 +194,22 @@ export class Run {
     this.state = 'reward';
     this.rewardVersion++;
     this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId);
+    this.rewardRarity = this.offers.find(item => item.rarity)?.rarity ?? null;
+  }
+  rerollRewards(version = this.rewardVersion) {
+    if (this.state !== 'reward' || this.rerollsRemaining <= 0 || version !== this.rewardVersion) return false;
+    const previous = new Set(this.offers.map(item => item.id));
+    const next = rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity);
+    // A fixed or unlucky RNG must still produce a different set, without a retry loop.
+    if (next.every(item => previous.has(item.id))) {
+      const replacements = REWARDS.filter(item => rewardEligible(item, this.heroId, this.items) && !previous.has(item.id) && !next.some(other => other.id === item.id));
+      if (!replacements.length) return false;
+      next[next.findIndex(item => !item.rarity)] = replacements[weightedIndex(replacements, this.rng)];
+    }
+    this.offers = next;
+    this.rerollsRemaining--;
+    this.rewardVersion++;
+    return true;
   }
   chooseReward(id, version = this.rewardVersion) {
     if (this.state !== 'reward' || version !== this.rewardVersion) return false;
