@@ -19,7 +19,7 @@ test('отрисовывается только выбранный герой с
   assert.ok(html.includes('Трещащий посох'));
   assert.ok(html.includes('data-item="book"'));
   assert.ok(!html.includes('Ржавый топор'));
-  assert.ok(html.includes('aria-label="Маг, герой 2 из 4"'));
+  assert.ok(html.includes('aria-label="Профессор Пыхтин, герой 2 из 4"'));
 });
 
 test('новый герой попадает в карусель из данных, для единственного нет стрелок', () => {
