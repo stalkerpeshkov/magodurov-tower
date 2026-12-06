@@ -2,7 +2,8 @@
 .intro-screen,.ascent-screen{position:absolute;inset:0;overflow:hidden;background:#1b1030 url('/art/tower-courtyard.png') center/cover no-repeat}
 .intro-screen:before{content:'';position:absolute;inset:0;background:linear-gradient(#160a3010,#160a3030)}
 .intro-scroll{position:absolute;top:148px;left:25px;right:25px;bottom:55px;padding:26px 23px 67px;color:#482132;background:radial-gradient(ellipse at 25% 30%,#ffe6a7,#f4cc8b 70%,#da9d5c);border:8px solid #613865;border-radius:18px;box-shadow:0 0 0 2px #ffcf61,inset 0 0 0 2px #ab6f41,inset 0 0 27px #ac653747,0 7px 0 #1b0c2a,0 0 25px #160824a0}
-.intro-scroll:before{content:'';position:absolute;top:-30px;left:calc(50% - 58px);width:116px;height:48px;background:url('/art/ui-parchment.png') center top/330px 220px no-repeat;pointer-events:none;clip-path:polygon(14% 17%,32% 12%,43% 0,57% 0,68% 12%,86% 17%,100% 50%,94% 80%,70% 80%,60% 100%,40% 100%,30% 80%,6% 80%,0 50%)}
+.intro-scroll:before{content:'';position:absolute;top:-48px;left:calc(50% - 104px);width:208px;height:70px;background:url('/art/intro-crest.png') center/contain no-repeat;filter:drop-shadow(0 2px 1px #1b0c2a99);pointer-events:none;z-index:2}
+.intro-scroll:after{content:'';position:absolute;top:-27px;left:calc(50% - 68px);width:136px;height:42px;box-sizing:border-box;border:2px solid #ffcf61;border-radius:50% 50% 14px 14px;background:linear-gradient(#734774,#492753);box-shadow:0 3px 0 #2a1339;pointer-events:none}
 .intro-scroll h1{margin:5px 0 18px;text-align:center;font-family:'Roboto Slab',Georgia,serif;font-size:25px;font-weight:900;line-height:1.2;color:#4a2035}
 .intro-copy{font-family:'Roboto Slab',Georgia,serif;font-size:14px;font-weight:500;line-height:1.48}
 .intro-copy p{margin:0 0 12px}.intro-copy p:last-child{margin-bottom:0}
