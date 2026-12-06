@@ -19,14 +19,14 @@ test('отрисовывается только выбранный герой с
   assert.ok(html.includes('Трещащий посох'));
   assert.ok(html.includes('data-item="book"'));
   assert.ok(!html.includes('Ржавый топор'));
-  assert.ok(html.includes('aria-label="Маг, герой 2 из 3"'));
+  assert.ok(html.includes('aria-label="Маг, герой 2 из 4"'));
 });
 
 test('новый герой попадает в карусель из данных, для единственного нет стрелок', () => {
   const hero = { ...HEROES.barbarian, id: 'third', name: 'Третий', equipment: ['Особый меч'], equipmentIcons: ['axe'] };
   const args = { selected: 'third', back: '', icon: () => '', itemIcon: () => '' };
   const html = heroSelection({ ...args, heroes: { ...HEROES, third: hero } });
-  assert.ok(html.includes('aria-label="Третий, герой 4 из 4"'));
+  assert.ok(html.includes('aria-label="Третий, герой 5 из 5"'));
   assert.ok(html.includes('Особый меч'));
   const single = heroSelection({ ...args, heroes: { third: hero } });
   assert.ok(!single.includes('data-action="hero-next"'));

@@ -12,7 +12,7 @@ test('Хлеб эльфов полностью лечит всех героев 
  for(const heroId of Object.keys(HEROES))for(const maxHp of [HEROES[heroId].stats.maxHp,1000,1379]){
   const run=new Run(heroId);run.hero.maxHp=maxHp;run.hero.hp=1;run.healingCarry=0.8;
   take(run);assert.equal(run.hero.hp,maxHp);assert.equal(run.hero.speed,HEROES[heroId].stats.speed+0.15);
-  assert.equal(run.itemHealing[bread.id],maxHp-1);assert.equal(run.healingCarry,0);
+  assert.equal(run.itemHealing[bread.id],maxHp-1);assert.equal(run.healingCarry,heroId === 'succubus' ? 0.8 : 0);
   assert.equal(run.chooseReward(bread.id),false);
  }
 });
