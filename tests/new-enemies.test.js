@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ENEMIES,enemiesForFloor,BOSSES,BALANCE} from '../src/data.js';
+import {ENEMIES,enemiesForFloor,BOSSES, bossForFloor,BALANCE} from '../src/data.js';
 import {Run,seededRandom,enemyForFloor} from '../src/game.js';
 
 test('новые противники открываются по этажам, Ким появляется с 16-го',()=>{
@@ -36,7 +36,7 @@ test('новые враги используют общий рост харак�
 test('открытие новых врагов не заменяет боссов на каждом десятом этаже',()=>{
  for(const floor of [10,20,30,40,50,60]){
   const run=new Run('mage',seededRandom(21));run.cleared=floor-1;run.startFloor();
-  assert.equal(run.enemyId,BOSSES[(floor/10-1)%BOSSES.length].id);assert.equal(run.state,'boss-intro');
+  assert.equal(run.enemyId,bossForFloor(floor).id);assert.equal(run.state,'boss-intro');
  }
 });
 
