@@ -4,6 +4,12 @@ import { rewardEffects, rewardHealing } from './healing.js';
 export function rewardDescription(reward, hero, ownedItems) {
   if (reward.id === 'offensive-shield') return `+50% текущей защиты к урону каждого удара (сейчас +${Number((hero.defense * 0.5).toFixed(2)).toLocaleString('ru')})`;
   const effects = rewardEffects(reward);
+  if (reward.id === 'paladin-shield' || reward.id === 'pretenders-relic') {
+    const stat = effects[0].stat; let next = hero[stat]; const first = !ownedItems.includes(reward.id);
+    for (const effect of effects) next = rewardStatValue(effect, next, first);
+    const number = n => Number(n.toFixed(2)).toLocaleString('ru');
+    return reward.id === 'paladin-shield' ? `Защита: ${number(hero.defense)} → ${number(next)} (${first ? '+15%, затем +4' : 'повтор: +3'})` : `Наносимый урон: ×${number(hero.damageMultiplier)} → ×${number(next)} (${first ? '+20%' : 'повтор: +5%'})`;
+  }
   const healing = effects.find(effect => effect.stat === 'hp' && effect.maxHpRate);
   if (healing) {
     let maxHp = hero.maxHp;

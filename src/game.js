@@ -9,7 +9,9 @@ export function armorDamageBonus(attacker) {
   return Math.max(0, attacker.defense ?? 0) * (attacker.armorDamageRate ?? 0);
 }
 export function damage(attacker, defender) {
-  return Math.max(1, Math.round(Math.max(1, attacker.attack + armorDamageBonus(attacker) - defender.defense) * (attacker.damageMultiplier ?? 1) * (defender.damageTakenMultiplier ?? 1)));
+  const power = Math.max(1, attacker.attack + armorDamageBonus(attacker));
+  const afterArmor = Math.max(power * (1 - BALANCE.maxArmorReduction), power - Math.max(0, defender.defense));
+  return Math.max(1, Math.round(afterArmor * (attacker.damageMultiplier ?? 1) * (defender.damageTakenMultiplier ?? 1)));
 }
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
@@ -29,7 +31,8 @@ export function enemyForFloor(floor, rng = Math.random) {
 
 export function rewardStatValue(effect, current, firstCopy) {
   const add = firstCopy && effect.firstAdd !== undefined ? effect.firstAdd : (effect.add ?? 0);
-  let value = effect.set ?? ((current + add) * (effect.multiply ?? 1));
+  const multiply = firstCopy ? (effect.firstMultiply ?? effect.multiply ?? 1) : (effect.multiply ?? 1);
+  let value = effect.set ?? ((current + add) * multiply);
   if (effect.round) value = Math.round(value);
   if (effect.max !== undefined) value = Math.min(effect.max, value);
   return value;
@@ -39,20 +42,21 @@ export function rewardCopyLimit(item, heroId) {
   return item.id === 'counts-gift' && HEROES[heroId]?.baseLifeSteal ? 3 : item.maxCopies;
 }
 
-export function rewardEligible(item, heroId, ownedItems = []) {
+export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity) {
   const copies = ownedItems.filter(id => id === item.id).length;
   const multiclass = ownedItems.includes('safety-textbook');
-  return (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
+  return floor >= (item.minFloor ?? 1) && (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
 }
 
 export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null) {
-  const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems));
+  const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems, cleared));
   const milestone = cleared > 0 && cleared % 5 === 0;
   const offers = [];
   while (offers.length < (milestone ? 2 : 3)) offers.push(pool.splice(weightedIndex(pool, rng), 1)[0]);
   if (milestone) {
-    const rarity = cleared % 10 === 0 ? 'legendary' : (specialRarity ?? (rng() < 0.5 ? 'legendary' : 'cursed'));
-    const special = pick(SPECIAL_REWARDS.filter(item => item.rarity === rarity && rewardEligible(item, heroId, ownedItems)), rng);
+    const rarity = cleared % 10 === 0 ? 'legendary' : (specialRarity ?? (rng() < BALANCE.milestoneLegendaryChance ? 'legendary' : 'cursed'));
+    const specialPool = SPECIAL_REWARDS.filter(item => item.rarity === rarity && rewardEligible(item, heroId, ownedItems, cleared));
+    const special = specialPool[weightedIndex(specialPool, rng)];
     offers.splice(Math.floor(rng() * 3), 0, special);
   }
   return offers;
@@ -62,7 +66,7 @@ export class Run {
   constructor(heroId, rng = Math.random) {
     if (!HEROES[heroId]) throw new Error('Неизвестный герой');
     this.heroId = heroId;
-    this.hero = { ...HEROES[heroId].stats, hp: HEROES[heroId].stats.maxHp, damageTakenMultiplier: 1, damageMultiplier: 1, enemyDamageMultiplier: 1, armorDamageRate: 0, criticalEvery: 0, criticalMultiplier: 1, lifeStealRate: HEROES[heroId].baseLifeSteal ?? 0, overhealToMaxHp: HEROES[heroId].overhealToMaxHp ?? false, hitsPerAttack: 1, evadeEvery: 0, incomingAttacks: 0 };
+    this.hero = { ...HEROES[heroId].stats, hp: HEROES[heroId].stats.maxHp, damageTakenMultiplier: 1, damageMultiplier: 1, enemyDamageMultiplier: 1, armorDamageRate: 0, criticalEvery: 0, criticalMultiplier: 1, lifeStealRate: HEROES[heroId].baseLifeSteal ?? 0, overhealToMaxHp: HEROES[heroId].overhealToMaxHp ?? false, hitsPerAttack: 1, secondHitScale: 1, evadeEvery: 0, incomingAttacks: 0 };
     this.healingCarry = 0;
     this.lifeStealGrowth = 0;
     this.rng = rng;
@@ -161,6 +165,7 @@ export class Run {
     const effectiveAttacker = blessing ? { ...attacker, attack: (attacker.attack + this.enemy.heroMaxHpAtStart * this.boss.heroHpRate) * scale } : attacker;
     let hit = damage(effectiveAttacker, defender);
     if (critical) hit *= this.hero.criticalMultiplier;
+    if (fromHero && comboIndex > 1) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
     if (heavy) hit = Math.max(1, Math.round(hit * 1.6));
     if (dodged || masked) hit = 0;
@@ -218,7 +223,7 @@ export class Run {
     const next = rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity);
     // A fixed or unlucky RNG must still produce a different set, without a retry loop.
     if (next.every(item => previous.has(item.id))) {
-      const replacements = REWARDS.filter(item => rewardEligible(item, this.heroId, this.items) && !previous.has(item.id) && !next.some(other => other.id === item.id));
+      const replacements = REWARDS.filter(item => rewardEligible(item, this.heroId, this.items, this.cleared) && !previous.has(item.id) && !next.some(other => other.id === item.id));
       if (!replacements.length) return false;
       next[next.findIndex(item => !item.rarity)] = replacements[weightedIndex(replacements, this.rng)];
     }
@@ -231,7 +236,7 @@ export class Run {
     if (this.state !== 'reward' || version !== this.rewardVersion) return false;
     const reward = this.offers.find(item => item.id === id);
     if (!reward) return false;
-    if (!rewardEligible(reward, this.heroId, this.items)) return false;
+    if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity)) return false;
     const effects = rewardEffects(reward);
     for (const effect of effects) {
       if (effect.stat === 'hp') {

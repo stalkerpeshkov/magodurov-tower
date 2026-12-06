@@ -37,10 +37,10 @@ export function bossForFloor(floor) {
 }
 
 export const REWARDS = [
-  { id: 'safety-textbook', art: 'safety-textbook', tier: 'rare', weight: 0.35, unique: true, maxCopies: 1, name: 'Учебник ОБЖ', effect: 'Мультикласс: в наградах могут появляться предметы всех классов', joke: 'Основы Безрассудной Жизнедеятельности.', effects: [] },
-  { id: 'laser-designator', art: 'laser-designator', tier: 'rare', weight: 0.35, heroes: ['archer'], unique: true, maxCopies: 1, name: 'Лазерный целеуказатель', effect: 'Каждый третий удар — критический: ×3 урона', joke: 'Древняя эльфийская технология. Батарейки отдельно.', effects: [{ stat: 'criticalEvery', set: 3 }, { stat: 'criticalMultiplier', set: 3 }] },
-  { id: 'offensive-shield', art: 'offensive-shield', tier: 'rare', weight: 0.35, heroes: ['barbarian'], unique: true, maxCopies: 1, name: 'Наступательный щит', effect: 'Каждый удар: дополнительный урон равен 50% текущей защиты', joke: 'Садиться уже поздно. Защищайся.', effects: [{ stat: 'armorDamageRate', set: 0.5 }] },
-  { id: 'bowel-curse', art: 'bowel-curse', tier: 'rare', weight: 0.35, heroes: ['mage'], unique: true, maxCopies: 1, name: 'Порча на понос', effect: 'Урон противника −25% в каждом бою', joke: 'Противнику не по себе. Очень не по себе.', effects: [{ stat: 'enemyDamageMultiplier', set: 0.75 }] },
+  { id: 'safety-textbook', art: 'safety-textbook', tier: 'rare', weight: 0.115, minFloor: 15, unique: true, maxCopies: 1, name: 'Учебник ОБЖ', effect: 'Мультикласс: в наградах могут появляться предметы всех классов', joke: 'Основы Безрассудной Жизнедеятельности.', effects: [] },
+  { id: 'laser-designator', art: 'laser-designator', tier: 'rare', weight: 0.175, minFloor: 5, heroes: ['archer'], unique: true, maxCopies: 1, name: 'Лазерный целеуказатель', effect: 'Каждый третий удар — критический: ×3 урона', joke: 'Древняя эльфийская технология. Батарейки отдельно.', effects: [{ stat: 'criticalEvery', set: 3 }, { stat: 'criticalMultiplier', set: 3 }] },
+  { id: 'offensive-shield', art: 'offensive-shield', tier: 'rare', weight: 0.175, minFloor: 5, heroes: ['barbarian'], unique: true, maxCopies: 1, name: 'Наступательный щит', effect: 'Каждый удар: дополнительный урон равен 50% текущей защиты', joke: 'Садиться уже поздно. Защищайся.', effects: [{ stat: 'armorDamageRate', set: 0.5 }] },
+  { id: 'bowel-curse', art: 'bowel-curse', tier: 'rare', weight: 0.175, minFloor: 5, heroes: ['mage'], unique: true, maxCopies: 1, name: 'Порча на понос', effect: 'Урон противника −25% в каждом бою', joke: 'Противнику не по себе. Очень не по себе.', effects: [{ stat: 'enemyDamageMultiplier', set: 0.75 }] },
   { id: 'axe', icon: '⚔', name: 'Топор внушения', effect: '+4 к атаке', joke: 'Весомый аргумент в любом споре.', stat: 'attack', value: 4 },
   { id: 'armor', icon: '⬟', name: 'Броня самомнения', effect: '+2 к защите', joke: 'Пробить сложно. Переубедить невозможно.', stat: 'defense', value: 2 },
   { id: 'heart', icon: '♥', name: 'Запасное мужество', effect: '+30 к максимальному и текущему HP', joke: 'Теперь страшно немного дольше.', effects: [{ stat: 'maxHp', add: 30 }, { stat: 'hp', add: 30 }] },
@@ -51,14 +51,14 @@ export const REWARDS = [
   { id: 'fate-scroll', art: 'fate-scroll', tier: 'mythic', weight: 0.002, skipFloor: true, name: 'Свиток обхода судьбы', effect: 'Пропускает следующий этаж, даже босса, и сразу открывает выбор награды', joke: 'Этот бой мог быть письмом.', effects: [] },
 ];
 export const SPECIAL_REWARDS = [
-  { id: 'folya-blessing', art: 'folya-blessing', rarity: 'legendary', unique: true, maxCopies: 1, name: 'Благословение Фоли', effect: '+20 к защите, одна копия за забег', joke: 'Гостевой дар', effects: [{ stat: 'defense', add: 20 }] },
+  { id: 'folya-blessing', art: 'folya-blessing', rarity: 'legendary', minFloor: 20, weight: 0.1, unique: true, maxCopies: 1, name: 'Благословение Фоли', effect: '+20 к защите, одна копия за забег', joke: 'Гостевой дар', effects: [{ stat: 'defense', add: 20 }] },
   { id: 'titan-axe', art: 'titan-axe', rarity: 'legendary', name: 'Топор последнего слова', effect: '+10 к атаке и +2 к защите', joke: 'После него возражения не принимаются.', effects: [{ stat: 'attack', add: 10 }, { stat: 'defense', add: 2 }] },
   { id: 'archmage-boots', art: 'archmage-boots', rarity: 'legendary', name: 'Сапоги архискорохода', effect: '+0,35 атаки/сек и +5 к атаке', joke: 'Сначала ударил. Потом поздоровался.', effects: [{ stat: 'speed', add: 0.35 }, { stat: 'attack', add: 5 }] },
   { id: 'second-heart', art: 'second-heart', rarity: 'legendary', name: 'Сердце упрямого титана', effect: '+60 к максимуму HP; лечение 30% нового максимума, минимум 60', joke: 'Умирать? У меня ещё дела.', effects: [{ stat: 'maxHp', add: 60 }, { stat: 'hp', add: 60, maxHpRate: 0.3 }] },
   { id: 'counts-gift', art: 'counts-gift', rarity: 'legendary', maxCopies: 6, name: 'Подарок Графа', effect: 'Вампиризм 10%; повторы +3 п.п., максимум 25%', joke: 'Граф просил вернуть чистым.', effects: [{ stat: 'lifeStealRate', firstAdd: 0.1, add: 0.03, max: 0.25 }] },
-  { id: 'paladin-shield', art: 'paladin-shield', rarity: 'legendary', name: 'Щит Паладина', effect: '+15% к текущей защите, затем +4 к защите', joke: 'Светлая сторона. Тяжёлый аргумент.', effects: [{ stat: 'defense', multiply: 1.15 }, { stat: 'defense', add: 4 }] },
-  { id: 'strange-device', art: 'strange-device', rarity: 'legendary', unique: true, name: 'Странный предмет', effect: 'Мультикаст: 2 попадания за одну атаку', joke: 'Экран разбит. Реальность — тоже.', effects: [{ stat: 'hitsPerAttack', set: 2 }] },
-  { id: 'pretenders-relic', art: 'pretenders-relic', rarity: 'legendary', name: 'Реликвия Самозвана', effect: '+20% к наносимому урону', joke: 'Власть кулака подтверждена печатью.', effects: [{ stat: 'damageMultiplier', multiply: 1.2 }] },
+  { id: 'paladin-shield', art: 'paladin-shield', rarity: 'legendary', name: 'Щит Паладина', effect: 'Первая копия: +15% защиты, затем +4; повторы: +3 к защите', joke: 'Светлая сторона. Тяжёлый аргумент.', effects: [{ stat: 'defense', firstMultiply: 1.15, multiply: 1 }, { stat: 'defense', firstAdd: 4, add: 3 }] },
+  { id: 'strange-device', art: 'strange-device', rarity: 'legendary', unique: true, name: 'Странный предмет', effect: 'Мультикаст: первое попадание 100%, второе 50% урона', joke: 'Экран разбит. Реальность — тоже.', effects: [{ stat: 'hitsPerAttack', set: 2 }, { stat: 'secondHitScale', set: 0.5 }] },
+  { id: 'pretenders-relic', art: 'pretenders-relic', rarity: 'legendary', name: 'Реликвия Самозвана', effect: 'Первая копия: +20% урона; повторы: +5% текущего урона', joke: 'Власть кулака подтверждена печатью.', effects: [{ stat: 'damageMultiplier', firstMultiply: 1.2, multiply: 1.05 }] },
   { id: 'vidocq-mask', art: 'vidocq-mask', rarity: 'legendary', unique: true, name: 'Видок', effect: 'Каждый пятый удар противника не наносит урон', joke: 'В зеркале сегодня кто-то другой.', effects: [{ stat: 'evadeEvery', set: 5 }] },
   { id: 'cat-in-bag', art: 'cat-in-bag', rarity: 'legendary', name: 'Кот в мешке', effect: 'Неизвестный эффект', joke: 'Не развязывать. Он всё контролирует.', effects: [] },
   { id: 'hungry-axe', art: 'hungry-axe', rarity: 'cursed', name: 'Голодный топор', effect: '+14 к атаке', cost: 'Получаемый урон ×1,2 до конца забега', joke: 'Любит кровь. Твою тоже.', effects: [{ stat: 'attack', add: 14 }, { stat: 'damageTakenMultiplier', multiply: 1.2 }] },
@@ -75,4 +75,4 @@ export const FLOORS = [
   { name: 'Земли Мияд-Заки', frame: 3, texture: 'arena-miyad-zaki' },
   { name: 'Черная бездна', frame: 4, texture: 'arena-black-abyss' },
 ];
-export const BALANCE = { hpGrowth: 0.17, attackGrowth: 0.12, defenseEvery: 4, bossHpMultiplier: 1.2, bossAttackMultiplier: 1.05 };
+export const BALANCE = { maxArmorReduction: 0.85, milestoneLegendaryChance: 0.25, hpGrowth: 0.17, attackGrowth: 0.12, defenseEvery: 4, bossHpMultiplier: 1.2, bossAttackMultiplier: 1.05 };
