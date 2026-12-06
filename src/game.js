@@ -35,10 +35,14 @@ export function rewardStatValue(effect, current, firstCopy) {
   return value;
 }
 
+export function rewardCopyLimit(item, heroId) {
+  return item.id === 'counts-gift' && HEROES[heroId]?.baseLifeSteal ? 3 : item.maxCopies;
+}
+
 export function rewardEligible(item, heroId, ownedItems = []) {
   const copies = ownedItems.filter(id => id === item.id).length;
   const multiclass = ownedItems.includes('safety-textbook');
-  return (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!item.maxCopies || copies < item.maxCopies);
+  return (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
 }
 
 export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null) {
@@ -58,8 +62,9 @@ export class Run {
   constructor(heroId, rng = Math.random) {
     if (!HEROES[heroId]) throw new Error('Неизвестный герой');
     this.heroId = heroId;
-    this.hero = { ...HEROES[heroId].stats, hp: HEROES[heroId].stats.maxHp, damageTakenMultiplier: 1, damageMultiplier: 1, enemyDamageMultiplier: 1, armorDamageRate: 0, criticalEvery: 0, criticalMultiplier: 1, lifeStealRate: 0, hitsPerAttack: 1, evadeEvery: 0, incomingAttacks: 0 };
+    this.hero = { ...HEROES[heroId].stats, hp: HEROES[heroId].stats.maxHp, damageTakenMultiplier: 1, damageMultiplier: 1, enemyDamageMultiplier: 1, armorDamageRate: 0, criticalEvery: 0, criticalMultiplier: 1, lifeStealRate: HEROES[heroId].baseLifeSteal ?? 0, overhealToMaxHp: HEROES[heroId].overhealToMaxHp ?? false, hitsPerAttack: 1, evadeEvery: 0, incomingAttacks: 0 };
     this.healingCarry = 0;
+    this.lifeStealGrowth = 0;
     this.rng = rng;
     this.cleared = 0;
     this.items = [];
@@ -180,13 +185,15 @@ export class Run {
     }
   }
   leech(actualDamage, events) {
-    if (this.hero.hp >= this.hero.maxHp) { this.healingCarry = 0; return; }
+    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) { this.healingCarry = 0; return; }
     this.healingCarry += actualDamage * this.hero.lifeStealRate;
     const whole = Math.floor(this.healingCarry + 1e-9);
     this.healingCarry = Math.max(0, this.healingCarry - whole);
     const healed = Math.min(whole, this.hero.maxHp - this.hero.hp);
-    if (healed > 0) { this.hero.hp += healed; events.push({ type: 'heal', amount: healed }); }
-    if (this.hero.hp >= this.hero.maxHp) this.healingCarry = 0;
+    const growth = this.hero.overhealToMaxHp ? whole - healed : 0;
+    if (growth > 0) { this.hero.maxHp += growth; this.lifeStealGrowth += growth; }
+    if (healed + growth > 0) { this.hero.hp += healed + growth; events.push({ type: 'heal', amount: healed + growth, maxHpGrowth: growth }); }
+    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
   }
   completeFloor(skipped = false) {
     this.cleared++;
@@ -228,7 +235,7 @@ export class Run {
     }
     this.hero.maxHp = Math.max(1, this.hero.maxHp);
     this.hero.hp = Math.min(this.hero.maxHp, this.hero.hp);
-    if (this.hero.hp >= this.hero.maxHp) this.healingCarry = 0;
+    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
     this.items.push(reward.id);
     this.offers = [];
     this.state = 'ready';

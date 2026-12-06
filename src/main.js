@@ -8,6 +8,7 @@ import './battle-speed.css';
 import './mobile.css';
 import './journey.css';
 import './reroll.css';
+import './succubus.css';
 import { hasSeenIntro, rememberIntro, introduction, floorTransition } from './journey.js';
 import { gameScale } from './viewport.js';
 import { inventoryScreen } from './inventory.js';
@@ -16,7 +17,7 @@ import { HEROES, REWARD_BY_ID } from './data.js';
 import { Run, seededRandom } from './game.js';
 import { spriteUrl } from './sprites.js';
 import { artUrl } from './art.js';
-import { heroSelection, heroAtOffset } from './hero-selection.js';
+import { heroSelection, heroAtOffset, heroDetails } from './hero-selection.js';
 import { bossIntroduction, bossStatus } from './boss-ui.js';
 import { rewardDescription } from './reward-description.js';
 import { secondChanceScreen } from './second-chance.js';
@@ -38,7 +39,7 @@ const logo = `<img class="game-logo" src="${artUrl('game-logo')}" alt="Боев�
 const back = `<button class="square back" data-action="menu" aria-label="В главное меню">←</button>`;
 const icon = id => `<img src="${spriteUrl(id)}" class="pixel-character" alt="" draggable="false"/>`;
 const itemIcon = id => {
-  if (['compound-bow', 'bathrobe'].includes(id)) return `<img class="item-art item-unique" src="${import.meta.env.BASE_URL}art/${id}.svg" alt="" aria-hidden="true"/>`;
+  if (['compound-bow', 'bathrobe', 'selfie-stick', 'succubus-corset'].includes(id)) return `<img class="item-art item-unique" src="${import.meta.env.BASE_URL}art/${id}.svg" alt="" aria-hidden="true"/>`;
   const item = REWARD_BY_ID[id];
   if (item?.rarity || item?.tier) return `<img class="item-art item-unique" src="${artUrl(item.art)}" alt="" aria-hidden="true"/>`;
   return `<span class="item-art item-${item?.art ?? id}" aria-hidden="true"></span>`;
@@ -111,6 +112,7 @@ root.addEventListener('pointerup', event => {
 });
 root.addEventListener('pointercancel', () => { swipe = null; });
 root.addEventListener('keydown', event => {
+  if (root.querySelector('.hero-details-overlay') && ['Escape', 'Tab'].includes(event.key)) { event.preventDefault(); if (event.key === 'Escape') { root.querySelector('.hero-details-overlay').remove(); root.querySelector('[data-action=hero-info]')?.focus(); } else root.querySelector('[data-action=close-hero-info]').focus(); return; }
   if (inventoryOpen && event.key === 'Escape') { event.preventDefault(); closeInventory(); return; }
   if (inventoryOpen && event.key === 'Tab') {
     const buttons = [...root.querySelectorAll('.inventory-panel button')];
@@ -150,6 +152,8 @@ root.addEventListener('click', event => {
     case 'revive': if (run?.revive()) { transition = false; paused = false; screen = run.state; render(); } break;
     case 'accept-death': if (run?.declineRevive()) { screen = 'defeat'; render(); } break;
     case 'boss-fight': if (run?.beginBossFight()) { screen = 'battle'; render(); } break;
+    case 'hero-info': if (screen === 'select' && !root.querySelector('.hero-details-overlay')) { root.insertAdjacentHTML('beforeend', heroDetails(HEROES[chosenHero])); root.querySelector('[data-action=close-hero-info]')?.focus({ preventScroll: true }); } break;
+    case 'close-hero-info': root.querySelector('.hero-details-overlay')?.remove(); root.querySelector('[data-action=hero-info]')?.focus({ preventScroll: true }); break;
     case 'hero-prev': changeHero(-1); break;
     case 'hero-next': changeHero(1); break;
     case 'fullscreen': requestImmersive(); break;

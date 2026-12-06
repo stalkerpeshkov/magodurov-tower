@@ -19,6 +19,7 @@ export function heroSelection({ heroes, selected, back, icon, itemIcon }) {
         <h2>${hero.name}</h2>
         ${icon(hero.id)}
         <p class="hero-quote">${hero.role}</p>
+        ${hero.passiveName ? `<button class="hero-passive" data-action="hero-info" aria-label="${hero.passiveName}: описание Леди Лайк">♥ ${hero.passiveName} · 10% вампиризма <span aria-hidden="true">ⓘ</span></button>` : ''}
         <div class="stats">
           <span>♥ Здоровье <b>${hero.stats.maxHp}</b></span>
           <span>⚔ Атака <b>${hero.stats.attack}</b></span>
@@ -33,4 +34,8 @@ export function heroSelection({ heroes, selected, back, icon, itemIcon }) {
     </section>
     <button class="gold start" data-action="start">▶ &nbsp; НАЧАТЬ ЗАБЕГ</button>
     <p class="footnote">${navigation ? 'Свайпни или нажми стрелку, чтобы сменить героя' : 'Бои идут сами. Твоя сила — в выборе наград.'}</p>`;
+}
+
+export function heroDetails(hero) {
+  return `<div class="hero-details-overlay"><section class="hero-info-panel" role="dialog" aria-modal="true" aria-labelledby="hero-info-title"><span class="eyebrow">СУККУБ</span><h2 id="hero-info-title">${hero.name}</h2><p>${hero.description}</p><h3>${hero.passiveName}</h3><p>${hero.passiveDescription}</p><p class="hero-info-example">Например: 118/120 HP + 5 лечения от вампиризма → 123/123 HP.</p><p>«Подарок Графа»: 20% → 23% → 25% вампиризма. Не больше трёх копий.</p><button class="secondary" data-action="close-hero-info">ПОНЯТНО</button></section></div>`;
 }

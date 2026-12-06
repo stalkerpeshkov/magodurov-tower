@@ -1,0 +1,11 @@
+#ui[data-screen=select] .carousel-card[data-hero=succubus] .pixel-character{height:121px}
+#ui[data-screen=select] .carousel-card[data-hero=succubus] h2{font-size:25px}
+.hero-passive{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:20px;margin:0 0 4px;padding:2px 4px;border:1px solid #bd739e;border-radius:5px;background:#3b2049;color:#ffd1e8;font-size:7px;line-height:12px;font-weight:700}
+.hero-passive:hover{background:#563059}
+.hero-details-overlay{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:24px;background:#140b24ed}
+.hero-info-panel{width:100%;max-height:100%;overflow:auto;padding:23px 20px 18px;border:2px solid #d5a773;border-radius:13px;background:linear-gradient(#42234d,#24172f);box-shadow:0 5px 0 #10091b;color:#e9d4df}
+.hero-info-panel>.eyebrow{display:block;color:#f1adcd;text-align:center}
+.hero-info-panel h2{margin:8px 0 17px;color:#ffe1ac;font-family:'Roboto Slab',Georgia,serif;font-size:26px;text-align:center}
+.hero-info-panel h3{font-size:14px;color:#f6b1d6;margin:21px 0 7px}
+.hero-info-panel p{font-size:11px;line-height:1.6;margin:10px 0}
+.hero-info-panel .hero-info-example{padding:10px;border:1px solid #715174;border-radius:6px;background:#201429;color:#ffe6ba;font-size:10px}
