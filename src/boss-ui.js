@@ -1,5 +1,6 @@
 export function bossStatus(run) {
   if (!run.isBoss) return '';
+  if (run.boss.skill === 'no-life-steal') return 'КРОВЬ НЕ ДОНАТ · Вампиризм отключён';
   if (run.boss.skill === 'heavy-strike') return `Атак до усиленного удара: ${3 - run.enemy.attacks % 3}`;
   if (run.boss.skill === 'spore-shield') return run.enemy.shield > 0 ? `Щит босса: ${run.enemy.shield}` : `Атак до нового щита: ${3 - run.enemy.attacks % 3}`;
   if (run.boss.skill === 'fifth-dodge') {
@@ -17,7 +18,7 @@ export function bossIntroduction(run, icon) {
     <h2>${run.enemyName}</h2>
     ${run.boss.tribute ? `<p class="boss-tribute">${run.boss.tribute}</p>` : ''}
     <p class="boss-quote">«${run.boss.quote}»</p>
-    <div class="boss-brief"><b>ОСОБЫЙ ПРИЁМ</b><p>${run.boss.mechanic}</p><span>♥ ${run.enemy.maxHp} &nbsp; ⚔ ${run.enemy.attack} &nbsp; ⬟ ${run.enemy.defense}</span></div>
+    <div class="boss-brief"><b>${run.boss.skillName ?? 'ОСОБЫЙ ПРИЁМ'}</b><p>${run.boss.mechanic}</p><span>♥ ${run.enemy.maxHp} &nbsp; ⚔ ${run.enemy.attack} &nbsp; ⬟ ${run.enemy.defense}</span></div>
     <p class="boss-prize">✦ Победи — получишь легендарную карточку на выбор</p>
     <button class="gold" data-action="boss-fight">⚔ &nbsp; К БОЮ!</button>
     <p class="footnote">Бой начнётся, когда будешь готов</p>

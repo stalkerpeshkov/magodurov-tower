@@ -1,4 +1,4 @@
-import { HEROES, enemiesForFloor, BOSSES, REWARDS, SPECIAL_REWARDS, FLOORS, BALANCE } from './data.js';
+import { HEROES, enemiesForFloor, bossForFloor, REWARDS, SPECIAL_REWARDS, FLOORS, BALANCE } from './data.js';
 import { rewardEffects, rewardHealing } from './healing.js';
 
 export function seededRandom(seed = 1) {
@@ -82,7 +82,7 @@ export class Run {
     this.skippedFloor = false;
     this.floor = this.cleared + 1;
     this.isBoss = this.floor % 10 === 0;
-    this.boss = this.isBoss ? BOSSES[(this.floor / 10 - 1) % BOSSES.length] : null;
+    this.boss = bossForFloor(this.floor);
     const template = this.boss ?? enemyForFloor(this.floor, this.rng);
     this.enemyPresentation = { size: template.spriteSize ?? (this.isBoss ? 215 : 191), x: template.spriteX ?? (this.isBoss ? 254 : 274) };
     this.enemyId = template.id;
@@ -184,7 +184,11 @@ export class Run {
       }
     }
   }
+  get lifeStealBlocked() {
+    return this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state);
+  }
   leech(actualDamage, events) {
+    if (this.lifeStealBlocked) return;
     if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) { this.healingCarry = 0; return; }
     this.healingCarry += actualDamage * this.hero.lifeStealRate;
     const whole = Math.floor(this.healingCarry + 1e-9);
