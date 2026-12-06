@@ -122,7 +122,7 @@ export class Arena extends Phaser.Scene {
       target.setTint(0xffb3ab);
       this.time.delayedCall(140, () => target.clearTint());
     }
-    const magical = ['mage', 'succubus', 'fairy-support', 'lady-pronhabl', 'boss-fungal-pope', 'boss-necro-auditor'].includes(attacker.texture.key);
+    const magical = ['mage', 'succubus', 'fairy-support', 'lady-pronhabl', 'boss-fungal-pope', 'boss-necro-auditor', 'boss-folika'].includes(attacker.texture.key);
     if (ranged) {
       const arrow = this.add.graphics().setPosition(startX + direction * 35, 293).setDepth(3).setName('archer-arrow');
       arrow.lineStyle(3, 0x21152d); arrow.lineBetween(-direction * 16, 0, direction * 14, 0);
@@ -134,7 +134,7 @@ export class Arena extends Phaser.Scene {
       const heart = this.add.text(startX + direction * 35, 293, '♥', { fontFamily: 'Arial', fontSize: '25px', color: '#ff72bd', stroke: '#4b163f', strokeThickness: 3 }).setOrigin(0.5).setDepth(3).setName('succubus-heart');
       this.tweens.add({ targets: heart, x: targetX, duration: 180, onComplete: () => heart.destroy() });
     } else if (magical) {
-      const orb = this.add.circle(startX + direction * 35, 293, 8, 0xc983ff).setStrokeStyle(3, 0xffe1ff).setDepth(3);
+      const orb = this.add.circle(startX + direction * 35, 293, 8, attacker.texture.key === 'boss-folika' ? 0xff315e : 0xc983ff).setStrokeStyle(3, 0xffe1ff).setDepth(3);
       this.tweens.add({ targets: orb, x: targetX, duration: 180, onComplete: () => orb.destroy() });
     } else {
       const slash = this.add.graphics().setDepth(3);

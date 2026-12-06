@@ -106,6 +106,7 @@ export class Run {
     this.enemy.attacks = 0;
     this.enemy.incomingAttacks = 0;
     this.enemy.enraged = false;
+    if (this.boss?.skill === 'double-blessing') this.enemy.heroMaxHpAtStart = this.hero.maxHp;
     this.hero.incomingAttacks = 0;
     this.time = 0;
     this.nextHero = 1 / this.hero.speed;
@@ -140,7 +141,8 @@ export class Run {
       this.time = fromHero ? this.nextHero : this.nextEnemy;
       if (fromHero) this.nextHero += 1 / this.hero.speed;
       else this.nextEnemy += 1 / this.enemy.speed;
-      const hits = fromHero ? this.hero.hitsPerAttack : 1;
+      const doubleBlessing = !fromHero && this.boss?.skill === 'double-blessing' && (this.enemy.attacks + 1) % 2 === 0;
+      const hits = fromHero ? this.hero.hitsPerAttack : doubleBlessing ? 2 : 1;
       for (let index = 0; index < hits && this.state === 'battle'; index++) this.strike(fromHero, events, index + 1);
     }
     this.time = target;
@@ -150,11 +152,14 @@ export class Run {
     const attacker = fromHero ? this.hero : this.enemy;
     const defender = fromHero ? this.enemy : this.hero;
     if (fromHero) this.enemy.incomingAttacks++;
-    else { this.enemy.attacks++; this.hero.incomingAttacks++; }
+    else { if (comboIndex === 1) this.enemy.attacks++; this.hero.incomingAttacks++; }
     const dodged = fromHero && this.boss?.skill === 'fifth-dodge' && this.enemy.incomingAttacks % 5 === 0;
     const masked = !fromHero && this.hero.evadeEvery > 0 && this.hero.incomingAttacks % this.hero.evadeEvery === 0;
     const critical = fromHero && this.hero.criticalEvery > 0 && this.enemy.incomingAttacks % this.hero.criticalEvery === 0;
-    let hit = damage(attacker, defender);
+    const blessing = !fromHero && this.boss?.skill === 'double-blessing';
+    const scale = blessing && this.enemy.attacks % 2 === 0 ? this.boss.doubleHitScale : 1;
+    const effectiveAttacker = blessing ? { ...attacker, attack: (attacker.attack + this.enemy.heroMaxHpAtStart * this.boss.heroHpRate) * scale } : attacker;
+    let hit = damage(effectiveAttacker, defender);
     if (critical) hit *= this.hero.criticalMultiplier;
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
     if (heavy) hit = Math.max(1, Math.round(hit * 1.6));

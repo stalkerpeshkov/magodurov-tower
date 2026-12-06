@@ -26,13 +26,14 @@ export const BOSSES = [
   { id: 'boss-necro-auditor', name: 'Некроаудитор', arena: 'arena-laboratory', quote: 'За смерть без декларации — штраф.', mechanic: 'При половине HP один раз входит в ярость: +20% атаки и +25% скорости.', skill: 'audit-rage', stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'boss-hod-kotami', name: 'ХОД КОТАМИ', tribute: 'Гостевой босс · подкаст «Ход Котами»', arena: 'arena-throne', quote: 'Пятый удар? Обсудим после выпуска.', mechanic: 'Каждый пятый удар героя проходит мимо и не наносит урона.', skill: 'fifth-dodge', stats: { maxHp: 78, attack: 10, defense: 2, speed: 0.85 } },
 ];
-// Эти боссы заменяют обычную встречу только на явно указанных этажах.
+// Особые боссы заменяют обычную встречу по фиксированным этажам или периоду.
 export const SPECIAL_BOSSES = [
+  { id: 'boss-folika', name: 'Верховная жрица Фолика', every: 100, arena: 'arena-catacombs', quote: 'Чем крепче здоровье, тем щедрее подношение.', skillName: 'Двойное благословение', mechanic: 'Каждая вторая атака — два попадания по 65% силы. К силе атаки добавляется 1% максимума HP героя в начале боя. Броня и снижение урона работают. Вампиризм разрешён.', skill: 'double-blessing', heroHpRate: 0.01, doubleHitScale: 0.65, spriteSize: 215, spriteX: 254, stats: { maxHp: 96, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'boss-baby-wolf', name: 'Малыш Вольф', floors: [60, 650], arena: 'arena-black-abyss', quote: '650 этажей прошёл. А ты до меня дойдёшь?', skillName: 'Кровь не донат', mechanic: 'Вампиризм не работает. Здесь сердечки не принимают. Подарок Графа и Жажда внимания не лечат и не увеличивают максимум HP.', skill: 'no-life-steal', spriteSize: 215, spriteX: 254, stats: { maxHp: 100, attack: 11, defense: 3, speed: 0.7 } },
 ];
 export function bossForFloor(floor) {
   if (!Number.isInteger(floor) || floor < 10 || floor % 10 !== 0) return null;
-  return SPECIAL_BOSSES.find(boss => boss.floors.includes(floor)) ?? BOSSES[(floor / 10 - 1) % BOSSES.length];
+  return SPECIAL_BOSSES.find(boss => boss.floors?.includes(floor) || (boss.every && floor % boss.every === 0)) ?? BOSSES[(floor / 10 - 1) % BOSSES.length];
 }
 
 export const REWARDS = [
