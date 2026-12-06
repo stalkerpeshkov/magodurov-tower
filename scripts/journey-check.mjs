@@ -9,7 +9,7 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 await mkdir('outputs/previews', { recursive: true });
 try {
-  for (const [hero, boss] of [['barbarian', false], ['mage', false], ['archer', true]]) {
+  for (const [hero, boss] of [['barbarian', false], ['mage', false], ['archer', true], ['succubus', false]]) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
@@ -32,6 +32,12 @@ try {
     await page.locator('[data-action=play]').click();
     assert.equal(await page.locator('.intro-screen').count(), 0, 'Intro shown again after reload');
     while (await page.locator('.carousel-card').getAttribute('data-hero') !== hero) await page.locator('[data-action=hero-next]').click();
+    if (hero === 'succubus') {
+      await page.locator('[data-action=hero-info]').click();
+      assert.match(await page.locator('.hero-info-panel').textContent(), /118\/120 HP/);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('.hero-details-overlay').count(), 0);
+    }
     await page.evaluate(async boss => {
       const { Run } = await import('/src/game.js');
       const startFloor = Run.prototype.startFloor;
