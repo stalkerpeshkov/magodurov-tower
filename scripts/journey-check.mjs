@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { chromium } from '@playwright/test';
+import { createServer } from 'vite';
+import { mkdir } from 'node:fs/promises';
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 5188 } });
+await server.listen();
+const browser = await chromium.launch({ headless: true });
+const errors = [];
+await mkdir('outputs/previews', { recursive: true });
+try {
+  for (const [hero, boss] of [['barbarian', false], ['mage', false], ['archer', true]]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('https://**/*', route => route.abort());
+    await page.goto('http://127.0.0.1:5188/?seed=42');
+    await page.locator('#loading').waitFor({ state: 'detached' });
+    await page.locator('[data-action=play]').click();
+    assert.equal(await page.locator('.intro-screen button').count(), 1);
+    assert.match(await page.locator('.intro-copy').textContent(), /этажи или твоя удача/);
+    assert.equal(await page.locator('.intro-screen .small-title,.intro-screen .game-logo').count(), 0);
+    for (const [width, height] of [[320, 568], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      const fits = await page.locator('.intro-copy').evaluate(el => el.getBoundingClientRect().bottom <= el.parentElement.querySelector('button').getBoundingClientRect().top);
+      assert.ok(fits, 'Intro copy overlaps its button');
+    }
+    if (hero === 'barbarian') await page.locator('#app').screenshot({ path: 'outputs/previews/introduction.png' });
+    await page.locator('[data-action=intro-continue]').click();
+    await page.reload();
+    await page.locator('#loading').waitFor({ state: 'detached' });
+    await page.locator('[data-action=play]').click();
+    assert.equal(await page.locator('.intro-screen').count(), 0, 'Intro shown again after reload');
+    while (await page.locator('.carousel-card').getAttribute('data-hero') !== hero) await page.locator('[data-action=hero-next]').click();
+    await page.evaluate(async boss => {
+      const { Run } = await import('/src/game.js');
+      const startFloor = Run.prototype.startFloor;
+      Run.prototype.startFloor = function(...args) {
+        if (boss && this.cleared === 0) this.cleared = 8;
+        const result = startFloor.apply(this, args);
+        this.enemy.hp = 1; this.hero.attack = 100000; this.nextHero = .1;
+        window.__journeyRun = this;
+        return result;
+      };
+    }, boss);
+    await page.locator('[data-action=start]').click();
+    await page.locator('[data-reward]').first().waitFor();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+    await page.locator('[data-reward]:not([data-reward=fate-scroll])').first().click();
+    await page.locator('.ascent-screen').waitFor();
+    assert.ok((await page.locator('.ascent-traveller img').getAttribute('src')).includes(hero));
+    assert.equal(await page.evaluate(() => window.__journeyRun.time), 0);
+    await page.clock.runFor(250);
+    if (hero === 'barbarian') await page.locator('#app').screenshot({ path: 'outputs/previews/floor-ascent.png' });
+    assert.equal(await page.evaluate(() => window.__journeyRun.time), 0, 'Combat advanced during climb');
+    if (boss) await page.evaluate(() => window.dispatchEvent(new Event('game-background')));
+    await page.clock.runFor(350);
+    assert.equal(await page.locator('#ui').getAttribute('data-screen'), boss ? 'boss-intro' : 'battle');
+    assert.equal(await page.evaluate(() => window.__journeyRun.time), 0);
+    if (boss) assert.equal(await page.locator('[data-action=boss-fight]').count(), 1);
+    await context.close();
+  }
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage blocked'); } }));
+  await page.goto('http://127.0.0.1:5188/');
+  await page.locator('#loading').waitFor({ state: 'detached' });
+  await page.locator('[data-action=play]').click();
+  await page.locator('[data-action=intro-continue]').click();
+  await page.locator('[data-action=menu]').click();
+  await page.locator('[data-action=play]').click();
+  assert.equal(await page.locator('.intro-screen').count(), 0);
+  await context.close();
+  assert.deepEqual(errors, []);
+  console.log('Journey passed: intro storage/fallback, mobile copy fit, all heroes, 600ms no-combat climb and boss gate.');
+} finally { await browser.close(); await server.close(); }

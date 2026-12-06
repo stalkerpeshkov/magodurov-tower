@@ -74,6 +74,7 @@ try {
       await page.waitForFunction(()=>!document.fullscreenElement);
     }
     await page.locator('[data-action=play]').click();
+    if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
     await page.locator('[data-action=hero-next]').click();
     await page.locator('[data-action=start]').click();
     await page.locator('[data-action=inventory]').click();
