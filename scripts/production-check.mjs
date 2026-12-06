@@ -88,6 +88,24 @@ try {
       assert.ok(await page.locator('#app').evaluate(el=>el.getBoundingClientRect().top>=88));
     }
     await page.locator('[data-reward]').first().waitFor({timeout:45000});
+    const heroHP = await page.locator('.survivor').textContent();
+    let before = (await page.locator('[data-reward]').allTextContents()).sort();
+    await page.getByRole('button', {name:'РЭРОЛЛ * х2', exact:false}).click();
+    assert.notDeepEqual((await page.locator('[data-reward]').allTextContents()).sort(), before);
+    assert.equal(await page.locator('.survivor').textContent(), heroHP);
+    before = (await page.locator('[data-reward]').allTextContents()).sort();
+    await page.getByRole('button', {name:'РЭРОЛЛ * х1', exact:false}).click();
+    assert.notDeepEqual((await page.locator('[data-reward]').allTextContents()).sort(), before);
+    assert.equal(await page.getByRole('button', {name:'РЭРОЛЛов не осталось', exact:false}).isEnabled(), false);
+    for (const [width,height] of [[320,568],[390,844]]) {
+      await page.setViewportSize({width,height});
+      const fits = await page.locator('.reward-page').evaluate(panel => {
+        const box=panel.getBoundingClientRect(), button=panel.querySelector('.reroll-button').getBoundingClientRect();
+        return button.left>=box.left && button.right<=box.right && button.bottom<=box.bottom && panel.scrollHeight<=panel.clientHeight+1;
+      });
+      assert.ok(fits, 'Reward screen or reroll button does not fit mobile viewport');
+    }
+
     await page.locator('[data-reward]:not([data-reward=fate-scroll])').first().click();
     await page.getByRole('heading',{name:'ЭТАЖ 2',exact:true}).waitFor();
     assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
