@@ -22,7 +22,7 @@ test('Фоля даёт +20 один раз; повторная выдача и 
       assert.equal(capped.some(item => item.id === 'folya-blessing'), false);
       found ||= rewardOffers(floor, seededRandom(seed), []).some(item => item.id === 'folya-blessing');
     }
-    assert.ok(found, `Первая Фоля должна оставаться доступной после этажа ${floor}`);
+    assert.equal(found, floor >= 20, `Доступность Фоли после этажа ${floor}`);
   }
 });
 
@@ -44,6 +44,6 @@ test('Щит Паладина сохраняет порядок процентн
   const run = new Run('mage');
   take(run, 'paladin-shield'); assert.ok(Math.abs(run.hero.defense - 7.45) < 1e-9);
   take(run, 'armor'); take(run, 'paladin-shield');
-  assert.ok(Math.abs(run.hero.defense - 14.8675) < 1e-9);
+  assert.ok(Math.abs(run.hero.defense - 12.45) < 1e-9);
   assert.match(stackDescription(REWARD_BY_ID['paladin-shield'], 2)[0], /Применено 2 раз/);
 });

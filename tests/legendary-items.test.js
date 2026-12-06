@@ -13,10 +13,10 @@ function training(run) {
   run.hero.attack = 10; run.hero.speed = 1; run.nextHero = 1; run.nextEnemy = 100;
 }
 
-test('в пуле десять легендарных предметов, все доступны после босса', () => {
+test('в пуле десять легендарных предметов, все доступны с двадцатого этажа', () => {
   assert.equal(SPECIAL_REWARDS.filter(item => item.rarity === 'legendary').length, 10);
   const ids = new Set();
-  for (let seed = 0; seed < 500; seed++) for (const item of rewardOffers(10, seededRandom(seed))) if (item.rarity === 'legendary') ids.add(item.id);
+  for (let seed = 0; seed < 1500; seed++) for (const item of rewardOffers(20, seededRandom(seed))) if (item.rarity === 'legendary') ids.add(item.id);
   assert.equal(ids.size, 10);
 });
 
@@ -82,10 +82,10 @@ test('лечение не запасается при полном HP и не п
 test('Щит Паладина даёт +15% текущей защиты и затем +4, Реликвия — урон после защиты', () => {
   const run = new Run('barbarian'); take(run, 'paladin-shield');
   assert.equal(run.hero.defense, 9.75);
-  take(run, 'paladin-shield'); assert.ok(Math.abs(run.hero.defense - 15.2125) < 1e-8);
+  take(run, 'paladin-shield'); assert.ok(Math.abs(run.hero.defense - 12.75) < 1e-8);
   run.hero.attack = 25; take(run, 'pretenders-relic');
   assert.equal(run.hero.attack, 25); assert.equal(damage(run.hero, { defense: 5 }), 24);
-  take(run, 'pretenders-relic'); assert.equal(damage(run.hero, { defense: 5 }), 29);
+  take(run, 'pretenders-relic'); assert.equal(damage(run.hero, { defense: 5 }), 25);
 });
 
 test('мультикаст даёт два последовательных попадания за один интервал', () => {
@@ -93,7 +93,7 @@ test('мультикаст даёт два последовательных по
   const hp = run.enemy.hp;
   const hits = run.tick(1).filter(event => event.type === 'hit');
   assert.equal(hits.length, 2); assert.deepEqual(hits.map(event => event.comboIndex), [1, 2]);
-  assert.equal(run.enemy.hp, hp - 20); assert.equal(run.nextHero, 2);
+  assert.equal(run.enemy.hp, hp - 15); assert.equal(run.nextHero, 2);
   assert.deepEqual(run.tick(0.5), []);
 });
 
@@ -108,13 +108,13 @@ test('второе попадание не бьёт труп и не выдаё�
 test('два попадания по отдельности расходуют щит и счётчик ХОДА КОТАМИ', () => {
   const shield = new Run('barbarian'); take(shield, 'strange-device'); training(shield); shield.enemy.shield = 15;
   const shieldHits = shield.tick(1).filter(event => event.type === 'hit');
-  assert.deepEqual(shieldHits.map(event => event.damage), [0, 5]);
+  assert.deepEqual(shieldHits.map(event => event.damage), [0, 0]);
   assert.deepEqual(shieldHits.map(event => event.absorbed), [10, 5]);
   const cats = new Run('barbarian'); take(cats, 'strange-device'); cats.cleared = 39; training(cats); cats.beginBossFight();
   cats.enemy.incomingAttacks = 4;
   const hits = cats.tick(1).filter(event => event.type === 'hit');
   assert.deepEqual(hits.map(event => event.dodged), [true, false]);
-  assert.deepEqual(hits.map(event => event.damage), [0, 10]);
+  assert.deepEqual(hits.map(event => event.damage), [0, 5]);
   assert.equal(cats.enemy.incomingAttacks, 6);
 });
 

@@ -44,7 +44,7 @@ test('порча уменьшает урон после защиты и соче
   assert.equal(events[0].damage, 30); assert.equal(run.hero.hp, 70);
   run.hero.damageTakenMultiplier = 1.2;
   assert.equal(damage(run.enemy, run.hero), 36);
-  run.hero.defense = 100; assert.equal(damage(run.enemy, run.hero), 1);
+  run.hero.defense = 100; assert.equal(damage(run.enemy, run.hero), 6);
   assert.equal(run.enemy.weakened, true);
 });
 

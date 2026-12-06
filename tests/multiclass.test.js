@@ -11,7 +11,7 @@ test('Учебник ОБЖ выпадает всем героям и откры
   for (const heroId of Object.keys(HEROES)) {
     const run = new Run(heroId); const stats = {...run.hero};
     let found = false;
-    for (let seed = 0; seed < 300; seed++) if (rewardOffers(1, seededRandom(seed), [], heroId).includes(book)) found = true;
+    for (let seed = 0; seed < 300; seed++) if (rewardOffers(15, seededRandom(seed), [], heroId).includes(book)) found = true;
     assert.ok(found); assert.ok(grant(run));
     assert.deepEqual(run.hero, stats); assert.equal(run.heroId, heroId);
     assert.deepEqual(run.items, [book.id]);

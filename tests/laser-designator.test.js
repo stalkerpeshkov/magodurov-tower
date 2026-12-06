@@ -67,7 +67,7 @@ test('счётчик сбрасывается на новом этаже и пр
 });
 
 test('минимальный обычный урон 1 даёт крит 3; инвентарь описывает эффект без NaN', () => {
-  const r = ready(); r.enemy.defense = 1000; r.enemy.incomingAttacks = 2;
+  const r = ready(); r.hero.attack = 1; r.enemy.defense = 1000; r.enemy.incomingAttacks = 2;
   assert.equal(strike(r).damage, 3);
   const html = inventoryScreen(r, () => '');
   assert.match(html, /Каждый 3-й · ×3/); assert.ok(!html.includes('NaN'));

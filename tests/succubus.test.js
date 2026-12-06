@@ -71,9 +71,9 @@ test('Подарок Графа: 20%,23%,25%; четвёртая копия за
 test('Мультикаст лечит по каждому попаданию; рост сохраняется после возрождения и сбрасывается новым забегом', () => {
   const run=new Run('succubus');take(run,'strange-device');run.startFloor();run.enemy.hp=9999;run.enemy.defense=2;run.hero.attack=100;
   run.nextHero=.001;run.nextEnemy=100;run.tick(.01);
-  assert.equal(run.hero.maxHp,139);assert.equal(run.hero.hp,139);
+  assert.equal(run.hero.maxHp,134);assert.equal(run.hero.hp,134);
   run.state='second-chance';run.hero.hp=0;assert.ok(run.revive());
-  assert.equal(run.hero.maxHp,139);assert.equal(run.hero.hp,139);assert.equal(run.hero.lifeStealRate,.1);
+  assert.equal(run.hero.maxHp,134);assert.equal(run.hero.hp,134);assert.equal(run.hero.lifeStealRate,.1);
   assert.equal(new Run('succubus').hero.maxHp,120);
   assert.match(inventoryScreen(run,()=>''),/Жажда внимания/);
 });
