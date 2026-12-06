@@ -24,7 +24,7 @@ export function stackDescription(item, count, healed, innateLifeSteal = 0) {
     if (effect.stat === 'secondHitScale') return '';
     if (effect.stat === 'hitsPerAttack' || effect.stat === 'evadeEvery') return item.effect;
     if (effect.stat === 'hp' && effect.fullHeal) return `Каждая копия полностью восстанавливает HP при получении.${healed !== undefined ? ` Всего восстановлено: ${number(healed)} HP.` : ''}`;
-    if (effect.stat === 'hp' && effect.maxHpRate) return `Лечение каждой копии при получении: ${number(effect.maxHpRate * 100)}% ${item.id === 'second-heart' ? 'нового ' : ''}максимума HP, минимум ${effect.add}.${healed !== undefined ? ` Всего восстановлено: ${number(healed)} HP.` : ''}`;
+    if (effect.stat === 'hp' && effect.maxHpRate) return `Лечение каждой копии при получении: ${number(effect.maxHpRate * 100)}% ${item.id === 'second-heart' ? 'нового ' : ''}максимума HP${effect.add ? `, минимум ${effect.add}` : ''}.${healed !== undefined ? ` Всего восстановлено: ${number(healed)} HP.` : ''}`;
     if (effect.stat === 'hp') return `Лечение при получении: до ${number((effect.add ?? 0) * count)} HP суммарно`;
     if (effect.multiply !== undefined) return `${labels[effect.stat]}: ×${number((effect.firstMultiply ?? effect.multiply) * effect.multiply ** (count - 1))}${effect.round ? ' (с округлением при каждой копии)' : ''}`;
     return `${labels[effect.stat]}: +${number(effect.add * count)}`;

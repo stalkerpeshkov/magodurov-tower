@@ -42,7 +42,7 @@ const icon = id => `<img src="${spriteUrl(id)}" class="pixel-character" alt="" d
 const itemIcon = id => {
   if (['compound-bow', 'bathrobe', 'selfie-stick', 'succubus-corset'].includes(id)) return `<img class="item-art item-unique" src="${import.meta.env.BASE_URL}art/${id}.svg" alt="" aria-hidden="true"/>`;
   const item = REWARD_BY_ID[id];
-  if (item?.rarity || item?.tier) return `<img class="item-art item-unique" src="${artUrl(item.art)}" alt="" aria-hidden="true"/>`;
+  if (item?.art) return `<img class="item-art item-unique" src="${artUrl(item.art)}" alt="" aria-hidden="true"/>`;
   return `<span class="item-art item-${item?.art ?? id}" aria-hidden="true"></span>`;
 };
 function notify(message) { toast.textContent = message; toast.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('visible'), 3000); }

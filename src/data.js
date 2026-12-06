@@ -47,6 +47,11 @@ export const REWARDS = [
   { id: 'boots', icon: 'ϟ', name: 'Тапки паникёра', effect: '+0,15 атаки в секунду', joke: 'Беги, пока не передумал.', stat: 'speed', value: 0.15 },
   { id: 'potion', icon: '✚', name: 'Зелье «И так сойдёт»', effect: 'Лечение: 20% максимума HP, минимум 45; +1 к защите', joke: 'Побочные эффекты: желание жить.', effects: [{ stat: 'hp', add: 45, maxHpRate: 0.2 }, { stat: 'defense', add: 1 }] },
   { id: 'feast', icon: '❋', name: 'Обед некроманта', effect: 'Лечение: 30% максимума HP, минимум 75', joke: 'Свежесть — понятие относительное.', stat: 'hp', value: 75, healRate: 0.3 },
+  { id: 'argument-fork', art: 'argument-fork', tier: 'common', name: 'Вилка последнего аргумента', effect: '+2 к атаке', joke: 'Дипломатия закончилась на первом зубце.', stat: 'attack', value: 2 },
+  { id: 'confidence-pot', art: 'confidence-pot', tier: 'common', name: 'Кастрюля уверенности', effect: '+1 к защите; +6 к максимальному и текущему HP', joke: 'В голове пусто. Снаружи — металл.', effects: [{ stat: 'defense', add: 1 }, { stat: 'maxHp', add: 6 }, { stat: 'hp', add: 6 }] },
+  { id: 'hustle-socks', art: 'hustle-socks', tier: 'common', name: 'Носки суеты', effect: '+0,05 атаки в секунду', joke: 'Теперь паниковать можно быстрее.', stat: 'speed', value: 0.05 },
+  { id: 'health-certificate', art: 'health-certificate', tier: 'common', name: 'Справка «Практически здоров»', effect: '+15 к максимальному и текущему HP', joke: 'Врач тебя не видел, но настроен оптимистично.', effects: [{ stat: 'maxHp', add: 15 }, { stat: 'hp', add: 15 }] },
+  { id: 'suspicious-broth', art: 'suspicious-broth', tier: 'common', name: 'Бульон из подозрительного', effect: 'Восстанавливает 20% максимального HP', joke: 'Не спрашивай, из кого. Ешь, пока не спросило тебя.', stat: 'hp', value: 0, healRate: 0.2 },
   { id: 'elven-bread', art: 'elven-bread', tier: 'rare', weight: 0.1, name: 'Хлеб эльфов', effect: 'Полностью восстанавливает HP; +0,15 атаки в секунду', joke: 'Одного кусочка хватит. Но ты уже съел всё.', effects: [{ stat: 'hp', fullHeal: true }, { stat: 'speed', add: 0.15 }] },
   { id: 'fate-scroll', art: 'fate-scroll', tier: 'mythic', weight: 0.002, skipFloor: true, name: 'Свиток обхода судьбы', effect: 'Пропускает следующий этаж, даже босса, и сразу открывает выбор награды', joke: 'Этот бой мог быть письмом.', effects: [] },
 ];

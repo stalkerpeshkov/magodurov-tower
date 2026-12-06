@@ -17,7 +17,7 @@ export function rewardDescription(reward, hero, ownedItems) {
       if (effect.stat === 'hp') break;
       if (effect.stat === 'maxHp') maxHp = rewardStatValue(effect, maxHp, !ownedItems.includes(reward.id));
     }
-    return `${reward.id === 'second-heart' ? '+60 к максимуму HP; ' : ''}лечение ${rewardHealing(healing, maxHp)} HP (${Math.round(healing.maxHpRate * 100)}% ${reward.id === 'second-heart' ? 'нового ' : ''}максимума, мин. ${healing.add})${reward.id === 'potion' ? '; +1 к защите' : ''}`;
+    return `${reward.id === 'second-heart' ? '+60 к максимуму HP; ' : ''}лечение ${rewardHealing(healing, maxHp)} HP (${Math.round(healing.maxHpRate * 100)}% ${reward.id === 'second-heart' ? 'нового ' : ''}максимума${healing.add ? `, мин. ${healing.add}` : ''})${reward.id === 'potion' ? '; +1 к защите' : ''}`;
   }
   if (reward.id !== 'counts-gift') return reward.effect;
   const current = hero.lifeStealRate;
