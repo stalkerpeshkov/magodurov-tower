@@ -47,7 +47,10 @@ try {
         window.Telegram={WebApp:app};`});
     });
     await page.goto(origin+prefix+'?seed=42');
-    await page.waitForSelector('#loading',{state:'detached'});
+    await page.waitForSelector('#loading',{state:'detached',timeout:60000}).catch(error=>{
+      console.error(JSON.stringify({mode,errors,missing,loading:'Startup did not finish'}));
+      throw error;
+    });
     await page.locator('[data-action=play]').waitFor();
     if(mode!=='browser') {
       await page.waitForFunction(()=>document.documentElement.dataset.telegram==='true');
@@ -88,6 +91,9 @@ try {
     await page.locator('[data-action=play]').click();
     if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
     await page.locator('[data-action=hero-next]').click();
+    // Короткий первый бой не должен закончиться, пока CI переключает скорости.
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now()+1000));
     await page.locator('[data-action=start]').click();
     for (const label of ['×1', '×1,5', '×2']) {
       assert.equal(await page.locator('[data-action=speed]').textContent(), label);
@@ -104,6 +110,7 @@ try {
       await page.evaluate(()=>{const a=window.Telegram.WebApp;a.contentSafeAreaInset.top=64;window.__tgEvents.contentSafeAreaChanged();});
       assert.ok(await page.locator('#app').evaluate(el=>el.getBoundingClientRect().top>=88));
     }
+    await page.clock.resume();
     await page.locator('[data-reward]').first().waitFor({timeout:45000});
     const heroHP = await page.locator('.survivor').textContent();
     const healthBar = page.getByRole('progressbar', {name:'Здоровье героя'});
