@@ -37,6 +37,7 @@ export function bossForFloor(floor) {
 }
 
 export const REWARDS = [
+  { id: 'sturdy-flask', art: 'sturdy-flask', tier: 'rare', weight: 0.05, name: 'Добротная фласка', effect: '+1 зелье в запас (максимум 2). Используй в бою: лечение 75% максимального HP', joke: 'На чёрный день. Он уже наступил.', consumable: { capacity: 2, startCount: 1, healRate: 0.75 }, effects: [] },
   { id: 'safety-textbook', art: 'safety-textbook', tier: 'rare', weight: 0.115, minFloor: 15, unique: true, maxCopies: 1, name: 'Учебник ОБЖ', effect: 'Мультикласс: в наградах могут появляться предметы всех классов', joke: 'Основы Безрассудной Жизнедеятельности.', effects: [] },
   { id: 'laser-designator', art: 'laser-designator', tier: 'rare', weight: 0.175, minFloor: 5, heroes: ['archer'], unique: true, maxCopies: 1, name: 'Лазерный целеуказатель', effect: 'Каждый третий удар — критический: ×3 урона', joke: 'Древняя эльфийская технология. Батарейки отдельно.', effects: [{ stat: 'criticalEvery', set: 3 }, { stat: 'criticalMultiplier', set: 3 }] },
   { id: 'offensive-shield', art: 'offensive-shield', tier: 'rare', weight: 0.175, minFloor: 5, heroes: ['barbarian'], unique: true, maxCopies: 1, name: 'Наступательный щит', effect: 'Каждый удар: дополнительный урон равен 50% текущей защиты', joke: 'Садиться уже поздно. Защищайся.', effects: [{ stat: 'armorDamageRate', set: 0.5 }] },

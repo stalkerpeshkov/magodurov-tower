@@ -2,6 +2,7 @@ import { rewardStatValue } from './game.js';
 import { rewardEffects, rewardHealing } from './healing.js';
 
 export function rewardDescription(reward, hero, ownedItems) {
+  if (reward.consumable) return reward.effect;
   if (reward.id === 'offensive-shield') return `+50% текущей защиты к урону каждого удара (сейчас +${Number((hero.defense * 0.5).toFixed(2)).toLocaleString('ru')})`;
   const effects = rewardEffects(reward);
   if (reward.id === 'paladin-shield' || reward.id === 'pretenders-relic') {

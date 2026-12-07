@@ -42,14 +42,14 @@ export function rewardCopyLimit(item, heroId) {
   return item.id === 'counts-gift' && HEROES[heroId]?.baseLifeSteal ? 3 : item.maxCopies;
 }
 
-export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity) {
+export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, consumables = {}) {
   const copies = ownedItems.filter(id => id === item.id).length;
   const multiclass = ownedItems.includes('safety-textbook');
-  return floor >= (item.minFloor ?? 1) && (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
+  return (!item.consumable || (consumables[item.id] ?? 0) < item.consumable.capacity) && floor >= (item.minFloor ?? 1) && (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
 }
 
-export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null) {
-  const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems, cleared));
+export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null, consumables = {}) {
+  const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems, cleared, consumables));
   const milestone = cleared > 0 && cleared % 5 === 0;
   const offers = [];
   while (offers.length < (milestone ? 2 : 3)) offers.push(pool.splice(weightedIndex(pool, rng), 1)[0]);
@@ -73,6 +73,9 @@ export class Run {
     this.cleared = 0;
     this.items = [];
     this.itemHealing = {};
+    this.consumables = Object.fromEntries(REWARDS.filter(item => item.consumable).map(item => [item.id, item.consumable.startCount ?? 0]));
+    this.consumablesUsed = {};
+    this.consumableHealing = {};
     this.state = 'ready';
     this.offers = [];
     this.rewardVersion = 0;
@@ -199,6 +202,18 @@ export class Run {
   get lifeStealBlocked() {
     return this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state);
   }
+  useConsumable(id) {
+    const item = REWARDS.find(item => item.id === id && item.consumable);
+    if (!item || this.state !== 'battle' || this.hero.hp <= 0 || this.hero.hp >= this.hero.maxHp || !(this.consumables[id] > 0)) return 0;
+    const healed = Math.min(Math.round(this.hero.maxHp * item.consumable.healRate), this.hero.maxHp - this.hero.hp);
+    if (healed <= 0) return 0;
+    this.consumables[id]--;
+    this.hero.hp += healed;
+    this.consumablesUsed[id] = (this.consumablesUsed[id] ?? 0) + 1;
+    this.consumableHealing[id] = (this.consumableHealing[id] ?? 0) + healed;
+    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
+    return healed;
+  }
   leech(actualDamage, events) {
     if (this.lifeStealBlocked) return;
     if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) { this.healingCarry = 0; return; }
@@ -220,16 +235,16 @@ export class Run {
     if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
     this.state = 'reward';
     this.rewardVersion++;
-    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId);
+    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, null, this.consumables);
     this.rewardRarity = this.offers.find(item => item.rarity)?.rarity ?? null;
   }
   rerollRewards(version = this.rewardVersion) {
     if (this.state !== 'reward' || this.rerollsRemaining <= 0 || version !== this.rewardVersion) return false;
     const previous = new Set(this.offers.map(item => item.id));
-    const next = rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity);
+    const next = rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity, this.consumables);
     // A fixed or unlucky RNG must still produce a different set, without a retry loop.
     if (next.every(item => previous.has(item.id))) {
-      const replacements = REWARDS.filter(item => rewardEligible(item, this.heroId, this.items, this.cleared) && !previous.has(item.id) && !next.some(other => other.id === item.id));
+      const replacements = REWARDS.filter(item => rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables) && !previous.has(item.id) && !next.some(other => other.id === item.id));
       if (!replacements.length) return false;
       next[next.findIndex(item => !item.rarity)] = replacements[weightedIndex(replacements, this.rng)];
     }
@@ -242,7 +257,8 @@ export class Run {
     if (this.state !== 'reward' || version !== this.rewardVersion) return false;
     const reward = this.offers.find(item => item.id === id);
     if (!reward) return false;
-    if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity)) return false;
+    if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity, this.consumables)) return false;
+    if (reward.consumable) this.consumables[id] = (this.consumables[id] ?? 0) + 1;
     const effects = rewardEffects(reward);
     for (const effect of effects) {
       if (effect.stat === 'hp') {
