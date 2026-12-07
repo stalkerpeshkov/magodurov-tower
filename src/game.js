@@ -79,11 +79,13 @@ export class Run {
     this.rerollsRemaining = 2;
     this.rewardRarity = null;
     this.skippedFloor = false;
+    this.bossHealing = 0;
     this.secondChanceUsed = false;
   }
   startFloor() {
     if (this.state !== 'ready') return false;
     this.skippedFloor = false;
+    this.bossHealing = 0;
     this.floor = this.cleared + 1;
     this.isBoss = this.floor % 10 === 0;
     this.boss = bossForFloor(this.floor);
@@ -210,8 +212,12 @@ export class Run {
     if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
   }
   completeFloor(skipped = false) {
+    if (this.state === 'reward') return false;
     this.cleared++;
     this.skippedFloor = skipped;
+    this.bossHealing = this.isBoss && !skipped ? Math.min(Math.round(this.hero.maxHp * 0.25), this.hero.maxHp - this.hero.hp) : 0;
+    this.hero.hp += this.bossHealing;
+    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
     this.state = 'reward';
     this.rewardVersion++;
     this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId);
