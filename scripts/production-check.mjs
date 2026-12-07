@@ -79,7 +79,7 @@ try {
     }
     assert.ok((await page.locator('.version').textContent()).includes(version), 'Menu version differs from package version');
     await page.evaluate(async () => {
-      for (const id of ['argument-fork', 'confidence-pot', 'hustle-socks', 'health-certificate', 'suspicious-broth']) {
+      for (const id of ['sturdy-flask', 'argument-fork', 'confidence-pot', 'hustle-socks', 'health-certificate', 'suspicious-broth']) {
         const image = new Image(); image.src = new URL(`art/${id}.png`, location.href).href;
         await image.decode();
         if (!image.naturalWidth || image.naturalWidth !== image.naturalHeight) throw new Error(`Invalid item icon: ${id}`);
@@ -100,8 +100,18 @@ try {
       await page.locator('[data-action=speed]').click();
     }
     assert.equal(await page.locator('[data-action=speed]').textContent(), '×1');
+    const flask=page.locator('[data-action=use-flask]');
+    assert.equal(await flask.isEnabled(),false);
+    assert.equal(await flask.locator('[data-flask-count]').textContent(),'1/2');
+    await page.clock.runFor(1700);
+    assert.equal(await flask.isEnabled(),true);
+    await flask.click();
+    assert.equal(await flask.locator('[data-flask-count]').textContent(),'0/2');
+    const health=(await page.locator('#hero-hp').textContent()).split(' / ').map(Number);
+    assert.equal(health[0],health[1]);
     await page.locator('[data-action=inventory]').click();
     await page.locator('.inventory-panel').waitFor();
+    assert.match(await page.locator('[data-consumable=sturdy-flask]').textContent(),/В ЗАПАСЕ: 0 \/ 2/);
     await page.locator('[data-action=close-inventory]').first().click();
     if(mode==='telegram') {
       await page.evaluate(()=>window.__tgEvents.deactivated());
