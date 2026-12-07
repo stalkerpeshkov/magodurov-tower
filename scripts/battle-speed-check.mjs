@@ -19,9 +19,10 @@ try {
   await page.goto('http://127.0.0.1:5188/?seed=42');
   await page.waitForSelector('#loading', { state: 'detached' });
   await page.getByRole('button', { name: 'ИГРАТЬ', exact: false }).click();
+  if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
   await page.getByRole('button', { name: 'НАЧАТЬ ЗАБЕГ', exact: false }).click();
   const speed = page.locator('[data-action=speed]');
-  for (const multiplier of [1, 1.5, 2, 3]) {
+  for (const multiplier of [1, 1.5, 2]) {
     assert.equal(await speed.textContent(), `×${multiplier.toLocaleString('ru')}`);
     const before = await page.evaluate(() => ({ simulated: window.__battleSeconds ?? 0, real: performance.now() }));
     await page.waitForTimeout(650);
@@ -30,19 +31,19 @@ try {
     await speed.click();
   }
   assert.equal(await speed.textContent(), '×1');
-  await speed.click(); await speed.click(); await speed.click();
+  await speed.click(); await speed.click();
   await page.getByRole('button', { name: 'Приостановить бой' }).click();
   let before = await page.evaluate(() => window.__battleSeconds);
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => window.__battleSeconds), before);
   await page.locator('.pause-overlay [data-action=pause]').click();
-  assert.equal(await speed.textContent(), '×3');
+  assert.equal(await speed.textContent(), '×2');
   await page.getByRole('button', { name: /^Инвентарь/ }).click();
   before = await page.evaluate(() => window.__battleSeconds);
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => window.__battleSeconds), before);
   await page.getByRole('button', { name: 'ВЕРНУТЬСЯ В БОЙ' }).click();
-  assert.equal(await speed.textContent(), '×3');
+  assert.equal(await speed.textContent(), '×2');
   for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
     await page.setViewportSize({ width, height });
     const rects = await page.locator('.battle-top').evaluate(header => [...header.children].map(node => { const { left, right } = node.getBoundingClientRect(); return { left, right }; }));
@@ -52,5 +53,5 @@ try {
   }
   await page.locator('#app').screenshot({ path: 'outputs/previews/battle-speed.png' });
   assert.deepEqual(errors, []);
-  console.log('Battle speed: measured ×1/×1.5/×2/×3, cycling, pause, inventory pause, persistence through renders and three phone sizes passed.');
+  console.log('Battle speed: measured ×1/×1.5/×2, cycling without ×3, pause, inventory pause, persistence through renders and three phone sizes passed.');
 } finally { await browser.close(); await server.close(); }

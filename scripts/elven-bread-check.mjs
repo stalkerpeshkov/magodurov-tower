@@ -30,9 +30,9 @@ try{
     const box=await card.boundingBox(),text=await card.locator('.reward-copy').boundingBox();
     assert.ok(text.y>=box.y&&text.y+text.height<=box.y+box.height);
    }
-   const last=await page.locator('.reward-card').last().boundingBox(),footer=await page.locator('.survivor').boundingBox();
+   const last=await page.locator('.reward-card').last().boundingBox(),footer=await page.locator('.reroll-button').boundingBox();
    assert.ok(last.y+last.height<=footer.y&&footer.y+footer.height<=height);
-   const note=await page.locator('.overlay-page>.footnote').boundingBox();assert.ok(note.y+note.height<=height,'Reward footer outside screen');
+   const health=await page.locator('.reward-health').boundingBox(),first=await page.locator('.reward-card').first().boundingBox();assert.ok(health.y+health.height<=first.y,'Health bar overlaps rewards');
   }
   if(hero===0)await page.locator('#app').screenshot({path:'outputs/previews/elven-bread-reward.png'});
   await page.locator('[data-reward=elven-bread]').click();

@@ -23,9 +23,11 @@ try {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const last = await page.locator('.reward-card').last().boundingBox();
-      const footer = await page.locator('.survivor').boundingBox();
+      const footer = await page.locator('.reroll-button').boundingBox();
+      const health = await page.locator('.reward-health').boundingBox();
+      const first = await page.locator('.reward-card').first().boundingBox();
       await page.locator('#app').screenshot({ path: 'outputs/previews/healing-rewards.png' });
-      assert.ok(last.y + last.height <= footer.y && footer.y + footer.height <= height, `Reward text overflows: ${JSON.stringify({ width, height, last, footer })}`);
+      assert.ok(health.y + health.height <= first.y && last.y + last.height <= footer.y && footer.y + footer.height <= height, `Reward text overflows: ${JSON.stringify({ width, height, last, footer })}`);
     }
     if (id === 'potion') await page.locator('#app').screenshot({ path: 'outputs/previews/healing-rewards.png' });
     await page.locator(`[data-reward=${id}]`).click();

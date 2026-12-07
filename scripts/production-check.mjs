@@ -89,6 +89,11 @@ try {
     if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
     await page.locator('[data-action=hero-next]').click();
     await page.locator('[data-action=start]').click();
+    for (const label of ['×1', '×1,5', '×2']) {
+      assert.equal(await page.locator('[data-action=speed]').textContent(), label);
+      await page.locator('[data-action=speed]').click();
+    }
+    assert.equal(await page.locator('[data-action=speed]').textContent(), '×1');
     await page.locator('[data-action=inventory]').click();
     await page.locator('.inventory-panel').waitFor();
     await page.locator('[data-action=close-inventory]').first().click();
@@ -101,6 +106,9 @@ try {
     }
     await page.locator('[data-reward]').first().waitFor({timeout:45000});
     const heroHP = await page.locator('.survivor').textContent();
+    const healthBar = page.getByRole('progressbar', {name:'Здоровье героя'});
+    assert.ok(Number(await healthBar.getAttribute('aria-valuenow')) > 0);
+    assert.ok(await healthBar.evaluate(el => el.getBoundingClientRect().bottom <= document.querySelector('.reward-list').getBoundingClientRect().top));
     let before = (await page.locator('[data-reward]').allTextContents()).sort();
     await page.getByRole('button', {name:'РЭРОЛЛ * х2', exact:false}).click();
     assert.notDeepEqual((await page.locator('[data-reward]').allTextContents()).sort(), before);
@@ -113,7 +121,8 @@ try {
       await page.setViewportSize({width,height});
       const fits = await page.locator('.reward-page').evaluate(panel => {
         const box=panel.getBoundingClientRect(), button=panel.querySelector('.reroll-button').getBoundingClientRect();
-        return button.left>=box.left && button.right<=box.right && button.bottom<=box.bottom && panel.scrollHeight<=panel.clientHeight+1;
+        const health=panel.querySelector('.reward-health').getBoundingClientRect(), cards=panel.querySelector('.reward-list').getBoundingClientRect();
+        return health.bottom<=cards.top && cards.bottom<=button.top && button.left>=box.left && button.right<=box.right && button.bottom<=box.bottom && panel.scrollHeight<=panel.clientHeight+1;
       });
       assert.ok(fits, 'Reward screen or reroll button does not fit mobile viewport');
     }
