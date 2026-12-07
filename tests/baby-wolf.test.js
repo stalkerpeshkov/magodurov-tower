@@ -35,7 +35,7 @@ test('Второй шанс восстанавливает полное HP и с
 test('После победы и пропуска: награды лечат, вампиризм и рост снова работают',()=>{
  for(const floor of [60,650]){
   const r=encounter(floor);r.beginBossFight();r.hero.hp=110;r.enemy.hp=1;r.hero.attack=9999;r.strike(true,[]);
-  assert.equal(r.state,'reward');assert.equal(r.hero.hp,110);assert.equal(r.cleared,floor);assert.ok(!r.lifeStealBlocked);
+  assert.equal(r.state,'reward');assert.equal(r.hero.hp,120);assert.equal(r.bossHealing,10);assert.equal(r.cleared,floor);assert.ok(!r.lifeStealBlocked);
   assert.equal(r.offers.filter(i=>i.rarity==='legendary').length,1);
   take(r,'potion');assert.equal(r.hero.hp,120);r.startFloor();assert.ok(!r.lifeStealBlocked);r.leech(100,[]);assert.equal(r.hero.maxHp,130);assert.equal(r.hero.hp,130);
   const s=new Run('succubus');s.cleared=floor-1;take(s,'fate-scroll');assert.equal(s.cleared,floor);assert.equal(s.enemyId,'boss-baby-wolf');assert.equal(s.state,'reward');assert.ok(!s.lifeStealBlocked);
