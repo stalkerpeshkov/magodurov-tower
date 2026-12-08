@@ -8,7 +8,7 @@ import { Run } from '../src/game.js';
 function receiver() {
   const sheets=new Map(), props=new Map([['COLLECTION_ENABLED','true'],['SHEET_ID','private-sheet-id']]);
   class Sheet {
-    constructor(){this.rows=[];}
+    constructor(){this.rows=[];this.formats={};}
     getLastRow(){return this.rows.length;}
     getMaxRows(){return 100000;}getMaxColumns(){return 100;}
     setFrozenRows(){}
@@ -16,6 +16,7 @@ function receiver() {
       getValue:()=>s.rows[row-1]?.[col-1],
       getValues:()=>Array.from({length:height},(_,r)=>Array.from({length:width},(_,c)=>s.rows[row+r-1]?.[col+c-1]??'')),
       setValues:values=>values.forEach((a,r)=>a.forEach((v,c)=>{s.rows[row+r-1]??=[];s.rows[row+r-1][col+c-1]=v;})),
+      setNumberFormat:format=>{s.formats[col]=format;},
       clearContent:()=>{if(row===2)s.rows.splice(1);},
       createTextFinder:value=>({matchEntireCell(){return this;},useRegularExpression(){return this;},findNext:()=>s.rows.slice(row-1,row-1+height).some(r=>r[col-1]===value)?{}:null}),
     };}
@@ -41,6 +42,7 @@ function events(){
 }
 test('Apps Script: actual game snapshots validate; retry is deduped durably; projection never sums checkpoints',()=>{
   const {post,context,sheets}=receiver(),[start,end]=events();
+  assert.equal(sheets.get('Events').formats[8],'@');assert.equal(sheets.get('Runs').formats[8],'@');assert.equal(sheets.get('Summary').formats[1],'@');
   assert.equal(post(start).status,'accepted');assert.equal(post(start).status,'duplicate');assert.equal(post(end).status,'accepted');
   // Same logical finish with a different sequence cannot create another event.
   if (end.seq < Math.floor(end.cleared/10)*2+1) assert.equal(post({...end,seq:end.seq+1}).status,'duplicate');
