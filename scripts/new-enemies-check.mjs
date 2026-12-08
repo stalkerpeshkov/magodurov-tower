@@ -11,8 +11,8 @@ try{
  await page.route('**/src/game.js*',async route=>{
   const response=await route.fetch();let code=await response.text();
   code=code.replace('this.cleared = 0;','this.cleared = '+(current.minFloor-1)+';');
-  code=code.replace('const template = this.boss ?? enemyForFloor(this.floor, this.rng);',"const template = this.boss ?? enemiesForFloor(this.floor).find(e=>e.id==='"+current.id+"');");
-  code=code.replace('this.nextEnemy = 1 / this.enemy.speed;','this.nextEnemy = this.nextHero = 10000;');
+  code=code.replace('const template = this.boss ?? enemyForFloor(this.floor, this.rng, this.enemyRarity);',"const template = this.boss ?? enemiesForFloor(this.floor).find(e=>e.id==='"+current.id+"');");
+  code=code.replace('this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;','this.nextEnemy = this.nextHero = 10000;');
   await route.fulfill({response,body:code});
  });
  for(current of ENEMIES.filter(e=>e.minFloor && (!process.env.ENEMY_ID || e.id === process.env.ENEMY_ID))){

@@ -1,0 +1,3 @@
+export function enemyDetails(run, wasPaused = false) {
+  return `<div class="enemy-info-overlay"><section class="hero-info-panel enemy-info-panel" role="dialog" aria-modal="true" aria-labelledby="enemy-info-title"><span class="eyebrow">${run.enemyRarity === 'rare' ? 'РЕДКИЙ ПРОТИВНИК' : 'ПРОТИВНИК'} · С ${run.enemyUnlockFloor}-ГО ЭТАЖА</span><img src="${run.enemyPortraitUrl}" alt="" class="enemy-info-art"/><h2 id="enemy-info-title">${run.enemyName}</h2><h3>${run.enemySkillName}</h3><p>${run.enemyMechanic}</p><button class="secondary" data-action="close-enemy-info" data-was-paused="${wasPaused}">ПОНЯТНО</button></section></div>`;
+}

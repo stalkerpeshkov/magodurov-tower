@@ -5,12 +5,12 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 const art = {};
 for(const file of await readdir('public/art')) {
-  if (!['sturdy-flask.png','bowel-curse.png','offensive-shield.png','laser-designator.png','fate-scroll.png','elven-bread.png','counts-gift.png','argument-fork.png','confidence-pot.png','hustle-socks.png','health-certificate.png','suspicious-broth.png','arena-catacombs.png','boss-folika.png','boss-baby-wolf.png','arena-black-abyss.png','succubus.png','selfie-stick.svg','succubus-corset.svg','intro-crest.png','game-logo.png','tower-courtyard.png','barbarian.png','mage.png','tower-stairs.png','arena-laboratory.png','ui-parchment.png','ui-gold-button.png','item-atlas.png'].includes(file)) continue;
+  if (!['goblin-padla.png','spiked-hedgehog.png','pharmacy-narcomage.png','patient-berserker.png','doctor-malakhrenov.png','reflection-knight.png','almost-immortal-grandpa.png','sturdy-flask.png','bowel-curse.png','offensive-shield.png','laser-designator.png','fate-scroll.png','elven-bread.png','counts-gift.png','argument-fork.png','confidence-pot.png','hustle-socks.png','health-certificate.png','suspicious-broth.png','arena-catacombs.png','boss-folika.png','boss-baby-wolf.png','arena-black-abyss.png','succubus.png','selfie-stick.svg','succubus-corset.svg','intro-crest.png','game-logo.png','tower-courtyard.png','barbarian.png','mage.png','tower-stairs.png','arena-laboratory.png','ui-parchment.png','ui-gold-button.png','item-atlas.png'].includes(file)) continue;
   const type = file.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
   art[file.replace(/\.[^.]+$/, '')] = `data:${type};base64,${(await readFile('public/art/'+file)).toString('base64')}`;
 }
 let css='';
-for(const file of ['style','art','carousel','boss','second-chance','inventory','battle-speed','mobile','journey','reroll','succubus','telemetry/privacy']) {
+for(const file of ['style','art','carousel','boss','second-chance','inventory','battle-speed','mobile','journey','reroll','succubus','enemy-details','telemetry/privacy']) {
   let s=await readFile(`src/${file}.css`,'utf8');
   s=s.replace(/@import url\([^;]+;/g,'');
   s=s.replace(/url\(['"]?\/art\/([^)'"?]+)(?:\?[^)'" ]*)?['"]?\)/g,(_,file)=>`url("${art[file.replace(/\.[^.]+$/, '')]}")`);

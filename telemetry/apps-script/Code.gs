@@ -113,11 +113,14 @@ function setupTelemetry() {
   initSheet_(book,'Events',headers_()); initSheet_(book,'Runs',headers_());
   initSheet_(book,'Summary',['game_version','hero_id','runs','finished','incomplete','mean_cleared_finished','max_cleared_finished','damage_dealt_finished','damage_taken_finished','healing_finished']);
   var catalog = initSheet_(book,'Catalog',['category','stable_id']);
-  if (catalog.getLastRow() === 1) {
-    var rows = []; ['heroes','items','enemies','locations'].forEach(function(group) { TELEMETRY_CATALOG[group].forEach(function(id) { rows.push([group,id]); }); });
-    Object.keys(TELEMETRY_CATALOG.equipment).forEach(function(hero) { TELEMETRY_CATALOG.equipment[hero].forEach(function(id) { rows.push(['equipment:'+hero,id]); }); });
-    ensureSize_(catalog, rows.length+1,2); catalog.getRange(2,1,rows.length,2).setValues(rows);
-  }
+  // Append new IDs without removing historical rows or duplicating setup runs.
+  var existing = catalog.getLastRow() > 1 ? catalog.getRange(2,1,catalog.getLastRow()-1,2).getValues() : [];
+  var known = {}; existing.forEach(function(row) { known[row[0]+':'+row[1]] = true; });
+  var candidates = [], rows = [];
+  ['heroes','items','enemies','locations'].forEach(function(group) { TELEMETRY_CATALOG[group].forEach(function(id) { candidates.push([group,id]); }); });
+  Object.keys(TELEMETRY_CATALOG.equipment).forEach(function(hero) { TELEMETRY_CATALOG.equipment[hero].forEach(function(id) { candidates.push(['equipment:'+hero,id]); }); });
+  candidates.forEach(function(row) { var key = row[0]+':'+row[1]; if (!known[key]) { known[key] = true; rows.push(row); } });
+  if (rows.length) { var first = catalog.getLastRow()+1; ensureSize_(catalog,first+rows.length-1,2); catalog.getRange(first,1,rows.length,2).setValues(rows); }
   // Setup never silently enables an anonymous public endpoint.
   if (!PropertiesService.getScriptProperties().getProperty('COLLECTION_ENABLED')) PropertiesService.getScriptProperties().setProperty('COLLECTION_ENABLED','false');
 }

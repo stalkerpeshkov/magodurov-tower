@@ -24,8 +24,8 @@ function weightedIndex(pool, rng) {
   return pool.length - 1;
 }
 
-export function enemyForFloor(floor, rng = Math.random) {
-  const pool = enemiesForFloor(floor);
+export function enemyForFloor(floor, rng = Math.random, previousRarity = null) {
+  const pool = enemiesForFloor(floor).filter(enemy => floor < 31 || previousRarity !== 'rare' || enemy.rarity !== 'rare');
   return pool[weightedIndex(pool, rng)];
 }
 
@@ -96,10 +96,14 @@ export class Run {
     this.floor = this.cleared + 1;
     this.isBoss = this.floor % 10 === 0;
     this.boss = bossForFloor(this.floor);
-    const template = this.boss ?? enemyForFloor(this.floor, this.rng);
+    const template = this.boss ?? enemyForFloor(this.floor, this.rng, this.enemyRarity);
     this.enemyPresentation = { size: template.spriteSize ?? (this.isBoss ? 215 : 191), x: template.spriteX ?? (this.isBoss ? 254 : 274) };
     this.enemyId = template.id;
     this.enemyName = template.name;
+    this.enemyAbility = template.ability ?? null;
+    this.enemySkillName = template.skillName ?? '';
+    this.enemyMechanic = template.mechanic ?? '';
+    this.enemyUnlockFloor = template.minFloor ?? 1;
     this.enemyRarity = this.isBoss ? 'boss' : (template.rarity ?? 'common');
     this.enemy = { ...template.stats };
     this.enemy.damageMultiplier = this.hero.enemyDamageMultiplier;
@@ -120,11 +124,17 @@ export class Run {
     this.enemy.attacks = 0;
     this.enemy.incomingAttacks = 0;
     this.enemy.enraged = false;
+    this.enemy.heroAttackCycles = 0;
+    this.enemy.reflectionSpent = 0;
+    this.enemy.mirrorGuard = false;
+    this.enemy.pendingCounter = false;
+    this.enemy.emergencyHealUsed = false;
+    this.enemy.deathSaves = 0;
     if (this.boss?.skill === 'double-blessing') this.enemy.heroMaxHpAtStart = this.hero.maxHp;
     this.hero.incomingAttacks = 0;
     this.time = 0;
     this.nextHero = 1 / this.hero.speed;
-    this.nextEnemy = 1 / this.enemy.speed;
+    this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;
     this.state = this.isBoss ? 'boss-intro' : 'battle';
   }
   revive() {
@@ -167,8 +177,16 @@ export class Run {
   strike(fromHero, events, comboIndex = 1) {
     const attacker = fromHero ? this.hero : this.enemy;
     const defender = fromHero ? this.enemy : this.hero;
-    if (fromHero) this.enemy.incomingAttacks++;
-    else { if (comboIndex === 1) this.enemy.attacks++; this.hero.incomingAttacks++; }
+    const ability = this.enemyAbility;
+    if (fromHero) {
+      this.enemy.incomingAttacks++;
+      if (comboIndex === 1) {
+        this.enemy.heroAttackCycles++;
+        this.enemy.reflectionSpent = 0;
+        this.enemy.mirrorGuard = ability?.kind === 'mirror' && this.enemy.heroAttackCycles % ability.every === 0;
+        this.enemy.pendingCounter = ability?.kind === 'counter' && this.enemy.heroAttackCycles % ability.every === 0;
+      }
+    } else { if (comboIndex === 1) this.enemy.attacks++; this.hero.incomingAttacks++; }
     const dodged = fromHero && this.boss?.skill === 'fifth-dodge' && this.enemy.incomingAttacks % 5 === 0;
     const masked = !fromHero && this.hero.evadeEvery > 0 && this.hero.incomingAttacks % this.hero.evadeEvery === 0;
     const critical = fromHero && this.hero.criticalEvery > 0 && this.enemy.incomingAttacks % this.hero.criticalEvery === 0;
@@ -180,6 +198,7 @@ export class Run {
     if (fromHero && comboIndex > 1) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
     if (heavy) hit = Math.max(1, Math.round(hit * 1.6));
+    if (fromHero && this.enemy.mirrorGuard) hit = Math.max(1, Math.round(hit * ability.damageScale));
     if (dodged || masked) hit = 0;
     const absorbed = fromHero ? Math.min(this.enemy.shield, hit) : 0;
     if (fromHero) this.enemy.shield -= absorbed;
@@ -188,14 +207,23 @@ export class Run {
     defender.hp = Math.max(0, defender.hp - hpDamage);
     events.push({ type: 'hit', from: fromHero ? 'hero' : 'enemy', damage: actualDamage, absorbed, heavy, critical, dodged, masked, comboIndex });
     this.emit('hit', events.at(-1));
-    if (fromHero && actualDamage > 0 && this.hero.lifeStealRate > 0) this.leech(actualDamage, events);
-    if (defender.hp === 0) {
-      if (fromHero) {
-        this.completeFloor();
-      } else this.state = this.secondChanceUsed ? 'defeat' : 'second-chance';
+    if (fromHero) {
+      this.recoverEnemy(events);
+      if (actualDamage > 0 && this.hero.lifeStealRate > 0) this.leech(actualDamage, events);
+      // Armor can return damage even on a killing hit, but never returns overkill.
+      if (ability?.kind === 'thorns' && actualDamage > 0) {
+        const raw = Math.min(Math.max(0, this.enemy.attack - this.enemy.reflectionSpent), actualDamage * ability.rate);
+        this.enemy.reflectionSpent += raw;
+        if (raw > 0) this.enemyReaction(raw, events, true);
+      }
+    }
+    if (this.hero.hp === 0) { this.finishHeroDefeat(events); return; }
+    if (this.enemy.hp === 0) {
+      this.completeFloor();
       events.push({ type: this.state });
-      if (this.state === 'defeat') this.emit('defeat', { reason: 'death' });
-    } else if (this.isBoss) {
+      return;
+    }
+    if (this.isBoss) {
       if (!fromHero && this.boss.skill === 'spore-shield' && this.enemy.attacks % 3 === 0) {
         this.enemy.shield = Math.ceil(this.enemy.maxHp * 0.1);
         events.push({ type: 'shield', value: this.enemy.shield });
@@ -207,6 +235,53 @@ export class Run {
         events.push({ type: 'rage' });
       }
     }
+    // A double hit is one attack cycle. Reactions occur after the full combo.
+    if (fromHero && comboIndex >= this.hero.hitsPerAttack && this.state === 'battle') {
+      if (this.enemy.pendingCounter || this.enemy.mirrorGuard) {
+        const power = this.enemy.attack * (this.enemy.pendingCounter ? ability.scale : 1);
+        this.enemy.pendingCounter = false; this.enemy.mirrorGuard = false;
+        this.enemyReaction(power, events);
+        // The counter replaces the nearest ordinary enemy attack.
+        this.nextEnemy = this.time + 1 / this.enemy.speed;
+        if (this.hero.hp === 0) this.finishHeroDefeat(events);
+      }
+    }
+  }
+  finishHeroDefeat(events) {
+    this.state = this.secondChanceUsed ? 'defeat' : 'second-chance';
+    events.push({ type: this.state });
+    if (this.state === 'defeat') this.emit('defeat', { reason: 'death' });
+  }
+  enemyReaction(power, events, reflected = false) {
+    // Direct resolution deliberately avoids strike(): no recursion or vampirism.
+    this.hero.incomingAttacks++;
+    if (!reflected) this.enemy.attacks++;
+    const masked = this.hero.evadeEvery > 0 && this.hero.incomingAttacks % this.hero.evadeEvery === 0;
+    const hit = masked ? 0 : damage({attack:power, damageMultiplier:this.enemy.damageMultiplier}, this.hero);
+    const actualDamage = Math.min(this.hero.hp, hit);
+    this.hero.hp = Math.max(0, this.hero.hp - hit);
+    const event = {type:'hit', from:'enemy', damage:actualDamage, absorbed:0, heavy:false, critical:false, dodged:false, masked, comboIndex:1, reflected, counter:!reflected};
+    events.push(event); this.emit('hit', event);
+  }
+  recoverEnemy(events) {
+    const ability = this.enemyAbility;
+    if (ability?.kind === 'last-stand' && this.enemy.hp === 0 && this.enemy.deathSaves < ability.saves) {
+      this.enemy.deathSaves++;
+      const speed = this.enemy.speed;
+      this.enemy.attack = this.enemyStart.attack * (1 + ability.attackBonus * this.enemy.deathSaves);
+      this.enemy.speed = this.enemyStart.speed * (1 + ability.speedBonus * this.enemy.deathSaves);
+      this.nextEnemy = this.time + Math.max(0, this.nextEnemy - this.time) * speed / this.enemy.speed;
+      this.enemy.hp = Math.max(1, Math.round(this.enemy.maxHp * ability.healRate));
+      events.push({type:'enemy-heal', amount:this.enemy.hp, revived:true});
+    } else if (ability?.kind === 'emergency-heal' && !this.enemy.emergencyHealUsed && this.enemy.hp > 0 && this.enemy.hp < this.enemy.maxHp * ability.threshold) {
+      this.enemy.emergencyHealUsed = true;
+      const healed = Math.min(Math.round(this.enemy.maxHp * ability.healRate), this.enemy.maxHp - this.enemy.hp);
+      this.enemy.hp += healed;
+      events.push({type:'enemy-heal', amount:healed});
+    }
+  }
+  get healingMultiplier() {
+    return this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1;
   }
   get lifeStealBlocked() {
     return this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state);
@@ -214,7 +289,7 @@ export class Run {
   useConsumable(id) {
     const item = REWARDS.find(item => item.id === id && item.consumable);
     if (!item || this.state !== 'battle' || this.hero.hp <= 0 || this.hero.hp >= this.hero.maxHp || !(this.consumables[id] > 0)) return 0;
-    const healed = Math.min(Math.round(this.hero.maxHp * item.consumable.healRate), this.hero.maxHp - this.hero.hp);
+    const healed = Math.min(Math.round(this.hero.maxHp * item.consumable.healRate * this.healingMultiplier), this.hero.maxHp - this.hero.hp);
     if (healed <= 0) return 0;
     this.consumables[id]--;
     this.hero.hp += healed;
@@ -227,7 +302,7 @@ export class Run {
   leech(actualDamage, events) {
     if (this.lifeStealBlocked) return;
     if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) { this.healingCarry = 0; return; }
-    this.healingCarry += actualDamage * this.hero.lifeStealRate;
+    this.healingCarry += actualDamage * this.hero.lifeStealRate * this.healingMultiplier;
     const whole = Math.floor(this.healingCarry + 1e-9);
     this.healingCarry = Math.max(0, this.healingCarry - whole);
     const healed = Math.min(whole, this.hero.maxHp - this.hero.hp);

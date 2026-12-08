@@ -57,7 +57,14 @@ var TELEMETRY_CATALOG = {
     "boss-necro-auditor",
     "boss-hod-kotami",
     "boss-folika",
-    "boss-baby-wolf"
+    "boss-baby-wolf",
+    "goblin-padla",
+    "spiked-hedgehog",
+    "pharmacy-narcomage",
+    "patient-berserker",
+    "doctor-malakhrenov",
+    "reflection-knight",
+    "almost-immortal-grandpa"
   ],
   "bosses": [
     "boss-false-king",
@@ -93,7 +100,8 @@ var TELEMETRY_CATALOG = {
     ]
   },
   "versions": [
-    "0.1.2"
+    "0.1.2",
+    "0.1.3"
   ],
   "heroFields": [
     "hp",

@@ -107,7 +107,7 @@ export class Arena extends Phaser.Scene {
     const startX = attacker.x;
     const targetX = target.x;
     const ranged = attacker.texture.key === 'archer';
-    if (!event.comboIndex || event.comboIndex === 1) this.tweens.add({ targets: attacker, x: startX + direction * (ranged ? -3 : 15), angle: direction * (ranged ? -1 : 4), duration: 110, yoyo: true, ease: 'Sine.easeOut', onComplete: () => attacker.setX(startX).setAngle(0) });
+    if (!event.reflected && (!event.comboIndex || event.comboIndex === 1)) this.tweens.add({ targets: attacker, x: startX + direction * (ranged ? -3 : 15), angle: direction * (ranged ? -1 : 4), duration: 110, yoyo: true, ease: 'Sine.easeOut', onComplete: () => attacker.setX(startX).setAngle(0) });
     if (event.dodged || event.masked) {
       if (event.dodged) this.tweens.add({ targets: target, x: targetX + 8, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
       else {
@@ -122,7 +122,7 @@ export class Arena extends Phaser.Scene {
       target.setTint(0xffb3ab);
       this.time.delayedCall(140, () => target.clearTint());
     }
-    const magical = ['mage', 'succubus', 'fairy-support', 'lady-pronhabl', 'boss-fungal-pope', 'boss-necro-auditor', 'boss-folika'].includes(attacker.texture.key);
+    const magical = ['mage', 'succubus', 'fairy-support', 'lady-pronhabl', 'pharmacy-narcomage', 'doctor-malakhrenov', 'boss-fungal-pope', 'boss-necro-auditor', 'boss-folika'].includes(attacker.texture.key);
     if (ranged) {
       const arrow = this.add.graphics().setPosition(startX + direction * 35, 293).setDepth(3).setName('archer-arrow');
       arrow.lineStyle(3, 0x21152d); arrow.lineBetween(-direction * 16, 0, direction * 14, 0);
@@ -153,8 +153,9 @@ export class Arena extends Phaser.Scene {
     const text = this.add.text(targetX, textY, label, { fontFamily: 'Georgia, serif', fontSize: event.critical ? '25px' : event.heavy ? '34px' : '29px', fontStyle: 'bold', color: event.absorbed ? '#98edff' : event.critical ? '#ff886d' : event.heavy ? '#ff9f77' : '#ffdf74', stroke: '#2b1334', strokeThickness: 5 }).setOrigin(0.5).setDepth(5);
     this.tweens.add({ targets: text, y: textY - 34, alpha: 0, duration: 700, onComplete: () => text.destroy() });
   }
-  heal(amount) {
-    const text = this.add.text(this.heroSprite.x - 25, 272, `+${amount} HP`, { fontFamily: 'Arial', fontSize: '17px', fontStyle: 'bold', color: '#b9f68d', stroke: '#1b2230', strokeThickness: 4 }).setOrigin(0.5).setDepth(5);
+  heal(amount, target = 'hero') {
+    const sprite = target === 'enemy' ? this.enemySprite : this.heroSprite;
+    const text = this.add.text(sprite.x - 25, 272, `+${amount} HP`, { fontFamily: 'Arial', fontSize: '17px', fontStyle: 'bold', color: '#b9f68d', stroke: '#1b2230', strokeThickness: 4 }).setOrigin(0.5).setDepth(5);
     this.tweens.add({ targets: text, y: 235, alpha: 0, duration: 800, onComplete: () => text.destroy() });
   }
   bossEffect(event) {

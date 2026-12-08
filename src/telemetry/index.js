@@ -95,7 +95,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
       if (type === 'hit') {
         const hero = detail.from === 'hero', side = hero ? 'hero' : 'enemy';
         c[`${side}_hits`]++; enemy()[`${side}_hits`]++;
-        if (detail.comboIndex === 1) c[`${side}_attacks`]++;
+        if (detail.comboIndex === 1 && !detail.reflected) c[`${side}_attacks`]++;
         c[hero ? 'damage_dealt' : 'damage_taken'] += detail.damage;
         enemy()[hero ? 'damage_taken' : 'damage_dealt'] += detail.damage;
         c.shield_absorbed += detail.absorbed;
