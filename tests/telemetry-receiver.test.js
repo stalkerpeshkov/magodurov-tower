@@ -81,3 +81,27 @@ test('Apps Script: lock contention, daily/minute budgets and kill switch fail cl
   props.set('INGEST_BUDGET',JSON.stringify({day:new Date().toISOString().slice(0,10),daily:10,minute:Math.floor(Date.now()/60000),count:60}));assert.equal(post(start).status,'limited');
   context.disableCollection();assert.equal(post(start).status,'disabled');
 });
+
+test('Apps Script: new enemy IDs, 0.1.3 and reactive combat snapshots validate without schema changes',async()=>{
+  const {ENEMIES,enemiesForFloor}=await import('../src/data.js');
+  const {context}=receiver();
+  for(const template of ENEMIES.filter(x=>x.ability)){
+    const t=createTelemetry({version:'0.1.3',enabled:true,endpoint:'',schedule:()=>1,cancel:()=>{}});t.setPreference('enabled');
+    const pool=enemiesForFloor(template.minFloor),offset=pool.slice(0,pool.indexOf(template)).reduce((a,x)=>a+(x.weight??1),0),total=pool.reduce((a,x)=>a+(x.weight??1),0);
+    const r=new Run('succubus',()=> (offset+(template.weight??1)/2)/total,t.observe);t.begin(r);
+    r.cleared=template.minFloor-1;r.startFloor();r.hero.hp=r.hero.maxHp=100000;r.hero.attack=100000;
+    while(r.state==='battle')r.tick(1);t.finish(r,'retreat');
+    for(const entry of t.queue.entries)assert.doesNotThrow(()=>context.validate_(JSON.parse(JSON.stringify(entry.event)),Date.now()));
+  }
+});
+
+test('Apps Script: setup appends missing catalog IDs and preserves historical rows without duplicates',()=>{
+  const {context,sheets}=receiver(),catalog=sheets.get('Catalog'),count=catalog.rows.length;
+  context.setupTelemetry();assert.equal(catalog.rows.length,count);
+  const index=catalog.rows.findIndex(row=>row[0]==='enemies'&&row[1]==='goblin-padla');assert.ok(index>0);
+  catalog.rows.splice(index,1);catalog.rows.push(['enemies','historical-enemy-id']);
+  context.setupTelemetry();assert.equal(catalog.rows.length,count+1);
+  assert.equal(catalog.rows.filter(row=>row[1]==='goblin-padla').length,1);
+  assert.equal(catalog.rows.filter(row=>row[1]==='historical-enemy-id').length,1);
+  context.setupTelemetry();assert.equal(catalog.rows.length,count+1);
+});

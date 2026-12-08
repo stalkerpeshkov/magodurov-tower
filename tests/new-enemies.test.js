@@ -4,11 +4,11 @@ import {ENEMIES,enemiesForFloor,BOSSES, bossForFloor,BALANCE} from '../src/data.
 import {Run,seededRandom,enemyForFloor} from '../src/game.js';
 
 test('новые противники открываются по этажам, Ким появляется с 16-го',()=>{
- assert.equal(ENEMIES.length,12);
+ assert.equal(ENEMIES.length,19);
  assert.equal(enemiesForFloor(1).length,3);assert.equal(enemiesForFloor(4).length,3);assert.equal(enemiesForFloor(5).length,4);
  assert.equal(enemiesForFloor(6).length,7);assert.equal(enemiesForFloor(9).length,7);
  assert.equal(enemiesForFloor(11).length,10);assert.equal(enemiesForFloor(15).length,10);
- assert.equal(enemiesForFloor(16).length,12);assert.equal(enemiesForFloor(100).length,12);
+ assert.equal(enemiesForFloor(16).length,12);assert.equal(enemiesForFloor(100).length,19);
  for(const floor of [1,5,6,9,11,16,19,21]){
   const found=new Set();
   for(let seed=0;seed<500;seed++){
