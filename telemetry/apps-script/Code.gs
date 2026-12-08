@@ -99,6 +99,9 @@ function ensureSize_(sheet, rows, columns) {
 function initSheet_(book, name, headers) {
   var sheet = book.getSheetByName(name) || book.insertSheet(name);
   ensureSize_(sheet, 2, headers.length);
+  // Semantic versions such as 0.1.2 must not be parsed as dates by Sheets.
+  var versionColumn = headers.indexOf('game_version') + 1;
+  if (versionColumn) sheet.getRange(2,versionColumn,sheet.getMaxRows()-1,1).setNumberFormat('@');
   if (sheet.getLastRow() && JSON.stringify(sheet.getRange(1,1,1,headers.length).getValues()[0]) !== JSON.stringify(headers)) throw new Error('Unexpected columns: '+name);
   sheet.getRange(1,1,1,headers.length).setValues([headers]); sheet.setFrozenRows(1);
   return sheet;
