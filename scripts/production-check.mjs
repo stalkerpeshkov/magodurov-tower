@@ -13,6 +13,10 @@ const html = await readFile(path.join(dist, 'index.html'), 'utf8');
 assert.ok(html.includes('https://telegram.org/js/telegram-web-app.js'));
 assert.ok(!/src="\/(?:assets|art)\//.test(html));
 assert.ok((await stat(path.join(dist, '.nojekyll'))).isFile());
+const entry = [...html.matchAll(/src="([^"]+\.js)"/g)].map(match => match[1]).find(src => src.startsWith('./assets/'));
+assert.ok(entry, 'Production entry script is missing');
+const entryScript = await readFile(path.join(dist, entry), 'utf8');
+assert.ok(entryScript.includes('run_started') && entryScript.includes('run_finished'), 'Telemetry module was not connected to the production entry point');
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -52,6 +56,11 @@ try {
       throw error;
     });
     await page.locator('[data-action=play]').waitFor();
+    // Must exist even when the endpoint or Telegram SDK is unavailable.
+    await page.getByRole('button',{name:'Игровая статистика',exact:true}).click();
+    await page.getByRole('dialog',{name:'Игровая статистика',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Отключить статистику',exact:true}).click();
+    assert.equal(await page.locator('.privacy-overlay').count(),0);
     if(mode!=='browser') {
       await page.waitForFunction(()=>document.documentElement.dataset.telegram==='true');
       const calls=await page.evaluate(()=>window.__calls.map(c=>c[0]));
