@@ -1,0 +1,8 @@
+.statistics-link { border:0; background:#251730ed; color:#f9e4b3; border-radius:5px; font:inherit; font-size:8px; padding:4px 9px; margin:2px auto; display:block; cursor:pointer; }
+.privacy-notice { position:absolute; left:10px; right:10px; bottom:25px; z-index:120; padding:9px; border:1px solid #d3b980; border-radius:9px; background:#271d38; color:#ffedc7; font-size:10px; text-align:center; box-shadow:0 3px 14px #0009; }
+.privacy-notice p { margin:0 0 6px; }
+.privacy-notice button { background:#493052; border:1px solid #b699ac; border-radius:4px; color:#ffedc7; padding:7px; font:inherit; margin:0 2px; cursor:pointer; }
+.privacy-overlay { position:absolute; inset:0; z-index:500; background:#140c25ee; display:grid; place-items:center; padding:15px; }
+.privacy-panel { background:#34233f; border:2px solid #d9be88; border-radius:12px; padding:14px; color:#ffe4b7; max-height:100%; overflow-y:auto; font-size:12px; line-height:1.35; width:100%; }
+.privacy-panel h2 { font-size:20px; margin:0 0 12px; }
+.privacy-panel .secondary { min-height:35px; font-size:11px; padding:7px; margin-top:7px; }
