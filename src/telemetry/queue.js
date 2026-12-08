@@ -9,7 +9,7 @@ export const saveStored = (storage, key, value) => { try { storage?.setItem(key,
 export const removeStored = (storage, key) => { try { storage?.removeItem(key); } catch { /* Private browsing. */ } };
 
 export class EventQueue {
-  constructor({storage, endpoint, fetcher, now = Date.now, schedule = setTimeout, cancel = clearTimeout, allowed = () => false, random = jitterRandom}) {
+  constructor({storage, endpoint, fetcher, now = Date.now, schedule = (fn, delay) => globalThis.setTimeout(fn, delay), cancel = id => globalThis.clearTimeout(id), allowed = () => false, random = jitterRandom}) {
     Object.assign(this, {storage, endpoint, fetcher, now, schedule, cancel, allowed, random});
     this.entries = readStored(storage, QUEUE_KEY, []);
     if (!Array.isArray(this.entries)) this.entries = [];

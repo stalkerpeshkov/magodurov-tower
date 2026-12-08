@@ -5,6 +5,25 @@ import {mkdir} from 'node:fs/promises';
 const result=await build({stdin:{contents:`import {createTelemetry} from './src/telemetry/index.js';import {Run} from './src/game.js';window.createTelemetry=createTelemetry;window.Run=Run;`,resolveDir:process.cwd()},bundle:true,write:false,format:'iife'});
 const browser=await chromium.launch({headless:true});
 try {
+  // Exercise real browser timers, not injected manual schedulers. DOM timer
+  // functions require the Window receiver when invoked from a queue instance.
+  const autoPage=await browser.newPage(), autoRequests=[], autoErrors=[];
+  autoPage.on('pageerror',e=>autoErrors.push(e.message));
+  await autoPage.route('https://script.google.com/macros/s/TELEMETRY_TEST/exec',async route=>{
+    const event=JSON.parse(route.request().postData()); autoRequests.push(event);
+    await route.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema_version:1,status:'accepted',event_id:event.event_id})});
+  });
+  await autoPage.setContent('<main>Automatic telemetry delivery fixture</main>');
+  await autoPage.addScriptTag({content:result.outputFiles[0].text});
+  await autoPage.evaluate(()=>{
+    window.__automatic=window.createTelemetry({version:'0.1.2',enabled:true,endpoint:'https://script.google.com/macros/s/TELEMETRY_TEST/exec'});
+    window.__automatic.setPreference('enabled');
+    const run=new window.Run('barbarian'); window.__automatic.begin(run); run.startFloor(); run.tick(2); window.__automatic.finish(run,'retreat');
+  });
+  await autoPage.waitForFunction(()=>window.__automatic.queue.entries.length===0,{},{timeout:5000});
+  assert.deepEqual(autoRequests.map(x=>x.type),['run_started','run_finished'],'Default browser timers must automatically deliver both events');
+  assert.deepEqual(autoErrors,[]); await autoPage.close();
+  console.log('Default browser timers: automatic start/finish delivery and ACK queue drain passed.');
   for(const [platform,viewport] of [['PC',{width:1024,height:768}],['Android-layout',{width:393,height:851}],['iOS-layout',{width:390,height:844}]]) {
     const page=await browser.newPage({viewport});const errors=[],requests=[];let offline=true,loseAck=true;
     page.on('pageerror',e=>errors.push(e.message));
