@@ -1,0 +1,148 @@
+/* Public anonymous receiver. No passwords, client tokens, Telegram data or request-body logging. */
+var MAX_BODY_BYTES = 24576;
+var MAX_ROWS = 50000;
+function headers_() { return ['event_id','run_id','seq','type','received_at','occurred_at','started_at','game_version','hero_id','cleared','floor','duration_ms','active_ms','simulation_ms','state','finish_reason','enemy_id','location_id'].concat(TELEMETRY_CATALOG.counters).concat(['hero_json','equipment_json','items_json','consumables_json','consumables_used_json','enemies_json','snapshot_json']); }
+
+function reply_(status, eventId) {
+  return ContentService.createTextOutput(JSON.stringify({schema_version:1,status:status,event_id:eventId || null})).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet() { return reply_('ready', null); } // Never exposes spreadsheet content or IDs.
+function doPost(e) {
+  var lock;
+  try {
+    var p = PropertiesService.getScriptProperties();
+    if (p.getProperty('COLLECTION_ENABLED') !== 'true') return reply_('disabled');
+    var body = e && e.postData && e.postData.contents;
+    if (typeof body !== 'string' || body.length > MAX_BODY_BYTES || !e.postData.type || !/^text\/plain(?:;|$)/i.test(e.postData.type)) return reply_('rejected');
+    if (Number(e.contentLength) > MAX_BODY_BYTES || Utilities.newBlob(body).getBytes().length > MAX_BODY_BYTES) return reply_('rejected');
+    var event = JSON.parse(body);
+    validate_(event, Date.now());
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(1500)) return reply_('retry', event.event_id);
+    if (!budget_(p)) return reply_('limited', event.event_id);
+    var sheet = SpreadsheetApp.openById(p.getProperty('SHEET_ID')).getSheetByName('Events');
+    if (!sheet || sheet.getRange(1,1).getValue() !== 'event_id') return reply_('retry', event.event_id);
+    var rows = sheet.getLastRow();
+    // Durable deduplication. CacheService alone is not a dedupe database.
+    if (rows > 1 && sheet.getRange(2,1,rows-1,1).createTextFinder(event.event_id).matchEntireCell(true).useRegularExpression(false).findNext()) return reply_('duplicate', event.event_id);
+    if (rows >= MAX_ROWS) return reply_('full', event.event_id);
+    var row = eventRow_(event, new Date().toISOString());
+    ensureSize_(sheet, rows + 1, headers_().length);
+    sheet.getRange(rows+1,1,1,row.length).setValues([row.map(safeCell_)]);
+    SpreadsheetApp.flush();
+    return reply_('accepted', event.event_id);
+  } catch (_) {
+    // Do not return or log attacker-controlled content, tokens, or full payloads.
+    return reply_('rejected');
+  } finally { if (lock && lock.hasLock()) lock.releaseLock(); }
+}
+function budget_(p) {
+  var minute = Math.floor(Date.now()/60000), day = new Date().toISOString().slice(0,10);
+  var data; try { data = JSON.parse(p.getProperty('INGEST_BUDGET') || '{}'); } catch (_) { data = {}; }
+  if (data.day !== day) { data.day = day; data.daily = 0; }
+  if (data.minute !== minute) { data.minute = minute; data.count = 0; }
+  if (data.daily >= 2000 || data.count >= 60) return false;
+  data.daily++; data.count++; p.setProperty('INGEST_BUDGET', JSON.stringify(data)); return true;
+}
+function assert_(value) { if (!value) throw new Error('Invalid telemetry'); }
+function plain_(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+function exact_(value, keys) {
+  assert_(plain_(value));
+  var found = Object.keys(value);
+  assert_(found.length === keys.length && found.every(function(k) { return keys.indexOf(k) >= 0; }));
+}
+function number_(value, integer, max) { assert_(typeof value === 'number' && isFinite(value) && value >= 0 && value <= (max || 1e12) && (!integer || Number.isInteger(value))); }
+function countMap_(map, ids, max) {
+  assert_(plain_(map) && Object.keys(map).length <= ids.length);
+  Object.keys(map).forEach(function(k) { assert_(ids.indexOf(k) >= 0); number_(map[k], true, max); });
+}
+function validate_(x, now) {
+  var c = TELEMETRY_CATALOG;
+  exact_(x, ['schema_version','event_id','run_id','seq','type','game_version','started_at','occurred_at','duration_ms','active_ms','simulation_ms','hero_id','cleared','floor','state','enemy_id','location_id','hero','equipment','items','consumables','consumables_used','counters','enemies','finish_reason']);
+  assert_(x.schema_version === 1 && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x.run_id));
+  number_(x.seq, true, 300000);
+  assert_(['run_started','run_checkpoint','boss_defeated','run_finished'].indexOf(x.type) >= 0);
+  assert_(x.event_id === x.run_id + ':' + x.type + ':' + (x.type === 'run_started' || x.type === 'run_finished' ? '' : x.cleared));
+  assert_(c.versions.indexOf(x.game_version) >= 0 && c.heroes.indexOf(x.hero_id) >= 0 && c.states.indexOf(x.state) >= 0);
+  ['started_at','occurred_at'].forEach(function(k) { assert_(typeof x[k] === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(x[k]) && isFinite(Date.parse(x[k]))); });
+  assert_(Date.parse(x.started_at) <= Date.parse(x.occurred_at) && Date.parse(x.occurred_at) <= now + 300000 && Date.parse(x.occurred_at) >= now - 7*86400000);
+  ['duration_ms','active_ms','simulation_ms'].forEach(function(k) { number_(x[k], true, (k==='simulation_ms'?14:7)*86400000); });
+  number_(x.cleared, true, 1000000); number_(x.floor, true, 1000001);
+  assert_(x.seq <= Math.floor(x.cleared / 10) * 2 + 1);
+  assert_(x.floor >= x.cleared && x.floor <= x.cleared + 1);
+  assert_(x.enemy_id === null || c.enemies.indexOf(x.enemy_id) >= 0);
+  assert_(x.location_id === null || c.locations.indexOf(x.location_id) >= 0);
+  exact_(x.hero, c.heroFields);
+  c.heroFields.forEach(function(k) { if (k === 'overhealToMaxHp') assert_(typeof x.hero[k] === 'boolean'); else number_(x.hero[k], false); });
+  assert_(x.hero.hp <= x.hero.maxHp && x.hero.maxHp >= 1 && x.hero.speed > 0);
+  assert_(Array.isArray(x.equipment) && JSON.stringify(x.equipment) === JSON.stringify(c.equipment[x.hero_id]));
+  countMap_(x.items, c.items, 1000000);
+  countMap_(x.consumables, ['sturdy-flask'], 2); countMap_(x.consumables_used, ['sturdy-flask'], 1000000);
+  exact_(x.counters, c.counters); c.counters.forEach(function(k) { number_(x.counters[k], true); });
+  assert_(x.counters.healing === x.counters.life_steal_healing + x.counters.reward_healing + x.counters.flask_healing + x.counters.boss_healing);
+  assert_(x.counters.revives <= 1 && x.counters.rerolls <= 2 && x.counters.hero_attacks <= x.counters.hero_hits && x.counters.enemy_attacks <= x.counters.enemy_hits && x.counters.boss_skips <= x.counters.floors_skipped);
+  assert_(plain_(x.enemies) && Object.keys(x.enemies).length <= c.enemies.length);
+  Object.keys(x.enemies).forEach(function(id) { assert_(c.enemies.indexOf(id) >= 0); exact_(x.enemies[id], c.enemyCounters); c.enemyCounters.forEach(function(k) { number_(x.enemies[id][k], true); }); });
+  if (x.type === 'run_started') assert_(x.seq === 0 && x.cleared === 0 && x.floor === 0 && x.state === 'ready' && x.enemy_id === null);
+  if (x.type === 'run_checkpoint') assert_(x.cleared > 0 && x.cleared % 10 === 0 && x.state === 'reward' && x.floor === x.cleared);
+  if (x.type === 'boss_defeated') assert_(x.floor === x.cleared && x.cleared > 0 && x.cleared % 10 === 0 && x.state === 'reward' && c.bosses.indexOf(x.enemy_id) >= 0);
+  assert_(x.type === 'run_finished' ? c.reasons.indexOf(x.finish_reason) >= 0 : x.finish_reason === null);
+}
+function safeCell_(v) { return typeof v === 'string' && /^[\s\u0000-\u0020]*[=+@-]/.test(v) ? "'" + v : v; }
+function eventRow_(x, received) {
+  return [x.event_id,x.run_id,x.seq,x.type,received,x.occurred_at,x.started_at,x.game_version,x.hero_id,x.cleared,x.floor,x.duration_ms,x.active_ms,x.simulation_ms,x.state,x.finish_reason || '',x.enemy_id || '',x.location_id || ''].concat(TELEMETRY_CATALOG.counters.map(function(k) { return x.counters[k]; })).concat(['hero','equipment','items','consumables','consumables_used','enemies'].map(function(k) { return JSON.stringify(x[k]); })).concat([JSON.stringify(x)]);
+}
+function ensureSize_(sheet, rows, columns) {
+  if (sheet.getMaxColumns() < columns) sheet.insertColumnsAfter(sheet.getMaxColumns(), columns-sheet.getMaxColumns());
+  if (sheet.getMaxRows() < rows) sheet.insertRowsAfter(sheet.getMaxRows(), Math.max(100,rows-sheet.getMaxRows()));
+}
+function initSheet_(book, name, headers) {
+  var sheet = book.getSheetByName(name) || book.insertSheet(name);
+  ensureSize_(sheet, 2, headers.length);
+  if (sheet.getLastRow() && JSON.stringify(sheet.getRange(1,1,1,headers.length).getValues()[0]) !== JSON.stringify(headers)) throw new Error('Unexpected columns: '+name);
+  sheet.getRange(1,1,1,headers.length).setValues([headers]); sheet.setFrozenRows(1);
+  return sheet;
+}
+function setupTelemetry() {
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  if (!book) throw new Error('Open this script from the target spreadsheet.');
+  PropertiesService.getScriptProperties().setProperty('SHEET_ID', book.getId());
+  initSheet_(book,'Events',headers_()); initSheet_(book,'Runs',headers_());
+  initSheet_(book,'Summary',['game_version','hero_id','runs','finished','incomplete','mean_cleared_finished','max_cleared_finished','damage_dealt_finished','damage_taken_finished','healing_finished']);
+  var catalog = initSheet_(book,'Catalog',['category','stable_id']);
+  if (catalog.getLastRow() === 1) {
+    var rows = []; ['heroes','items','enemies','locations'].forEach(function(group) { TELEMETRY_CATALOG[group].forEach(function(id) { rows.push([group,id]); }); });
+    Object.keys(TELEMETRY_CATALOG.equipment).forEach(function(hero) { TELEMETRY_CATALOG.equipment[hero].forEach(function(id) { rows.push(['equipment:'+hero,id]); }); });
+    ensureSize_(catalog, rows.length+1,2); catalog.getRange(2,1,rows.length,2).setValues(rows);
+  }
+  // Setup never silently enables an anonymous public endpoint.
+  if (!PropertiesService.getScriptProperties().getProperty('COLLECTION_ENABLED')) PropertiesService.getScriptProperties().setProperty('COLLECTION_ENABLED','false');
+}
+function enableCollection() { PropertiesService.getScriptProperties().setProperty('COLLECTION_ENABLED','true'); }
+function disableCollection() { PropertiesService.getScriptProperties().setProperty('COLLECTION_ENABLED','false'); }
+
+// Runs is a derived projection, never a second source of truth. Rebuilding repairs interrupted work.
+function refreshRuns() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    var book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
+    var events = book.getSheetByName('Events'), last = events.getLastRow(), latest = {};
+    var data = last > 1 ? events.getRange(2,1,last-1,headers_().length).getValues() : [];
+    data.forEach(function(row) { var id=row[1], seq=Number(row[2]); if (!latest[id] || seq > Number(latest[id][2])) latest[id]=row; });
+    var rows = Object.keys(latest).map(function(id) { return latest[id]; });
+    var runs = book.getSheetByName('Runs'); if (runs.getLastRow()>1) runs.getRange(2,1,runs.getLastRow()-1,headers_().length).clearContent();
+    if (rows.length) { ensureSize_(runs,rows.length+1,headers_().length); runs.getRange(2,1,rows.length,headers_().length).setValues(rows.map(function(row) { return row.map(safeCell_); })); }
+    var groups = {};
+    rows.forEach(function(row) {
+      var x = JSON.parse(row[row.length-1]), key=x.game_version+':'+x.hero_id;
+      var g=groups[key] || (groups[key]={version:x.game_version,hero:x.hero_id,n:0,finished:0,floors:0,max:0,dealt:0,taken:0,healing:0}); g.n++;
+      if (x.type==='run_finished') { g.finished++; g.floors+=x.cleared; g.max=Math.max(g.max,x.cleared); g.dealt+=x.counters.damage_dealt; g.taken+=x.counters.damage_taken; g.healing+=x.counters.healing; }
+    });
+    var summary=book.getSheetByName('Summary'); if(summary.getLastRow()>1)summary.getRange(2,1,summary.getLastRow()-1,10).clearContent();
+    var summaryRows=Object.keys(groups).map(function(key){var g=groups[key];return[g.version,g.hero,g.n,g.finished,g.n-g.finished,g.finished?g.floors/g.finished:0,g.max,g.dealt,g.taken,g.healing];});
+    if(summaryRows.length){ensureSize_(summary,summaryRows.length+1,10);summary.getRange(2,1,summaryRows.length,10).setValues(summaryRows.map(function(row){return row.map(safeCell_);}));}
+  } finally { lock.releaseLock(); }
+}
+function installHourlySummary() {
+  if (!ScriptApp.getProjectTriggers().some(function(t){return t.getHandlerFunction()==='refreshRuns';})) ScriptApp.newTrigger('refreshRuns').timeBased().everyHours(1).create();
+}
