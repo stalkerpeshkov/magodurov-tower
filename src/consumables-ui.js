@@ -6,13 +6,14 @@ export function flaskState(run, blocked = false) {
   const capacity = flask.consumable.capacity;
   const disabled = blocked || run.state !== 'battle' || run.hero.hp <= 0 || run.hero.hp >= run.hero.maxHp || count <= 0;
   const reason = count <= 0 ? 'Запас пуст.' : run.hero.hp >= run.hero.maxHp ? 'Здоровье полное.' : '';
-  const label = `Добротная фласка: ${count} из ${capacity}. Восстанавливает 75% максимального HP. ${reason}`.trim();
-  return {count, capacity, disabled, label};
+  const healPercent = Math.round(flask.consumable.healRate * 100 * (run.healingMultiplier ?? 1));
+  const label = `Добротная фласка: ${count} из ${capacity}. Восстанавливает ${healPercent}% максимального HP. ${healPercent < 75 ? 'Лечение ослаблено противником. ' : ''}${reason}`.trim();
+  return {count, capacity, disabled, label, healPercent};
 }
 
 export function flaskButton(run, icon, blocked) {
   const state = flaskState(run, blocked);
-  return `<button class="flask-button" data-action="use-flask" aria-label="${state.label}" title="${state.label}" ${state.disabled ? 'disabled' : ''}>${icon(flask.id)}<span class="flask-button-copy"><b data-flask-count>${state.count}/${state.capacity}</b><small>+75% HP</small></span></button>`;
+  return `<button class="flask-button" data-action="use-flask" aria-label="${state.label}" title="${state.label}" ${state.disabled ? 'disabled' : ''}>${icon(flask.id)}<span class="flask-button-copy"><b data-flask-count>${state.count}/${state.capacity}</b><small data-flask-heal>+${state.healPercent}% HP</small></span></button>`;
 }
 
 export function updateFlaskButton(button, run, blocked) {
@@ -23,6 +24,8 @@ export function updateFlaskButton(button, run, blocked) {
     button.setAttribute('aria-label', state.label);
     button.title = state.label;
   }
+  const healLabel = button.querySelector('[data-flask-heal]');
+  if (healLabel) healLabel.textContent = `+${state.healPercent}% HP`;
   const count = button.querySelector('[data-flask-count]');
   const text = `${state.count}/${state.capacity}`;
   if (count.textContent !== text) count.textContent = text;
