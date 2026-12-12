@@ -13,7 +13,7 @@ export class EventQueue {
     Object.assign(this, {storage, endpoint, fetcher, now, schedule, cancel, allowed, random});
     this.entries = readStored(storage, QUEUE_KEY, []);
     if (!Array.isArray(this.entries)) this.entries = [];
-    this.entries = this.entries.filter(x => x && Number.isFinite(x.created) && x.created > now() - TTL && x.created <= now() + 300000 && x.event?.schema_version === 1 && typeof x.event.event_id === 'string' && JSON.stringify(x).length < 24576).map(x => ({...x,
+    this.entries = this.entries.filter(x => x && Number.isFinite(x.created) && x.created > now() - TTL && x.created <= now() + 300000 && [1,2].includes(x.event?.schema_version) && typeof x.event.event_id === 'string' && JSON.stringify(x).length < 24576).map(x => ({...x,
       attempts:Number.isInteger(x.attempts) && x.attempts >= 0 ? Math.min(20,x.attempts) : 0,
       next:Number.isFinite(x.next) && x.next >= 0 ? x.next : 0,
     }));

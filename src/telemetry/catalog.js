@@ -19,4 +19,4 @@ export const HERO_FIELDS = ['hp', 'maxHp', 'attack', 'defense', 'speed', 'damage
 export const COUNTERS = ['damage_dealt', 'damage_taken', 'shield_absorbed', 'healing', 'life_steal_healing', 'reward_healing', 'flask_healing', 'boss_healing', 'max_hp_growth', 'revive_healing', 'hero_attacks', 'enemy_attacks', 'hero_hits', 'enemy_hits', 'hero_dodges', 'enemy_dodges', 'rerolls', 'boss_skips', 'floors_skipped', 'revives'];
 export const ENEMY_COUNTERS = ['encounters', 'defeated', 'skipped', 'damage_dealt', 'damage_taken', 'hero_hits', 'enemy_hits'];
 export const FINISH_REASONS = ['death', 'declined_revive', 'retreat', 'menu_exit', 'restarted', 'abandoned'];
-export const RUN_STATES = ['ready', 'battle', 'boss-intro', 'reward', 'second-chance', 'defeat'];
+export const RUN_STATES = ['ready', 'battle', 'boss-intro', 'reward', 'second-chance', 'defeat', 'random-event', 'event-reward'];
