@@ -32,6 +32,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/telemetry-browser-check.mjs
       - run: node scripts/late-enemies-browser-check.mjs
+      - run: node scripts/goblin-slot-browser-check.mjs
       - run: npm run test:production
       - run: node scripts/journey-check.mjs
       - uses: actions/upload-pages-artifact@v4
