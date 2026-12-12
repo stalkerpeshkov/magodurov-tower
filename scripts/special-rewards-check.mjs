@@ -51,7 +51,7 @@ try {
     if (!textBoxes || textBoxes.y < box.y || textBoxes.y + textBoxes.height > box.y + box.height) throw new Error(`Text outside card: ${id}`);
     await special.click();
     await page.getByRole('heading', { name: 'ЭТАЖ 6' }).waitFor();
-    await page.getByRole('button', { name: /^Инвентарь/ }).click();
+    await page.getByRole('button', { name: 'Моя сборка' }).click();
     if (await page.locator('.inventory-list [data-item]').count() !== 1) throw new Error('Item missing in inventory');
     const inventoryIcon = page.locator('.inventory-list img.item-unique');
     await inventoryIcon.evaluate(async image => { await image.decode(); });

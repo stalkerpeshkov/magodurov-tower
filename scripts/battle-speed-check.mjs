@@ -38,7 +38,7 @@ try {
   assert.equal(await page.evaluate(() => window.__battleSeconds), before);
   await page.locator('.pause-overlay [data-action=pause]').click();
   assert.equal(await speed.textContent(), '×2');
-  await page.getByRole('button', { name: /^Инвентарь/ }).click();
+  await page.getByRole('button', { name: 'Моя сборка' }).click();
   before = await page.evaluate(() => window.__battleSeconds);
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => window.__battleSeconds), before);

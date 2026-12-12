@@ -4,8 +4,6 @@
 .speed-button.accelerated{border-color:#f4cc74;color:#ffe096;background:linear-gradient(#63424d,#382339);box-shadow:0 3px 0 #0c0718,inset 0 0 0 1px #8f6146}
 .speed-button:hover{filter:brightness(1.12)}
 .battle-action-row{display:flex;justify-content:center;align-items:stretch;gap:8px;margin-top:17px}
-.battle-action-row .battle-status{flex:1;max-width:230px;min-width:0;width:auto;height:50px;margin:0;padding:8px 10px}
-.battle-action-row .battle-status b{font-size:13px;white-space:nowrap}
 .flask-button{display:flex;align-items:center;justify-content:center;gap:3px;flex:0 0 88px;height:50px;padding:3px 5px;border:1px solid #8bcdd9;border-radius:8px;background:linear-gradient(#493658,#291b3d);box-shadow:inset 0 0 0 2px #20142b,0 3px 5px #10071b66;color:#ffe3ab;touch-action:manipulation}
 .flask-button .item-art{width:30px;height:36px;filter:none}
 .flask-button-copy{display:flex;flex-direction:column;gap:2px}

@@ -35,7 +35,7 @@ try{
   if(cleared===9){assert.equal(await page.locator('.rarity-label').count(),1);assert.equal(await page.locator('.reward-legendary').count(),1);await page.locator('#app').screenshot({path:'outputs/previews/mythic-scroll-boss-skipped.png'});}
   await page.locator('[data-reward]:not([data-reward=fate-scroll])').first().click();
   await page.getByRole('heading',{name:'ЭТАЖ '+(cleared+2),exact:true}).waitFor();
-  await page.getByRole('button',{name:/^Инвентарь/}).click();
+  await page.getByRole('button',{name:'Моя сборка'}).click();
   assert.match(await page.locator('[data-item=fate-scroll]').textContent(),/Пропущено этажей без боя: 1/);
  }
  assert.deepEqual(errors,[]);console.log('Mythic scroll: icon, three simultaneous tiers on phones, normal and boss skips, guaranteed rewards, unchanged HP, new reward version, following floor and inventory history passed.');

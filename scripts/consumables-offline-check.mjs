@@ -13,6 +13,7 @@ try{
  await page.evaluate(()=>{const start=window.__Run.prototype.startFloor;window.__Run.prototype.startFloor=function(...args){const r=start.apply(this,args);this.nextHero=this.nextEnemy=10000;window.__flaskRun=this;return r;};});
  await page.clock.install();await page.clock.pauseAt(new Date(Date.now()+1000));await page.locator('[data-action=start]').click();
  const button=page.locator('[data-action=use-flask]');
+ assert.equal(await page.locator('.battle-status').count(),0);assert.equal(await page.getByRole('button',{name:'Моя сборка',exact:true}).count(),1);assert.ok(await page.locator('.battle-tip').isVisible());
  assert.equal(await button.isEnabled(),false);assert.equal(await button.locator('[data-flask-count]').textContent(),'1/2');
  const image=button.locator('img');await image.evaluate(el=>el.decode());
  assert.equal(await image.evaluate(el=>{const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');ctx.drawImage(el,0,0);return ctx.getImageData(0,0,1,1).data[3];}),0);
@@ -23,12 +24,12 @@ try{
  await button.dispatchEvent('click');assert.equal(await page.evaluate(()=>window.__flaskRun.consumables['sturdy-flask']),2);
  await page.locator('.pause-overlay [data-action=pause]').click();await page.locator('[data-action=inventory]').click();
  await button.dispatchEvent('click');assert.equal(await page.evaluate(()=>window.__flaskRun.hero.hp),1);
- const inventory=await page.locator('[data-consumable=sturdy-flask]').textContent();assert.match(inventory,/В ЗАПАСЕ: 2 \/ 2/);assert.match(inventory,/Использовано: 1/);
+ assert.equal(await page.getByRole('dialog',{name:'Моя сборка'}).count(),1);const inventory=await page.locator('[data-consumable=sturdy-flask]').textContent();assert.match(inventory,/В ЗАПАСЕ: 2 \/ 2/);assert.match(inventory,/Использовано: 1/);
  await mkdir('outputs/previews',{recursive:true});await page.locator('#app').screenshot({path:'outputs/previews/flask-inventory.png'});
  await page.locator('[data-action=close-inventory]').first().click();
  for(const [width,height]of [[320,568],[360,640],[390,844]]){
    await page.setViewportSize({width,height});await page.waitForTimeout(150);await page.clock.runFor(100);
-   const boxes=await page.locator('.battle-action-row').evaluate(row=>{const b=row.querySelector('button').getBoundingClientRect(),s=row.querySelector('.battle-status').getBoundingClientRect(),r=row.getBoundingClientRect();return {left:s.left,statusRight:s.right,buttonLeft:b.left,right:b.right,rowRight:r.right,height:b.height};});
+   const boxes=await page.locator('.battle-action-row').evaluate(row=>{const b=row.querySelector('[data-action=use-flask]').getBoundingClientRect(),s=row.querySelector('[data-action=inventory]').getBoundingClientRect(),r=row.getBoundingClientRect();return {left:s.left,statusRight:s.right,buttonLeft:b.left,right:b.right,rowRight:r.right,height:b.height};});
    assert.ok(boxes.statusRight<boxes.buttonLeft&&boxes.right<=boxes.rowRight&&boxes.left>=0,JSON.stringify(boxes));
  }
  await page.locator('#app').screenshot({path:'outputs/previews/flask-battle.png'});

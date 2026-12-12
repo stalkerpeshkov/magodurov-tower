@@ -36,7 +36,7 @@ try {
     }
     assert.equal(await page.locator('#hero-hp').textContent(), hp);
     assert.ok((await page.locator('.battle-stats').textContent()).includes(`⬟ ${defense}`));
-    await page.getByRole('button', { name: /^Инвентарь/ }).click();
+    await page.getByRole('button', { name: 'Моя сборка' }).click();
     if (id === 'folya-once') {
       assert.match(await page.getByRole('dialog').textContent(), /КОПИЙ: 1 \/ 1/);
       assert.match(await page.getByRole('dialog').textContent(), /Защита: \+20/);

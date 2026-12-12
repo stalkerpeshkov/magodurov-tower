@@ -23,7 +23,7 @@ try{
  async function enter(){await page.goto('http://127.0.0.1:5187/?seed=42');await page.waitForSelector('#loading',{state:'detached'});await page.getByRole('button',{name:'ИГРАТЬ',exact:false}).click();await page.getByRole('button',{name:'НАЧАТЬ ЗАБЕГ',exact:false}).click();}
  await enter();
  assert.equal(await page.locator('[data-item]').count(),0);
- await page.getByRole('button',{name:/^Инвентарь/}).click();
+ await page.getByRole('button',{name:'Моя сборка'}).click();
  const panel=page.getByRole('dialog');await panel.waitFor();
  assert.equal(await panel.locator('[data-item]').count(),ALL_REWARDS.length);
  assert.match(await panel.locator('[data-item=axe]').textContent(),/КОПИЙ: 96/);
@@ -34,7 +34,7 @@ try{
  const before=await page.evaluate(()=>window.__battleSeconds??0);
  await page.waitForTimeout(1100);assert.equal(await page.evaluate(()=>window.__battleSeconds??0),before);
  await page.keyboard.press('Shift+Tab');assert.equal(await page.locator(':focus').textContent(),'ВЕРНУТЬСЯ В БОЙ');
- await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').getAttribute('aria-label'),'Закрыть инвентарь');
+ await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').getAttribute('aria-label'),'Закрыть сборку');
  for(const[width,height]of [[320,568],[360,640],[390,844],[1280,800]]){
   await page.setViewportSize({width,height});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const box=await panel.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=height+1);
@@ -51,7 +51,7 @@ try{
  await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
  assert.equal(await page.locator(':focus').getAttribute('data-action'),'inventory');
  await page.waitForFunction(t=>window.__battleSeconds>t,before);
- empty=true;await enter();await page.getByRole('button',{name:/^Инвентарь/}).click();
+ empty=true;await enter();await page.getByRole('button',{name:'Моя сборка'}).click();
  assert.match(await panel.textContent(),/Награды появятся после первой победы/);
  await page.getByRole('button',{name:'ВЕРНУТЬСЯ В БОЙ'}).click();
  assert.deepEqual(errors,[]);

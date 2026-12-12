@@ -38,7 +38,7 @@ try{
   await page.locator('[data-reward=elven-bread]').click();
   assert.equal(await page.locator('#hero-hp').textContent(),'600 / 600');
   assert.ok((await page.locator('.battle-stats').textContent()).includes(['1.05','1.50','1.80'][hero]));
-  await page.getByRole('button', { name: /^Инвентарь/ }).click();
+  await page.getByRole('button', { name: 'Моя сборка' }).click();
   const details=await page.getByRole('dialog').textContent();assert.match(details,/Всего восстановлено: 583 HP/);assert.match(details,/Атак\/сек: \+0,15/);
   if(hero===0)await page.locator('#app').screenshot({path:'outputs/previews/elven-bread-details.png'});
  }

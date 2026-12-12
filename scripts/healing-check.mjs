@@ -32,7 +32,7 @@ try {
     if (id === 'potion') await page.locator('#app').screenshot({ path: 'outputs/previews/healing-rewards.png' });
     await page.locator(`[data-reward=${id}]`).click();
     assert.equal(await page.locator('#hero-hp').textContent(), `${100 + amount} / ${maxHp}`);
-    await page.getByRole('button', { name: /^Инвентарь/ }).click();
+    await page.getByRole('button', { name: 'Моя сборка' }).click();
     assert.match(await page.getByRole('dialog').textContent(), new RegExp(`Всего восстановлено: ${amount} HP`));
     if (id === 'second-heart') await page.locator('#app').screenshot({ path: 'outputs/previews/healing-details.png' });
   }
