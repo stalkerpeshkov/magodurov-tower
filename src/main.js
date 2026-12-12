@@ -220,6 +220,7 @@ game.events.on('game-step', delta => {
   const events = run.tick(Math.min(delta, 0.1) * battleSpeed);
   for (const event of events) {
     if (event.type === 'hit') arena().hit(event);
+    else if (event.type === 'console-delay') { arena().consoleGlitch(); audio.play('glitch'); }
     else if (event.type === 'heal') arena().heal(event.amount);
     else if (event.type === 'enemy-heal') { arena().heal(event.amount, 'enemy'); if (event.revived) arena().bossEffect({type:'rage'}); }
     else if (event.type === 'shield' || event.type === 'rage') arena().bossEffect(event);
@@ -244,3 +245,16 @@ window.addEventListener('pagehide', () => { if (run) telemetry.save(run); teleme
 document.addEventListener('visibilitychange', () => { if (document.hidden && run) telemetry.save(run); else telemetry.flush(); });
 
 if(import.meta.env.DEV)void import('./random-events/dev.js').then(({installEventDevTools})=>installEventDevTools({getRun:()=>run,start,show:()=>{screen=run.state;transition=false;paused=false;render();}}));
+
+if (import.meta.env.DEV && params.has('vaitran')) {
+  const hero = params.get('hero');
+  if (Object.hasOwn(HEROES,hero)) chosenHero = hero;
+  run = new Run(chosenHero, rng);
+  Object.assign(run.hero, {hp:520,maxHp:520,attack:85,defense:26,
+    speed:Math.min(20, Math.max(.1, Number(params.get('speed')) || 2))});
+  run.cleared = 49;
+  run.startFloor();
+  screen = run.state;
+  window.vaitranTest = run;
+  render();
+}

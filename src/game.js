@@ -45,20 +45,21 @@ export function rewardCopyLimit(item, heroId) {
   return item.id === 'counts-gift' && HEROES[heroId]?.baseLifeSteal ? 3 : item.maxCopies;
 }
 
-export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, consumables = {}) {
+export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, consumables = {}, defeatedBosses) {
+  if (item.requiresBoss && !defeatedBosses?.has(item.requiresBoss)) return false;
   const copies = ownedItems.filter(id => id === item.id).length;
   const multiclass = ownedItems.includes('safety-textbook');
   return (!item.consumable || (consumables[item.id] ?? 0) < item.consumable.capacity) && floor >= (item.minFloor ?? 1) && (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
 }
 
-export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null, consumables = {}) {
-  const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems, cleared, consumables));
+export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null, consumables = {}, defeatedBosses) {
+  const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems, cleared, consumables, defeatedBosses));
   const milestone = cleared > 0 && cleared % 5 === 0;
   const offers = [];
   while (offers.length < (milestone ? 2 : 3)) offers.push(pool.splice(weightedIndex(pool, rng), 1)[0]);
   if (milestone) {
     const rarity = cleared % 10 === 0 ? 'legendary' : (specialRarity ?? (rng() < BALANCE.milestoneLegendaryChance ? 'legendary' : 'cursed'));
-    const specialPool = SPECIAL_REWARDS.filter(item => item.rarity === rarity && rewardEligible(item, heroId, ownedItems, cleared));
+    const specialPool = SPECIAL_REWARDS.filter(item => item.rarity === rarity && rewardEligible(item, heroId, ownedItems, cleared, consumables, defeatedBosses));
     const special = specialPool[weightedIndex(specialPool, rng)];
     offers.splice(Math.floor(rng() * 3), 0, special);
   }
@@ -69,6 +70,7 @@ export class Run {
   constructor(heroId, rng = Math.random, observer = null) {
     if (!HEROES[heroId]) throw new Error('Неизвестный герой');
     this.heroId = heroId;
+    this.defeatedBosses = new Set();
     this.observer = observer;
     this.hero = { ...HEROES[heroId].stats, hp: HEROES[heroId].stats.maxHp, damageTakenMultiplier: 1, damageMultiplier: 1, enemyDamageMultiplier: 1, armorDamageRate: 0, criticalEvery: 0, criticalMultiplier: 1, lifeStealRate: HEROES[heroId].baseLifeSteal ?? 0, overhealToMaxHp: HEROES[heroId].overhealToMaxHp ?? false, hitsPerAttack: 1, secondHitScale: 1, evadeEvery: 0, incomingAttacks: 0 };
     this.effects = new ActiveEffects((type,entry,before)=>{if(type==='before-expire')return {...this.combatHero};this.clampEventHp();this.emitEffect('random_event_effect_expired',entry,{before,after:{...this.combatHero}});});
@@ -99,7 +101,7 @@ export class Run {
   clampEventHp(){if(this.hero)this.hero.hp=Math.min(this.hero.hp,Math.max(1,Math.round(this.hero.maxHp*this.effects.multiplier('maxHp'))));}
   effectContext(entry,extra={}){const current=this.randomEvents?.current;return {eventId:'goblin_slot_machine',instanceId:entry.instanceId,floor:entry.spawnFloor??this.cleared,sloganId:entry.sloganId??(current?.instanceId===entry.instanceId?current.sloganId:null),status:'result',category:EFFECT_BY_ID[entry.id]?.category??null,effectId:entry.id,duration:{unit:entry.unit,remaining:entry.remaining},activeEffects:this.effects.snapshot(),...extra};}
   emitEffect(type,entry,extra={}){this.emit(type,this.effectContext(entry,extra));}
-  eventItemPool(kind){return [...REWARDS,...SPECIAL_REWARDS].filter(item=>(kind==='legendary'?item.rarity==='legendary':kind==='rare'?item.tier==='rare':item.tier==='rare'||item.rarity==='legendary')&&rewardEligible(item,this.heroId,this.items,this.cleared,this.consumables));}
+  eventItemPool(kind){return [...REWARDS,...SPECIAL_REWARDS].filter(item=>(kind==='legendary'?item.rarity==='legendary':kind==='rare'?item.tier==='rare':item.tier==='rare'||item.rarity==='legendary')&&rewardEligible(item,this.heroId,this.items,this.cleared,this.consumables, this.defeatedBosses));}
   drawEventOffers(kind,rng=this.rng){const pool=this.eventItemPool(kind),offers=[];while(pool.length&&offers.length<3)offers.push(pool.splice(weightedIndex(pool,rng),1)[0]);return offers;}
   applyEventResult(result,instanceId){
     if(result.effectId==='jackpot'){this.offers=(result.itemIds??[]).map(id=>[...REWARDS,...SPECIAL_REWARDS].find(x=>x.id===id)).filter(Boolean);this.rewardVersion++;this.state='event-reward';this.emit('achievement_candidate',{id:'beat_the_system',instanceId});return;}
@@ -125,6 +127,7 @@ export class Run {
     this.floor = this.cleared + 1;
     this.isBoss = this.floor % 10 === 0;
     this.boss = bossForFloor(this.floor);
+    if (this.boss?.otherQuotes) this.boss = {...this.boss, quote: pick([this.boss.quote, ...this.boss.otherQuotes], Math.random)};
     const template = this.boss ?? enemyForFloor(this.floor, this.rng, this.enemyRarity);
     this.enemyPresentation = { size: template.spriteSize ?? (this.isBoss ? 215 : 191), x: template.spriteX ?? (this.isBoss ? 254 : 274) };
     this.enemyId = template.id;
@@ -154,6 +157,7 @@ export class Run {
     this.enemy.incomingAttacks = 0;
     this.enemy.enraged = false;
     this.enemy.heroAttackCycles = 0;
+    this.consoleDelays = 0;
     this.enemy.reflectionSpent = 0;
     this.enemy.mirrorGuard = false;
     this.enemy.pendingCounter = false;
@@ -168,6 +172,7 @@ export class Run {
     this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;
     if(this.effects.has('bad_monday'))this.nextEnemy=0;
     else if(this.effects.has('third_eye')){this.nextHero=0;if(this.nextEnemy===0)this.nextEnemy=1/this.enemy.speed;}
+    if (this.boss?.skill === 'console_optimization') this.consoleStart = this.combatHero;
     this.state = this.isBoss ? 'boss-intro' : 'battle';
   }
   revive() {
@@ -215,6 +220,11 @@ export class Run {
       this.enemy.incomingAttacks++;
       if (comboIndex === 1) {
         this.enemy.heroAttackCycles++;
+        if (this.boss?.skill === 'console_optimization' && this.enemy.heroAttackCycles % 3 === 0) {
+          this.nextHero += 0.6;
+          this.consoleDelays++;
+          events.push({type: 'console-delay'});
+        }
         this.enemy.reflectionSpent = 0;
         this.enemy.mirrorGuard = ability?.kind === 'mirror' && this.enemy.heroAttackCycles % ability.every === 0;
         this.enemy.pendingCounter = ability?.kind === 'counter' && this.enemy.heroAttackCycles % ability.every === 0;
@@ -283,7 +293,16 @@ export class Run {
       }
     }
   }
+  finishConsoleFight(result) {
+    if (!this.consoleStart) return;
+    this.emit('console_result', {result, start:this.consoleStart, duration_ms:Math.round(this.time*1000),
+      attacks:this.enemy.heroAttackCycles, triggers:this.consoleDelays, delay_ms:this.consoleDelays*600,
+      hero_hp:this.hero.hp, boss_hp:this.enemy.hp});
+    this.consoleStart = null;
+    this.consoleDelays = this.enemy.heroAttackCycles = this.nextHero = 0;
+  }
   finishHeroDefeat(events) {
+    this.finishConsoleFight('loss');
     this.effects.advance('battles');
     this.state = this.secondChanceUsed ? 'defeat' : 'second-chance';
     events.push({ type: this.state });
@@ -352,6 +371,8 @@ export class Run {
   }
   completeFloor(skipped = false) {
     if (this.state === 'reward') return false;
+    this.finishConsoleFight(skipped ? 'skip' : 'win');
+    if (this.isBoss && !skipped && this.enemy.hp === 0) this.defeatedBosses.add(this.enemyId);
     this.cleared++;
     this.skippedFloor = skipped;
     this.bossHealing = this.isBoss && !skipped ? Math.min(Math.round(this.combatHero.maxHp * 0.25 * this.healingMultiplier), this.combatHero.maxHp - this.hero.hp) : 0;
@@ -362,7 +383,7 @@ export class Run {
     this.effects.advance('floors');
     this.state = 'reward';
     this.rewardVersion++;
-    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, null, this.consumables);
+    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, null, this.consumables, this.defeatedBosses);
     this.fortuneReward=!this.isBoss&&this.effects.has('fortune_smile')&&!this.effects.has('magic_debt');
     if(this.fortuneReward)this.offers=this.drawEventOffers('enhanced');
     this.rewardRarity = this.offers.find(item => item.rarity)?.rarity ?? null;
@@ -372,10 +393,10 @@ export class Run {
   rerollRewards(version = this.rewardVersion) {
     if (this.state !== 'reward' || this.availableRerolls <= 0 || version !== this.rewardVersion) return false;
     const previous = new Set(this.offers.map(item => item.id));
-    const next = this.fortuneReward?this.drawEventOffers('enhanced'):rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity, this.consumables);
+    const next = this.fortuneReward?this.drawEventOffers('enhanced'):rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity, this.consumables, this.defeatedBosses);
     // A fixed or unlucky RNG must still produce a different set, without a retry loop.
     if (next.every(item => previous.has(item.id))) {
-      const replacements = (this.fortuneReward?this.eventItemPool('enhanced'):REWARDS).filter(item => rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables) && !previous.has(item.id) && !next.some(other => other.id === item.id));
+      const replacements = (this.fortuneReward?this.eventItemPool('enhanced'):REWARDS).filter(item => rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables, this.defeatedBosses) && !previous.has(item.id) && !next.some(other => other.id === item.id));
       if (!replacements.length) return false;
       next[Math.max(0,next.findIndex(item => !item.rarity))] = replacements[weightedIndex(replacements, this.rng)];
     }
@@ -408,7 +429,7 @@ export class Run {
     if (!['reward','event-reward'].includes(this.state) || version !== this.rewardVersion) return false;
     const reward = this.offers.find(item => item.id === id);
     if (!reward) return false;
-    if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity, this.consumables)) return false;
+    if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity, this.consumables, this.defeatedBosses)) return false;
     const eventReward=this.state==='event-reward',beforeEventReward={...this.combatHero};
     this.applyReward(reward);
     if(!eventReward&&!this.isBoss){if(this.fortuneReward)this.effects.remove('fortune_smile');this.consumeOrdinaryReward();}

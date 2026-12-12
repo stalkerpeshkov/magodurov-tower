@@ -84,7 +84,20 @@ function validate_(x, now) {
   assert_(x.counters.healing === x.counters.life_steal_healing + x.counters.reward_healing + x.counters.flask_healing + x.counters.boss_healing);
   assert_(x.counters.revives <= 1 && x.counters.rerolls <= (v2?2+3*(Math.floor(x.cleared/15)+1):2) && x.counters.hero_attacks <= x.counters.hero_hits && x.counters.enemy_attacks <= x.counters.enemy_hits && x.counters.boss_skips <= x.counters.floors_skipped);
   assert_(plain_(x.enemies) && Object.keys(x.enemies).length <= c.enemies.length);
-  Object.keys(x.enemies).forEach(function(id) { assert_(c.enemies.indexOf(id) >= 0); exact_(x.enemies[id], c.enemyCounters); c.enemyCounters.forEach(function(k) { number_(x.enemies[id][k], true); }); });
+  Object.keys(x.enemies).forEach(function(id) { assert_(c.enemies.indexOf(id) >= 0); var attempts = x.enemies[id].attempts;
+    exact_(x.enemies[id], attempts === undefined ? c.enemyCounters : c.enemyCounters.concat(['attempts']));
+    if (attempts !== undefined) {
+      assert_(v2 && id === 'boss-vaitran' && Array.isArray(attempts) && attempts.length >= 1 && attempts.length <= 2);
+      attempts.forEach(function(a) {
+        var keys = ['floor','duration_ms','attacks','triggers','delay_ms','hero_hp','boss_hp'];
+        exact_(a, keys.concat(['result','start']));
+        keys.forEach(function(k){ number_(a[k], k !== 'hero_hp' && k !== 'boss_hp'); });
+        assert_(['win','loss','skip'].indexOf(a.result)>=0 && a.triggers === Math.floor(a.attacks/3) && a.delay_ms === a.triggers*600);
+        exact_(a.start,c.heroFields);
+        c.heroFields.forEach(function(k){ if(k==='overhealToMaxHp') assert_(typeof a.start[k]==='boolean'); else number_(a.start[k],false); });
+      });
+    }
+    c.enemyCounters.forEach(function(k) { number_(x.enemies[id][k], true); }); });
   if (x.type === 'run_started') assert_(x.seq === 0 && x.cleared === 0 && x.floor === 0 && x.state === 'ready' && x.enemy_id === null);
   if (x.type === 'run_checkpoint') assert_(x.cleared > 0 && x.cleared % 10 === 0 && x.state === 'reward' && x.floor === x.cleared);
   if (x.type === 'boss_defeated') assert_(x.floor === x.cleared && x.cleared > 0 && x.cleared % 10 === 0 && x.state === 'reward' && c.bosses.indexOf(x.enemy_id) >= 0);

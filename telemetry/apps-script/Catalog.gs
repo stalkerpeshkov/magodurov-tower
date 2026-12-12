@@ -90,7 +90,8 @@ var TELEMETRY_CATALOG = {
     "cat-in-bag",
     "hungry-axe",
     "debtor-boots",
-    "coward-armor"
+    "coward-armor",
+    "third-gen-relic"
   ],
   "enemies": [
     "mushroom",
@@ -117,7 +118,8 @@ var TELEMETRY_CATALOG = {
     "patient-berserker",
     "doctor-malakhrenov",
     "reflection-knight",
-    "almost-immortal-grandpa"
+    "almost-immortal-grandpa",
+    "boss-vaitran"
   ],
   "bosses": [
     "boss-false-king",
@@ -125,7 +127,8 @@ var TELEMETRY_CATALOG = {
     "boss-necro-auditor",
     "boss-hod-kotami",
     "boss-folika",
-    "boss-baby-wolf"
+    "boss-baby-wolf",
+    "boss-vaitran"
   ],
   "locations": [
     "arena-laboratory",
@@ -155,7 +158,8 @@ var TELEMETRY_CATALOG = {
   "versions": [
     "0.1.2",
     "0.1.3",
-    "0.2.0"
+    "0.2.0",
+    "0.2.1"
   ],
   "heroFields": [
     "hp",

@@ -122,7 +122,7 @@ export class Arena extends Phaser.Scene {
       target.setTint(0xffb3ab);
       this.time.delayedCall(140, () => target.clearTint());
     }
-    const magical = ['mage', 'succubus', 'fairy-support', 'lady-pronhabl', 'pharmacy-narcomage', 'doctor-malakhrenov', 'boss-fungal-pope', 'boss-necro-auditor', 'boss-folika'].includes(attacker.texture.key);
+    const magical = ['mage', 'succubus', 'fairy-support', 'lady-pronhabl', 'pharmacy-narcomage', 'doctor-malakhrenov', 'boss-fungal-pope', 'boss-necro-auditor', 'boss-folika', 'boss-vaitran'].includes(attacker.texture.key);
     if (ranged) {
       const arrow = this.add.graphics().setPosition(startX + direction * 35, 293).setDepth(3).setName('archer-arrow');
       arrow.lineStyle(3, 0x21152d); arrow.lineBetween(-direction * 16, 0, direction * 14, 0);
@@ -157,6 +157,18 @@ export class Arena extends Phaser.Scene {
     const sprite = target === 'enemy' ? this.enemySprite : this.heroSprite;
     const text = this.add.text(sprite.x - 25, 272, `+${amount} HP`, { fontFamily: 'Arial', fontSize: '17px', fontStyle: 'bold', color: '#b9f68d', stroke: '#1b2230', strokeThickness: 4 }).setOrigin(0.5).setDepth(5);
     this.tweens.add({ targets: text, y: 235, alpha: 0, duration: 800, onComplete: () => text.destroy() });
+  }
+  consoleGlitch() {
+    const x = this.heroSprite.x;
+    const label = this.add.text(x, 202, '30 FPS', {
+      fontFamily: 'monospace', fontSize:'21px', fontStyle:'bold',
+      color:'#f098ff', stroke:'#250c39', strokeThickness:5
+    }).setOrigin(.5).setDepth(6);
+    this.tweens.add({targets:label,y:174,alpha:0,duration:620,onComplete:()=>label.destroy()});
+    for (const offset of [-1, 1]) {
+      const line = this.add.rectangle(x-12*offset, 202+offset*8, 64, 2, 0xe657ff, .8).setDepth(7);
+      this.tweens.add({targets:line,x:x+24*offset,alpha:0,duration:160,onComplete:()=>line.destroy()});
+    }
   }
   bossEffect(event) {
     const shield = event.type === 'shield';

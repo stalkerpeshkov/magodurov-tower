@@ -21,7 +21,7 @@ export function productionTelemetryAllowed({production, endpoint, location}) {
 export function createTelemetry({version, enabled = false, endpoint = '', storage, fetcher = globalThis.fetch?.bind(globalThis), now = Date.now, makeId = uuid, schedule, cancel} = {}) {
   let preference = readStored(storage, CONSENT_KEY, 'pending');
   if (!['enabled','disabled'].includes(preference)) preference = 'pending';
-  const schemaVersion=version==='0.2.0'?2:1;
+  const schemaVersion=['0.2.0','0.2.1'].includes(version)?2:1;
   let session = null, lastSave = 0;
   const allowed = () => enabled && preference === 'enabled';
   const queue = new EventQueue({storage, endpoint, fetcher, now, schedule, cancel, allowed});
@@ -101,6 +101,10 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
       }
       const c = session.counters;
       const enemy = () => session.enemies[run.enemyId] ??= zero(ENEMY_COUNTERS);
+      if (type === 'console_result' && schemaVersion === 2) {
+        const start = Object.fromEntries(HERO_FIELDS.map(k => [k, typeof detail.start[k] === 'boolean' ? detail.start[k] : rounded(detail.start[k] ?? 0)]));
+        (enemy().attempts ??= []).push({...detail, start, floor:run.floor});
+      }
       if (type === 'floor_started') enemy().encounters++;
       if (type === 'hit') {
         const hero = detail.from === 'hero', side = hero ? 'hero' : 'enemy';
