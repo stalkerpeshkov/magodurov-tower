@@ -8,7 +8,7 @@ import { chromium } from '@playwright/test';
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 const dist = path.resolve('dist');
 const prefix = '/test-owner/magodurov/';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'};
+const mime = {'.mp3':'audio/mpeg','.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'};
 const html = await readFile(path.join(dist, 'index.html'), 'utf8');
 assert.ok(html.includes('https://telegram.org/js/telegram-web-app.js'));
 assert.ok(!/src="\/(?:assets|art)\//.test(html));
@@ -56,6 +56,13 @@ try {
       throw error;
     });
     await page.locator('[data-action=play]').waitFor();
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('.mp3'))),false);
+    await page.evaluate(()=>{window.musicStarts=[];window.addEventListener('game-audio',e=>{if(e.detail.name==='music')window.musicStarts.push(e.detail.track);});});
+    await page.locator('[data-action=sound]').click();
+    await page.waitForFunction(()=>window.musicStarts.includes('menu'));
+    await page.locator('[data-channel=effectsOn]').click();
+    await page.locator('[data-action=sound-close]').click();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('magodurov.audio.v1')).effectsOn),false);
     // Must exist even when the endpoint or Telegram SDK is unavailable.
     await page.getByRole('button',{name:'Игровая статистика',exact:true}).click();
     await page.getByRole('dialog',{name:'Игровая статистика',exact:true}).waitFor();
