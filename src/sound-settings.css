@@ -1,0 +1,21 @@
+.sound-gear{position:absolute;left:12px;top:56px;width:32px;height:34px;z-index:4}
+.sound-gear svg{width:21px;height:21px;filter:drop-shadow(0 2px #221129)}
+.pause-overlay .sound-gear{left:auto;right:16px;top:16px;width:40px;height:40px}
+.mix-shade{position:absolute;inset:0;display:grid;place-items:center;z-index:500;background:#10091de0;backdrop-filter:blur(3px);pointer-events:auto}
+.mix-box{position:relative;width:310px;padding:40px 17px 20px;border:2px solid #ffcc78;border-radius:23px;background:radial-gradient(ellipse at top,#71416c,transparent 60%),linear-gradient(#432949,#23172f);box-shadow:0 0 0 4px #59375f,0 0 0 6px #24112d,0 15px 28px #10091e,inset 0 0 0 4px #331d3a;color:#ffe3a3;text-align:center}
+.mix-emblem{position:absolute;top:-33px;left:calc(50% - 30px);width:60px;height:60px;border-radius:50%;border:3px solid #ffc55d;background:linear-gradient(#a74593,#491e5b);box-shadow:0 4px #281331,inset 0 0 0 3px #612465;font:bold 35px/53px Georgia;color:#ffebaa;text-shadow:0 3px #51193c}
+.mix-box h2{font-size:21px;margin:0 0 20px;text-shadow:0 3px #2e1432}
+.mix-row{border:1px solid #956989;background:#22152fcc;border-radius:14px;padding:9px 14px 13px;margin:0 0 12px;min-width:0}
+.mix-row label,.mix-row div{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;cursor:pointer}
+.mix-note{font:bold 25px/30px Georgia;color:#ff84be;width:20px}
+.mix-row input{appearance:none;-webkit-appearance:none;cursor:pointer;margin:0;touch-action:none}
+.mix-row input[type=checkbox]{margin-left:auto;width:43px;height:24px;border-radius:14px;background:#59415e;border:2px solid #956e90;display:flex;align-items:center;padding:2px}
+.mix-row input[type=checkbox]:checked{background:#5d8129;border-color:#b0dc5b;justify-content:flex-end}
+.mix-row input[type=checkbox]:before{content:"";display:block;width:16px;height:16px;background:#ffedbe;box-shadow:0 2px #34163070;border-radius:50%}
+.mix-row div{margin-top:7px}
+.mix-row input[type=range]{flex:1;min-width:0;height:32px;background:linear-gradient(to right,#ffac37,#ffe16a var(--level),#735276 var(--level)) center/100% 7px no-repeat}
+.mix-row input::-webkit-slider-thumb{-webkit-appearance:none;height:21px;width:21px;background:#fff0ad;border:3px solid #ffa82b;border-radius:50%;box-shadow:0 2px 0 2px #31132c}
+.mix-row output{font-size:14px;width:45px;text-align:right;font-variant-numeric:tabular-nums}
+.mix-row:has(input:not(:checked)[type=checkbox]) div{opacity:.55}
+.mix-box .gold{height:65px;font-size:18px;margin:14px auto 0;width:100%}
+.mix-box :focus-visible{outline:2px solid #fff4bd;outline-offset:3px}
