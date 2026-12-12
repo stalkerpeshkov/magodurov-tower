@@ -12,6 +12,7 @@ test('Вольф только на 60 и 650: остальные встречи 
  for(let floor=1;floor<=7000;floor++){
   const b=bossForFloor(floor);
   if(b?.id==='boss-baby-wolf')appearances.push(floor);
+  else if(floor===50)assert.equal(b.id,'boss-vaitran');
   else if(floor%100===0)assert.equal(b.id,'boss-folika');
   else assert.equal(b, floor%10===0?BOSSES[(floor/10-1)%BOSSES.length]:null);
  }

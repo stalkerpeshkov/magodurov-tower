@@ -122,3 +122,18 @@ test('schema 2 accepts every actual effect, instant item and jackpot selection',
   r.randomEvents.rng=()=>0;r.randomEvents.offer();const def=EFFECTS.find(e=>e.id===id);const result={category:def?.category??'jackpot',effectId:id};if(id==='goblin_generosity')result.itemId=r.eventItemPool('rare')[0].id;if(id==='jackpot')result.itemIds=r.eventItemPool('legendary').slice(0,3).map(e=>e.id);r.randomEvents.current.result=result;r.applyEventResult(result,r.randomEvents.current.instanceId);if(id==='jackpot')r.chooseReward(r.offers[0].id);t.finish(r,'retreat');for(const x of t.queue.entries)assert.equal(post(JSON.parse(JSON.stringify(x.event))).status,'accepted',id+': '+x.event.type);
  }
 });
+
+test('0.2.1: агрегаты Вайтрана и реликвия проходят проверку приёмника',()=>{
+  const {post}=receiver();
+  const t=createTelemetry({version:'0.2.1',enabled:true,schedule:()=>1,cancel:()=>{}});
+  t.setPreference('enabled');
+  const r=new Run('mage',()=>0,t.observe);t.begin(r);
+  r.cleared=49;Object.assign(r.hero,{attack:300,speed:4});
+  r.startFloor();r.beginBossFight();r.tick(2);
+  assert.ok(r.chooseReward('third-gen-relic'));t.finish(r,'retreat');
+  const events=t.queue.entries.map(x=>structuredClone(x.event));
+  const a=events.at(-1).enemies['boss-vaitran'].attempts[0];
+  assert.equal(a.delay_ms,600);assert.equal(a.result,'win');
+  for(const e of events)assert.equal(post(e).status,'accepted',e.type);
+  a.delay_ms=900;assert.equal(post(events.at(-1)).status,'rejected');
+});

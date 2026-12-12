@@ -13,8 +13,8 @@ function training(run) {
   run.hero.attack = 10; run.hero.speed = 1; run.nextHero = 1; run.nextEnemy = 100;
 }
 
-test('в пуле десять легендарных предметов, все доступны с двадцатого этажа', () => {
-  assert.equal(SPECIAL_REWARDS.filter(item => item.rarity === 'legendary').length, 10);
+test('из 11 легендарных предметов на 20-м этаже доступны 10', () => {
+  assert.equal(SPECIAL_REWARDS.filter(item => item.rarity === 'legendary').length, 11);
   const ids = new Set();
   for (let seed = 0; seed < 1500; seed++) for (const item of rewardOffers(20, seededRandom(seed))) if (item.rarity === 'legendary') ids.add(item.id);
   assert.equal(ids.size, 10);
