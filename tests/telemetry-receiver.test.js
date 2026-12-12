@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createTelemetry } from '../src/telemetry/index.js';
+import {EFFECTS} from '../src/random-events/config.js';
 import { Run } from '../src/game.js';
 
 function receiver() {
@@ -104,4 +105,20 @@ test('Apps Script: setup appends missing catalog IDs and preserves historical ro
   assert.equal(catalog.rows.filter(row=>row[1]==='goblin-padla').length,1);
   assert.equal(catalog.rows.filter(row=>row[1]==='historical-enemy-id').length,1);
   context.setupTelemetry();assert.equal(catalog.rows.length,count+1);
+});
+
+
+test('Apps Script schema 2: real slot lifecycle, effects and finish round-trip through the existing 45 columns',()=>{
+ const {post,context,sheets}=receiver();const telemetry=createTelemetry({version:'0.2.0',enabled:true,endpoint:'',schedule:()=>1,cancel:()=>{}});telemetry.setPreference('enabled');const run=new Run('succubus',Math.random,telemetry.observe);telemetry.begin(run);run.cleared=run.floor=10;run.state='ready';let n=0;run.randomEvents.rng=()=>[0,.1,.1][n++]??.2;assert.ok(run.randomEvents.offer());assert.ok(run.randomEvents.accept(1000));assert.ok(run.randomEvents.settle(5000));for(let i=0;i<3;i++)run.effects.advance('battles');telemetry.finish(run,'retreat');
+ const events=telemetry.queue.entries.map(e=>JSON.parse(JSON.stringify(e.event)));assert.ok(events.some(e=>e.type==='random_event_effect_applied'));assert.ok(events.some(e=>e.type==='random_event_effect_expired'));assert.ok(events.some(e=>e.type==='goblin_slot_finished'));for(const event of events){assert.equal(post(event).status,'accepted',event.type);assert.equal(post(event).status,'duplicate',event.type);}assert.equal(sheets.get('Events').rows.length,events.length+1);assert.equal(sheets.get('Events').rows[0].length,45);context.refreshRuns();assert.equal(sheets.get('Runs').rows.length,2);assert.equal(sheets.get('Runs').rows[1][3],'run_finished');assert.equal(sheets.get('Summary').rows[1][2],1);
+ const example=events.find(e=>e.type==='goblin_slot_finished');for(const bad of [{...example,random_event:{...example.random_event,instanceId:'=IMPORTXML()'}},{...example,random_event:{...example.random_event,category:'unknown'}},{...example,effects:Array(40).fill({})},{...example,random_event:{...example.random_event,extra:'not allowed'}}])assert.equal(post(bad).status,'rejected');
+});
+
+test('schema 2 respects disabled production collection',()=>{const telemetry=createTelemetry({version:'0.2.0',enabled:false,endpoint:'',schedule:()=>1,cancel:()=>{}});telemetry.setPreference('enabled');const run=new Run('barbarian',Math.random,telemetry.observe);telemetry.begin(run);run.cleared=run.floor=10;run.randomEvents.rng=()=>0;run.randomEvents.offer();run.randomEvents.skip();telemetry.finish(run,'retreat');assert.equal(telemetry.queue.entries.length,0);});
+
+test('schema 2 accepts every actual effect, instant item and jackpot selection',()=>{
+ for(const id of [...EFFECTS.map(e=>e.id),'jackpot']){
+  const {post}=receiver();const t=createTelemetry({version:'0.2.0',enabled:true,schedule:()=>1,cancel:()=>{}});t.setPreference('enabled');const r=new Run('succubus',()=>.1,t.observe);t.begin(r);r.cleared=r.floor=10;r.hero.criticalEvery=3;r.hero.criticalMultiplier=3;r.hero.hp=50;
+  r.randomEvents.rng=()=>0;r.randomEvents.offer();const def=EFFECTS.find(e=>e.id===id);const result={category:def?.category??'jackpot',effectId:id};if(id==='goblin_generosity')result.itemId=r.eventItemPool('rare')[0].id;if(id==='jackpot')result.itemIds=r.eventItemPool('legendary').slice(0,3).map(e=>e.id);r.randomEvents.current.result=result;r.applyEventResult(result,r.randomEvents.current.instanceId);if(id==='jackpot')r.chooseReward(r.offers[0].id);t.finish(r,'retreat');for(const x of t.queue.entries)assert.equal(post(JSON.parse(JSON.stringify(x.event))).status,'accepted',id+': '+x.event.type);
+ }
 });

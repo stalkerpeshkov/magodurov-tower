@@ -4,10 +4,10 @@ const flask = REWARD_BY_ID['sturdy-flask'];
 export function flaskState(run, blocked = false) {
   const count = run.consumables[flask.id] ?? 0;
   const capacity = flask.consumable.capacity;
-  const disabled = blocked || run.state !== 'battle' || run.hero.hp <= 0 || run.hero.hp >= run.hero.maxHp || count <= 0;
-  const reason = count <= 0 ? 'Запас пуст.' : run.hero.hp >= run.hero.maxHp ? 'Здоровье полное.' : '';
+  const disabled = blocked || run.state !== 'battle' || (run.combatHero??run.hero).hp <= 0 || (run.combatHero??run.hero).hp >= (run.combatHero??run.hero).maxHp || count <= 0;
+  const reason = count <= 0 ? 'Запас пуст.' : (run.combatHero??run.hero).hp >= (run.combatHero??run.hero).maxHp ? 'Здоровье полное.' : '';
   const healPercent = Math.round(flask.consumable.healRate * 100 * (run.healingMultiplier ?? 1));
-  const label = `Добротная фласка: ${count} из ${capacity}. Восстанавливает ${healPercent}% максимального HP. ${healPercent < 75 ? 'Лечение ослаблено противником. ' : ''}${reason}`.trim();
+  const label = `Добротная фласка: ${count} из ${capacity}. Восстанавливает ${healPercent}% максимального HP. ${healPercent < 75 ? 'Лечение временно ослаблено. ' : ''}${reason}`.trim();
   return {count, capacity, disabled, label, healPercent};
 }
 

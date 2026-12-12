@@ -1,3 +1,4 @@
+import {EFFECT_BY_ID} from '../random-events/config.js';
 import { COUNTERS, ENEMY_COUNTERS, HERO_FIELDS, FINISH_REASONS, telemetryCatalog } from './catalog.js';
 import { EventQueue, ACTIVE_KEY, CONSENT_KEY, readStored, saveStored, removeStored } from './queue.js';
 
@@ -20,31 +21,35 @@ export function productionTelemetryAllowed({production, endpoint, location}) {
 export function createTelemetry({version, enabled = false, endpoint = '', storage, fetcher = globalThis.fetch?.bind(globalThis), now = Date.now, makeId = uuid, schedule, cancel} = {}) {
   let preference = readStored(storage, CONSENT_KEY, 'pending');
   if (!['enabled','disabled'].includes(preference)) preference = 'pending';
+  const schemaVersion=version==='0.2.0'?2:1;
   let session = null, lastSave = 0;
   const allowed = () => enabled && preference === 'enabled';
   const queue = new EventQueue({storage, endpoint, fetcher, now, schedule, cancel, allowed});
   if (!allowed()) queue.clear();
   const safe = fn => (...args) => { try { return fn(...args); } catch { return undefined; } };
   function snapshot(run) {
+    const hero=run.combatHero??run.hero;
     return {
-      schema_version:1, run_id:session.id, game_version:version,
+      schema_version:schemaVersion, run_id:session.id, game_version:version,
       started_at:new Date(session.started).toISOString(), occurred_at:new Date(now()).toISOString(),
       duration_ms:Math.max(0, Math.round(now() - session.started)), active_ms:Math.round(session.active), simulation_ms:Math.round(session.simulation),
       hero_id:run.heroId, cleared:run.cleared, floor:run.floor ?? 0, state:run.state,
       enemy_id:run.enemyId ?? null, location_id:run.location?.texture ?? null,
-      hero:Object.fromEntries(HERO_FIELDS.map(key => [key, typeof run.hero[key] === 'boolean' ? run.hero[key] : rounded(run.hero[key] ?? 0)])),
+      ...(schemaVersion===2?{random_event:null,effects:run.effects.snapshot()}:{}),
+      hero:Object.fromEntries(HERO_FIELDS.map(key => [key, typeof hero[key] === 'boolean' ? hero[key] : rounded(hero[key] ?? 0)])),
       equipment:[...telemetryCatalog.equipment[run.heroId]],
       items:run.items.reduce((map,id) => { map[id] = (map[id] ?? 0) + 1; return map; }, {}),
       consumables:{...run.consumables}, consumables_used:{...run.consumablesUsed},
       counters:{...session.counters}, enemies:JSON.parse(JSON.stringify(session.enemies)), finish_reason:null,
     };
   }
-  function send(type, run, reason = null) {
+  function send(type, run, reason = null, randomEvent = null) {
     if (!session?.tracked || session.finished || !allowed()) return;
-    const key = `${type}:${type === 'run_started' || type === 'run_finished' ? '' : run.cleared}`;
+    const key = `${type}:${randomEvent ? [randomEvent.instanceId,randomEvent.effectId??'',randomEvent.itemId??'',randomEvent.triggered?'triggered':''].join(':') : type === 'run_started' || type === 'run_finished' ? '' : run.cleared}`;
     if (session.sent.has(key)) return;
     session.sent.add(key);
     const event = {...snapshot(run), seq:session.seq++, type, finish_reason:reason};
+    if(schemaVersion===2)event.random_event=randomEvent;
     event.event_id = `${event.run_id}:${key}`;
     queue.add(event); saveActive(run);
     return event;
@@ -62,7 +67,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
   }
   function recover() {
     const previous = readStored(storage, ACTIVE_KEY, null); removeStored(storage, ACTIVE_KEY);
-    if (!allowed() || !previous || previous.schema_version !== 1 || typeof previous.run_id !== 'string' || !Number.isInteger(previous.seq) || !previous.hero_id || now() - Date.parse(previous.started_at) > 7 * 86400000) return;
+    if (!allowed() || !previous || ![1,2].includes(previous.schema_version) || typeof previous.run_id !== 'string' || !Number.isInteger(previous.seq) || !previous.hero_id || now() - Date.parse(previous.started_at) > 7 * 86400000) return;
     // Last durable snapshot, not invented play time. No finish on background/pagehide.
     queue.add({...previous, event_id:`${previous.run_id}:run_finished:`, type:'run_finished', finish_reason:'abandoned'});
   }
@@ -89,6 +94,11 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
     }),
     observe:safe((type, detail, run) => {
       if (!session?.tracked || session.finished || !allowed()) return;
+      if(schemaVersion===2&&['random_event_spawned','random_event_accepted','random_event_skipped','goblin_slot_finished','random_event_effect_applied','random_event_effect_expired'].includes(type)){
+        const hero=value=>value?Object.fromEntries(HERO_FIELDS.map(k=>[k,typeof value[k]==='boolean'?value[k]:rounded(value[k]??0)])):null;
+        const data={eventId:detail.eventId,instanceId:detail.instanceId,floor:detail.floor,sloganId:detail.sloganId??null,status:detail.status,category:detail.category??null,effectId:detail.effectId??null,itemId:detail.itemId??null,duration:detail.duration??(EFFECT_BY_ID[detail.effectId]?{unit:EFFECT_BY_ID[detail.effectId].duration.unit,remaining:EFFECT_BY_ID[detail.effectId].duration.amount}:null),before:hero(detail.before),after:hero(detail.after),triggered:!!detail.triggered};
+        send(type,run,null,data);return;
+      }
       const c = session.counters;
       const enemy = () => session.enemies[run.enemyId] ??= zero(ENEMY_COUNTERS);
       if (type === 'floor_started') enemy().encounters++;

@@ -58,17 +58,19 @@ function countMap_(map, ids, max) {
 }
 function validate_(x, now) {
   var c = TELEMETRY_CATALOG;
-  exact_(x, ['schema_version','event_id','run_id','seq','type','game_version','started_at','occurred_at','duration_ms','active_ms','simulation_ms','hero_id','cleared','floor','state','enemy_id','location_id','hero','equipment','items','consumables','consumables_used','counters','enemies','finish_reason']);
-  assert_(x.schema_version === 1 && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x.run_id));
+  var v2=x.schema_version===2;
+  exact_(x, ['schema_version','event_id','run_id','seq','type','game_version','started_at','occurred_at','duration_ms','active_ms','simulation_ms','hero_id','cleared','floor','state','enemy_id','location_id','hero','equipment','items','consumables','consumables_used','counters','enemies','finish_reason'].concat(v2?['random_event','effects']:[]));
+  assert_([1,2].indexOf(x.schema_version)>=0 && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x.run_id));
   number_(x.seq, true, 300000);
-  assert_(['run_started','run_checkpoint','boss_defeated','run_finished'].indexOf(x.type) >= 0);
-  assert_(x.event_id === x.run_id + ':' + x.type + ':' + (x.type === 'run_started' || x.type === 'run_finished' ? '' : x.cleared));
+  assert_(['run_started','run_checkpoint','boss_defeated','run_finished'].concat(v2?eventTypes_():[]).indexOf(x.type) >= 0);
+  if(v2) validateEventExtension_(x);
+  assert_(x.event_id === x.run_id + ':' + x.type + ':' + (v2&&x.random_event?[x.random_event.instanceId,x.random_event.effectId||'',x.random_event.itemId||'',x.random_event.triggered?'triggered':''].join(':'):x.type === 'run_started' || x.type === 'run_finished' ? '' : x.cleared));
   assert_(c.versions.indexOf(x.game_version) >= 0 && c.heroes.indexOf(x.hero_id) >= 0 && c.states.indexOf(x.state) >= 0);
   ['started_at','occurred_at'].forEach(function(k) { assert_(typeof x[k] === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(x[k]) && isFinite(Date.parse(x[k]))); });
   assert_(Date.parse(x.started_at) <= Date.parse(x.occurred_at) && Date.parse(x.occurred_at) <= now + 300000 && Date.parse(x.occurred_at) >= now - 7*86400000);
   ['duration_ms','active_ms','simulation_ms'].forEach(function(k) { number_(x[k], true, (k==='simulation_ms'?14:7)*86400000); });
   number_(x.cleared, true, 1000000); number_(x.floor, true, 1000001);
-  assert_(x.seq <= Math.floor(x.cleared / 10) * 2 + 1);
+  assert_(x.seq <= (v2?Math.floor(x.cleared/10)*2+Math.floor(x.cleared/15)*10+15:Math.floor(x.cleared / 10) * 2 + 1));
   assert_(x.floor >= x.cleared && x.floor <= x.cleared + 1);
   assert_(x.enemy_id === null || c.enemies.indexOf(x.enemy_id) >= 0);
   assert_(x.location_id === null || c.locations.indexOf(x.location_id) >= 0);
@@ -80,7 +82,7 @@ function validate_(x, now) {
   countMap_(x.consumables, ['sturdy-flask'], 2); countMap_(x.consumables_used, ['sturdy-flask'], 1000000);
   exact_(x.counters, c.counters); c.counters.forEach(function(k) { number_(x.counters[k], true); });
   assert_(x.counters.healing === x.counters.life_steal_healing + x.counters.reward_healing + x.counters.flask_healing + x.counters.boss_healing);
-  assert_(x.counters.revives <= 1 && x.counters.rerolls <= 2 && x.counters.hero_attacks <= x.counters.hero_hits && x.counters.enemy_attacks <= x.counters.enemy_hits && x.counters.boss_skips <= x.counters.floors_skipped);
+  assert_(x.counters.revives <= 1 && x.counters.rerolls <= (v2?2+3*(Math.floor(x.cleared/15)+1):2) && x.counters.hero_attacks <= x.counters.hero_hits && x.counters.enemy_attacks <= x.counters.enemy_hits && x.counters.boss_skips <= x.counters.floors_skipped);
   assert_(plain_(x.enemies) && Object.keys(x.enemies).length <= c.enemies.length);
   Object.keys(x.enemies).forEach(function(id) { assert_(c.enemies.indexOf(id) >= 0); exact_(x.enemies[id], c.enemyCounters); c.enemyCounters.forEach(function(k) { number_(x.enemies[id][k], true); }); });
   if (x.type === 'run_started') assert_(x.seq === 0 && x.cleared === 0 && x.floor === 0 && x.state === 'ready' && x.enemy_id === null);
@@ -151,4 +153,18 @@ function refreshRuns() {
 }
 function installHourlySummary() {
   if (!ScriptApp.getProjectTriggers().some(function(t){return t.getHandlerFunction()==='refreshRuns';})) ScriptApp.newTrigger('refreshRuns').timeBased().everyHours(1).create();
+}
+
+function eventTypes_(){return ['random_event_spawned','random_event_accepted','random_event_skipped','goblin_slot_finished','random_event_effect_applied','random_event_effect_expired'];}
+function validateEventExtension_(x){
+ var c=TELEMETRY_CATALOG, units=['instant','battles','floors','rewards','uses','run','condition'];
+ assert_(Array.isArray(x.effects)&&x.effects.length<=c.effectIds.length);
+ var ids={};x.effects.forEach(function(e){exact_(e,['id','instanceId','remaining','unit','spawnFloor','sloganId','source']);assert_(c.effectIds.indexOf(e.id)>=0&&!ids[e.id]);ids[e.id]=true;assert_(e.source==='goblin_slot_machine'&&/^goblin_slot_machine-\d+-\d+$/.test(e.instanceId)&&units.indexOf(e.unit)>=0&&c.sloganIds.indexOf(e.sloganId)>=0);number_(e.remaining,true,100);number_(e.spawnFloor,true,1000000);});
+ var event=eventTypes_().indexOf(x.type)>=0;assert_(event?plain_(x.random_event):x.random_event===null);if(!event)return;
+ var e=x.random_event;exact_(e,['eventId','instanceId','floor','sloganId','status','category','effectId','itemId','duration','before','after','triggered']);
+ assert_(c.eventIds.indexOf(e.eventId)>=0&&/^goblin_slot_machine-\d+-\d+$/.test(e.instanceId));number_(e.floor,true,1000000);assert_(e.floor>=10&&e.floor<=x.cleared);
+ assert_(e.sloganId===null||c.sloganIds.indexOf(e.sloganId)>=0);assert_(['offered','spinning','result','skipped','completed'].indexOf(e.status)>=0);
+ assert_(e.category===null||c.categoryIds.indexOf(e.category)>=0);assert_(e.effectId===null||e.effectId==='jackpot'||c.effectIds.indexOf(e.effectId)>=0);assert_(e.itemId===null||c.items.indexOf(e.itemId)>=0);assert_(typeof e.triggered==='boolean');
+ if(e.duration!==null){exact_(e.duration,['unit','remaining']);assert_(units.indexOf(e.duration.unit)>=0);number_(e.duration.remaining,true,100);}
+ ['before','after'].forEach(function(k){if(e[k]===null)return;exact_(e[k],c.heroFields);c.heroFields.forEach(function(f){if(f==='overhealToMaxHp')assert_(typeof e[k][f]==='boolean');else number_(e[k][f],false);});});
 }

@@ -59,7 +59,7 @@ export class Arena extends Phaser.Scene {
   show(mode, run) {
     this.mode = mode;
     const menu = mode === 'menu';
-    const fight = ['boss-intro', 'battle', 'reward', 'second-chance', 'defeat'].includes(mode);
+    const fight = ['boss-intro', 'battle', 'reward', 'event-reward', 'second-chance', 'defeat'].includes(mode);
     this.background.setVisible(!fight);
     this.battleBackground.setVisible(fight);
     this.battleFloor.setVisible(fight);
@@ -69,8 +69,8 @@ export class Arena extends Phaser.Scene {
       this.battleFloor.setTexture(texture, 'ground');
     }
     this.floorShade.setVisible(fight);
-    this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(!['select', 'intro', 'ascent'].includes(mode));
-    this.enemySprite.setTexture(menu ? 'mage' : run?.enemyId ?? 'mushroom').setVisible(!['select', 'intro', 'ascent'].includes(mode));
+    this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
+    this.enemySprite.setTexture(menu ? 'mage' : run?.enemyId ?? 'mushroom').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
     // Герои нарисованы вправо, враги — влево. Маг в меню смотрит на Варвара.
     this.enemySprite.setFlipX(menu);
     fitSprite(this.heroSprite, menu ? 242 : 211);
