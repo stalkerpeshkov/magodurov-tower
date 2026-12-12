@@ -1,3 +1,4 @@
+import { portraitStyle } from './portraits.js';
 import appPackage from '../package.json';
 import './style.css';
 import './art.css';
@@ -92,7 +93,8 @@ function render() {
   }
 }
 function health(id, name, stats) {
-  const image = `<img src="${spriteUrl(id === 'hero' ? run.heroId : run.enemyId)}" alt=""/>`;
+  const actor = id === 'hero' ? run.heroId : run.enemyId;
+  const image = `<img src="${spriteUrl(actor)}" style="${portraitStyle(actor)}" alt=""/>`;
   const portrait = id === 'enemy' && run.enemyAbility ? `<button class="hud-portrait enemy-info-button" data-action="enemy-info" aria-label="Способность противника: ${name}" title="О противнике">${image}<span class="enemy-info-mark" aria-hidden="true">ⓘ</span></button>` : `<span class="hud-portrait">${image}</span>`;
   return `<div class="health-card">${portrait}<b>${name}</b><div class="health-track"><div id="${id}-bar" style="width:${stats.hp / stats.maxHp * 100}%"></div><span id="${id}-hp">${stats.hp} / ${stats.maxHp}</span></div></div>`;
 }
