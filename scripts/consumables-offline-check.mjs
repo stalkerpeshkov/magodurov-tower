@@ -31,6 +31,13 @@ try{
    await page.setViewportSize({width,height});await page.waitForTimeout(150);await page.clock.runFor(100);
    const boxes=await page.locator('.battle-action-row').evaluate(row=>{const b=row.querySelector('[data-action=use-flask]').getBoundingClientRect(),s=row.querySelector('[data-action=inventory]').getBoundingClientRect(),r=row.getBoundingClientRect();return {left:s.left,statusRight:s.right,buttonLeft:b.left,right:b.right,rowRight:r.right,height:b.height};});
    assert.ok(boxes.statusRight<boxes.buttonLeft&&boxes.right<=boxes.rowRight&&boxes.left>=0,JSON.stringify(boxes));
+   const stats=await page.locator('.battle-stats').evaluate(row=>{
+     const texts=[...row.querySelectorAll('.battle-stat-value')].map(n=>n.getBoundingClientRect());
+     const icons=[...row.querySelectorAll('.battle-stat-icon')].map(n=>n.getBoundingClientRect());
+     const rowBox=row.getBoundingClientRect(), center=r=>(r.top+r.bottom)/2;
+     return { aligned:texts.length===4&&texts.every(r=>Math.abs(r.bottom-texts[0].bottom)<.5), icons:icons.length===3&&icons.every((r,i)=>Math.abs(center(r)-center(texts[i]))<.5&&Math.abs(r.width-icons[0].width)<.5), fits:texts.every(r=>r.left>=rowBox.left&&r.right<=rowBox.right)&&texts.slice(1).every((r,i)=>r.left>=texts[i].right) };
+   });
+   assert.deepEqual(stats,{aligned:true,icons:true,fits:true},'Battle stats align without overlaps on mobile');
  }
  await page.locator('#app').screenshot({path:'outputs/previews/flask-battle.png'});
  await button.click();assert.equal(await button.locator('[data-flask-count]').textContent(),'1/2');assert.equal(await page.locator('#hero-hp').textContent(),'121 / 160');
