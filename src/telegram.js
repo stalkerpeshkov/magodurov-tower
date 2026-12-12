@@ -37,7 +37,7 @@ export function setupTelegram() {
     call(app, 'ready'); call(app, 'expand');
     for (const event of ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed']) call(app, 'onEvent', event, sync);
     call(app, 'onEvent', 'deactivated', () => window.dispatchEvent(new Event('game-background')));
-    call(app, 'onEvent', 'activated', sync);
+    call(app, 'onEvent', 'activated', () => {sync(); window.dispatchEvent(new Event('game-foreground'));});
     sync(); requestImmersive({ browser: false });
   };
   window.addEventListener('resize', sync);

@@ -14,6 +14,7 @@ import './enemy-details.css';
 import { enemyDetails } from './enemy-details.js';
 import './random-events/event.css';
 import {eventScreen,effectStrip,effectDialog,updateReels} from './random-events/ui.js';
+import {gear,openSound,closeSound} from './sound-settings.js';
 import {audio} from './audio.js';
 import { hasSeenIntro, rememberIntro, introduction, floorTransition } from './journey.js';
 import { gameScale } from './viewport.js';
@@ -59,12 +60,13 @@ function resize() { const scale = gameScale(); document.querySelector('#app').st
 window.addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); window.addEventListener('game-viewport-change', resize); resize(); setupTelegram();
 
 function render() {
+  audio.scene(screen,run,paused || inventoryOpen);
   root.dataset.screen = screen;
   document.querySelector('#app').dataset.screen = screen;
   const scene = arena();
   if (scene?.background) { scene.show(screen, run); scene.setBattleSpeed(screen === 'battle' ? battleSpeed : 1); }
   if (screen === 'menu') {
-    root.innerHTML = `<button class="square fullscreen-button" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">⛶</button><button class="square blog" data-action="blog" aria-label="Открыть Telegram-блог">➤</button>${logo}<div class="menu-copy">У башни нет конца.<br>У твоей самоуверенности — есть.</div><div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button><section class="leaderboard"><div class="eyebrow">♛ &nbsp; ЛИДЕРЫ ЗА 24 ЧАСА</div><span class="trophy">${itemIcon('crown')}</span><p>В будущем тут будет<br>доска лидеров</p></section><button class="statistics-link" data-action="privacy">Игровая статистика</button>${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}</span></div></div>`;
+    root.innerHTML = `${gear}<button class="square fullscreen-button" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">⛶</button><button class="square blog" data-action="blog" aria-label="Открыть Telegram-блог">➤</button>${logo}<div class="menu-copy">У башни нет конца.<br>У твоей самоуверенности — есть.</div><div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button><section class="leaderboard"><div class="eyebrow">♛ &nbsp; ЛИДЕРЫ ЗА 24 ЧАСА</div><span class="trophy">${itemIcon('crown')}</span><p>В будущем тут будет<br>доска лидеров</p></section><button class="statistics-link" data-action="privacy">Игровая статистика</button>${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}</span></div></div>`;
   } else if (screen === 'intro') {
     root.innerHTML = introduction();
   } else if (screen === 'ascent') {
@@ -74,7 +76,7 @@ function render() {
   } else if (screen === 'boss-intro') {
     root.innerHTML = bossIntroduction(run, icon);
   } else if (screen === 'battle') {
-    root.innerHTML = `<div class="battle-event-effects">${effectStrip(run)}</div><div class="battle-top"><button class="square" data-action="pause" aria-label="${paused ? 'Продолжить' : 'Приостановить'} бой">${paused ? '▶' : 'Ⅱ'}</button><div class="small-title">БОЕВАЯ БАШНЯ <span>МАГОДУРОВ</span></div><div class="battle-controls"><button class="speed-button${battleSpeed > 1 ? ' accelerated' : ''}" data-action="speed" aria-label="Скорость боя ${speedLabel()}. Переключить" title="Скорость боя">${speedLabel()}</button><span class="run-score">♜ ${run.cleared}</span></div></div><header class="floor-heading"><span class="eyebrow">ВЫШЕ ТОЛЬКО САМООЦЕНКА</span><h1>${run.isBoss ? 'БОСС · ' : 'ЭТАЖ '}${run.floor}</h1><p>${run.location.name}</p>${run.enemyRarity === 'rare' ? '<span class="enemy-rarity">✦ РЕДКИЙ ПРОТИВНИК</span>' : ''}</header><div class="versus">${run.isBoss ? '☠' : 'VS'}</div><div class="combat-bottom"><div class="health-grid">${health('hero', HEROES[run.heroId].name, run.combatHero)}${health('enemy', run.enemyName, run.enemy)}</div><div class="battle-stats">⚔ ${Number(run.combatHero.attack.toFixed(1)).toLocaleString('ru')} <span>⬟ ${Number(run.combatHero.defense.toFixed(1)).toLocaleString('ru')}</span><span>ϟ ${run.combatHero.speed.toFixed(2)}</span><span class="right">${run.items.length} улучш.</span></div>${run.isBoss ? `<div id="boss-state" class="boss-state">${bossStatus(run)}</div>` : ''}<div class="battle-action-row"><div class="battle-status"><span class="pulse"></span><b>${paused ? 'ПАУЗА' : 'БОЙ ИДЁТ…'}</b></div>${flaskButton(run, itemIcon, paused || inventoryOpen || transition)}</div><p class="battle-tip">${run.items.length ? REWARD_BY_ID[run.items.at(-1)].joke : 'Удары судьбы тоже считаются ударами.'}</p><button class="secondary inventory-button" data-action="inventory">Инвентарь <span>${run.items.length}</span></button></div>${paused ? '<div class="pause-overlay"><span class="eyebrow">БАШНЯ ПОДОЖДЁТ</span><h1>Передышка</h1><p>Бой остановлен.</p><button class="gold" data-action="pause">▶ ПРОДОЛЖИТЬ</button><button class="secondary pause-retreat" data-action="retreat">Закончить забег</button><button class="statistics-link" data-action="privacy">Игровая статистика</button>' + (run.enemyAbility ? '<button class="secondary" data-action="enemy-info">О противнике</button>' : '') + '</div>' : ''}`;
+    root.innerHTML = `<div class="battle-event-effects">${effectStrip(run)}</div><div class="battle-top"><button class="square" data-action="pause" aria-label="${paused ? 'Продолжить' : 'Приостановить'} бой">${paused ? '▶' : 'Ⅱ'}</button><div class="small-title">БОЕВАЯ БАШНЯ <span>МАГОДУРОВ</span></div><div class="battle-controls"><button class="speed-button${battleSpeed > 1 ? ' accelerated' : ''}" data-action="speed" aria-label="Скорость боя ${speedLabel()}. Переключить" title="Скорость боя">${speedLabel()}</button><span class="run-score">♜ ${run.cleared}</span></div></div><header class="floor-heading"><span class="eyebrow">ВЫШЕ ТОЛЬКО САМООЦЕНКА</span><h1>${run.isBoss ? 'БОСС · ' : 'ЭТАЖ '}${run.floor}</h1><p>${run.location.name}</p>${run.enemyRarity === 'rare' ? '<span class="enemy-rarity">✦ РЕДКИЙ ПРОТИВНИК</span>' : ''}</header><div class="versus">${run.isBoss ? '☠' : 'VS'}</div><div class="combat-bottom"><div class="health-grid">${health('hero', HEROES[run.heroId].name, run.combatHero)}${health('enemy', run.enemyName, run.enemy)}</div><div class="battle-stats">⚔ ${Number(run.combatHero.attack.toFixed(1)).toLocaleString('ru')} <span>⬟ ${Number(run.combatHero.defense.toFixed(1)).toLocaleString('ru')}</span><span>ϟ ${run.combatHero.speed.toFixed(2)}</span><span class="right">${run.items.length} улучш.</span></div>${run.isBoss ? `<div id="boss-state" class="boss-state">${bossStatus(run)}</div>` : ''}<div class="battle-action-row"><div class="battle-status"><span class="pulse"></span><b>${paused ? 'ПАУЗА' : 'БОЙ ИДЁТ…'}</b></div>${flaskButton(run, itemIcon, paused || inventoryOpen || transition)}</div><p class="battle-tip">${run.items.length ? REWARD_BY_ID[run.items.at(-1)].joke : 'Удары судьбы тоже считаются ударами.'}</p><button class="secondary inventory-button" data-action="inventory">Инвентарь <span>${run.items.length}</span></button></div>${paused ? '<div class="pause-overlay">' + gear + '<span class="eyebrow">БАШНЯ ПОДОЖДЁТ</span><h1>Передышка</h1><p>Бой остановлен.</p><button class="gold" data-action="pause">▶ ПРОДОЛЖИТЬ</button><button class="secondary pause-retreat" data-action="retreat">Закончить забег</button><button class="statistics-link" data-action="privacy">Игровая статистика</button>' + (run.enemyAbility ? '<button class="secondary" data-action="enemy-info">О противнике</button>' : '') + '</div>' : ''}`;
   } else if (screen === 'random-event') {
     root.innerHTML=eventScreen(run);syncEventSound();watchSlot();
   } else if (screen === 'reward' || screen === 'event-reward') {
@@ -110,11 +112,12 @@ function nextFloor(animate = false, allowEvent = animate) {
 function syncEventSound(){const b=root.querySelector('[data-action=event-sound]');if(b)b.textContent=audio.muted?'Звук: выкл':'Звук: вкл';}
 let eventTimer=null,eventStopKey='',eventStops=new Set();
 function watchSlot(){clearTimeout(eventTimer);const activeRun=run,e=run?.randomEvents.current;if(e?.status!=='spinning')return;if(eventStopKey!==e.instanceId){eventStopKey=e.instanceId;eventStops.clear();}eventTimer=setTimeout(()=>{if(run!==activeRun||screen!=='random-event')return;const now=Date.now();updateReels(root,e,now);[2400,3100,4000].forEach((at,n)=>{if(now>=e.finishAt-4000+at&&!eventStops.has(n)){eventStops.add(n);audio.play('stop');}});if(run.randomEvents.settle(now)){audio.duck(1);audio.play(e.result.category);screen=run.state;render();}else watchSlot();},100);}
-function closeEffectInfo(){const b=root.querySelector('[data-action=effect-close]');if(!b)return;paused=b.dataset.wasPaused==='true';root.querySelector('.event-effect-dialog')?.remove();}
+function closeEffectInfo(){const b=root.querySelector('[data-action=effect-close]');if(!b)return;paused=b.dataset.wasPaused==='true';root.querySelector('.event-effect-dialog')?.remove();audio.scene(screen,run,paused);}
 function changeHero(offset) {
   if (screen !== 'select') return;
   const focusAction = document.activeElement?.dataset.action;
   const focusCarousel = document.activeElement?.classList.contains('hero-carousel');
+  audio.play('hero');
   chosenHero = heroAtOffset(Object.keys(HEROES), chosenHero, offset);
   render();
   if (focusAction === 'hero-prev' || focusAction === 'hero-next') root.querySelector(`[data-action="${focusAction}"]`)?.focus({ preventScroll: true });
@@ -155,13 +158,19 @@ root.addEventListener('keydown', event => {
 function closeEnemyInfo() { const button = root.querySelector('[data-action=close-enemy-info]'); if (!button) return; paused = button.dataset.wasPaused === 'true'; render(); root.querySelector('[data-action=enemy-info]')?.focus({preventScroll:true}); }
 function closeInventory() { inventoryOpen = false; render(); root.querySelector('[data-action=inventory]')?.focus({ preventScroll: true }); }
 function start() { if (run) telemetry.finish(run, 'restarted'); run = new Run(chosenHero, rng, telemetry.observe); telemetry.begin(run); nextFloor(); }
+root.addEventListener('pointerdown',()=>audio.unlock(),{passive:true});
 root.addEventListener('click', event => {
   const target = event.target.closest('button');
   if (!target) return;
   audio.unlock();
-  if(target.dataset.effect){const wasPaused=paused;paused=true;root.insertAdjacentHTML('beforeend',effectDialog(run,target.dataset.effect));const b=root.querySelector('[data-action=effect-close]');if(b){b.dataset.wasPaused=String(wasPaused);b.focus();}return;}
+  if(target.dataset.action==='sound'){audio.play('click');openSound(root);return;}
+  if(target.dataset.action==='sound-close'){audio.play('click');closeSound(root);return;}
+  if(!target.dataset.reward && !['hero-next','hero-prev','revive','use-flask','reroll','event-spin','event-sound'].includes(target.dataset.action)) audio.play('click');
+  if(target.dataset.effect){const wasPaused=paused;paused=true;audio.scene(screen,run,true);root.insertAdjacentHTML('beforeend',effectDialog(run,target.dataset.effect));const b=root.querySelector('[data-action=effect-close]');if(b){b.dataset.wasPaused=String(wasPaused);b.focus();}return;}
   if (target.dataset.reward && ['reward','event-reward'].includes(screen)) {
     if (run.chooseReward(target.dataset.reward, Number(target.dataset.rewardVersion))) {
+      const rarity=REWARD_BY_ID[target.dataset.reward]?.rarity;
+      audio.play(['legendary','cursed'].includes(rarity)?rarity:'click');
       if (run.state === 'reward') { transition = false; render(); }
       else nextFloor(true);
     }
@@ -179,10 +188,10 @@ root.addEventListener('click', event => {
     case 'use-flask': {
       if (screen !== 'battle' || paused || inventoryOpen || transition || document.hidden) break;
       const healed = run.useConsumable('sturdy-flask');
-      if (healed) { arena()?.heal(healed); updateHealth(); }
+      if (healed) { audio.play('flask'); arena()?.heal(healed); updateHealth(); }
       break;
     }
-    case 'reroll': if (screen === 'reward' && run?.rerollRewards(Number(target.dataset.rewardVersion))) { render(); const button = root.querySelector('[data-action=reroll]'); (button.disabled ? root.querySelector('[data-reward]') : button)?.focus({ preventScroll: true }); } break;
+    case 'reroll': if (screen === 'reward' && run?.rerollRewards(Number(target.dataset.rewardVersion))) { audio.play('reroll'); render(); const button = root.querySelector('[data-action=reroll]'); (button.disabled ? root.querySelector('[data-reward]') : button)?.focus({ preventScroll: true }); } break;
     case 'speed': {
       if (screen !== 'battle' || transition) break;
       battleSpeed = battleSpeeds[(battleSpeeds.indexOf(battleSpeed) + 1) % battleSpeeds.length];
@@ -196,7 +205,7 @@ root.addEventListener('click', event => {
     case 'close-enemy-info': closeEnemyInfo(); break;
     case 'inventory': if (screen === 'battle' && !transition) { inventoryOpen = true; render(); } break;
     case 'close-inventory': closeInventory(); break;
-    case 'revive': if (run?.revive()) { transition = false; paused = false; screen = run.state; render(); } break;
+    case 'revive': if (run?.revive()) { audio.play('revive'); transition = false; paused = false; screen = run.state; render(); } break;
     case 'accept-death': if (run?.declineRevive()) { screen = 'defeat'; render(); } break;
     case 'boss-fight': if (run?.beginBossFight()) { screen = 'battle'; render(); } break;
     case 'hero-info': if (screen === 'select' && !root.querySelector('.hero-details-overlay')) { root.insertAdjacentHTML('beforeend', heroDetails(HEROES[chosenHero])); root.querySelector('[data-action=close-hero-info]')?.focus({ preventScroll: true }); } break;
