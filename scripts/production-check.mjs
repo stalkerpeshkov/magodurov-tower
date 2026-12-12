@@ -119,7 +119,14 @@ try {
     const flask=page.locator('[data-action=use-flask]');
     assert.equal(await flask.isEnabled(),false);
     assert.equal(await flask.locator('[data-flask-count]').textContent(),'1/2');
-    await page.clock.runFor(1700);
+    // Первый удар зависит от скорости случайного противника.
+    const heroHp = page.locator('#hero-hp');
+    const fullHp = await heroHp.textContent();
+    for (let elapsed = 0; elapsed < 5000 && await heroHp.textContent() === fullHp; elapsed += 100) {
+      await page.clock.runFor(100);
+    }
+    const [current, maximum] = (await heroHp.textContent()).split(' / ').map(Number);
+    assert.ok(current > 0 && current < maximum, mode + ' expected damage before using flask');
     assert.equal(await flask.isEnabled(),true);
     await flask.click();
     assert.equal(await flask.locator('[data-flask-count]').textContent(),'0/2');
