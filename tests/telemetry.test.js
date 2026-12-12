@@ -100,3 +100,7 @@ test('Telemetry retries never draw from the game RNG',async()=>{
     q.add({schema_version:1,event_id:'independent-rng'});await assert.doesNotReject(q.flush());assert.equal(q.entries[0].attempts,1);
   }finally{Math.random=original;}
 });
+
+test('schema 2 offline queue reload retains the exact event ID and computed modifiers',()=>{
+ const storage=memory();const t=createTelemetry({version:'0.2.0',enabled:true,storage,schedule:()=>1,cancel:()=>{}});t.setPreference('enabled');const r=new Run('barbarian',()=>0,t.observe);t.begin(r);r.cleared=r.floor=10;r.randomEvents.offer();r.randomEvents.accept(0);r.randomEvents.settle(4000);const entries=t.queue.entries.map(x=>x.event);assert.ok(entries.some(x=>x.type==='goblin_slot_finished'));const q=new EventQueue({storage,allowed:()=>true,schedule:()=>1,cancel:()=>{}});assert.deepEqual(q.entries.map(x=>x.event.event_id),entries.map(x=>x.event_id));assert.ok(Math.abs(entries.at(-1).hero.speed-r.combatHero.speed)<1e-6);assert.notEqual(entries.at(-1).hero.speed,r.hero.speed);
+});
