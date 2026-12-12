@@ -1,5 +1,8 @@
 import { HEROES, enemiesForFloor, bossForFloor, REWARDS, SPECIAL_REWARDS, FLOORS, BALANCE } from './data.js';
 import { rewardEffects, rewardHealing } from './healing.js';
+import {ActiveEffects} from './random-events/effects.js';
+import {RandomEventManager} from './random-events/engine.js';
+import {EFFECT_BY_ID} from './random-events/config.js';
 
 export function seededRandom(seed = 1) {
   let state = seed >>> 0;
@@ -68,6 +71,9 @@ export class Run {
     this.heroId = heroId;
     this.observer = observer;
     this.hero = { ...HEROES[heroId].stats, hp: HEROES[heroId].stats.maxHp, damageTakenMultiplier: 1, damageMultiplier: 1, enemyDamageMultiplier: 1, armorDamageRate: 0, criticalEvery: 0, criticalMultiplier: 1, lifeStealRate: HEROES[heroId].baseLifeSteal ?? 0, overhealToMaxHp: HEROES[heroId].overhealToMaxHp ?? false, hitsPerAttack: 1, secondHitScale: 1, evadeEvery: 0, incomingAttacks: 0 };
+    this.effects = new ActiveEffects((type,entry,before)=>{if(type==='before-expire')return {...this.combatHero};this.clampEventHp();this.emitEffect('random_event_effect_expired',entry,{before,after:{...this.combatHero}});});
+    this.randomEvents = new RandomEventManager(this, rng);
+    this.scheduledHeroAttacks = 0;
     this.healingCarry = 0;
     this.lifeStealGrowth = 0;
     this.rng = rng;
@@ -86,6 +92,29 @@ export class Run {
     this.bossHealing = 0;
     this.secondChanceUsed = false;
   }
+  get combatHero() {
+    const h={...this.hero};h.maxHp=Math.max(1,Math.round(h.maxHp*this.effects.multiplier('maxHp')));
+    h.speed=Math.max(0.01,h.speed*this.effects.multiplier('speed'));h.damageMultiplier*=this.effects.multiplier('outgoing');h.damageTakenMultiplier*=this.effects.multiplier('incoming');h.criticalMultiplier*=this.effects.multiplier('critical');return h;
+  }
+  clampEventHp(){if(this.hero)this.hero.hp=Math.min(this.hero.hp,Math.max(1,Math.round(this.hero.maxHp*this.effects.multiplier('maxHp'))));}
+  effectContext(entry,extra={}){const current=this.randomEvents?.current;return {eventId:'goblin_slot_machine',instanceId:entry.instanceId,floor:entry.spawnFloor??this.cleared,sloganId:entry.sloganId??(current?.instanceId===entry.instanceId?current.sloganId:null),status:'result',category:EFFECT_BY_ID[entry.id]?.category??null,effectId:entry.id,duration:{unit:entry.unit,remaining:entry.remaining},activeEffects:this.effects.snapshot(),...extra};}
+  emitEffect(type,entry,extra={}){this.emit(type,this.effectContext(entry,extra));}
+  eventItemPool(kind){return [...REWARDS,...SPECIAL_REWARDS].filter(item=>(kind==='legendary'?item.rarity==='legendary':kind==='rare'?item.tier==='rare':item.tier==='rare'||item.rarity==='legendary')&&rewardEligible(item,this.heroId,this.items,this.cleared,this.consumables));}
+  drawEventOffers(kind,rng=this.rng){const pool=this.eventItemPool(kind),offers=[];while(pool.length&&offers.length<3)offers.push(pool.splice(weightedIndex(pool,rng),1)[0]);return offers;}
+  applyEventResult(result,instanceId){
+    if(result.effectId==='jackpot'){this.offers=(result.itemIds??[]).map(id=>[...REWARDS,...SPECIAL_REWARDS].find(x=>x.id===id)).filter(Boolean);this.rewardVersion++;this.state='event-reward';this.emit('achievement_candidate',{id:'beat_the_system',instanceId});return;}
+    const def=EFFECT_BY_ID[result.effectId],before={...this.combatHero};const entry=this.effects.add(def.id,instanceId),p=def.params;entry.spawnFloor=this.randomEvents.current?.floor??this.cleared;entry.sloganId=this.randomEvents.current?.sloganId??null;
+    if(p.commission)this.hero.hp=Math.max(1,Math.ceil(this.hero.hp*(1-p.commission)));
+    this.clampEventHp();
+    if(p.heal||p.fullHeal){const amount=Math.min(this.combatHero.maxHp-this.hero.hp,Math.round((p.fullHeal?this.combatHero.maxHp:p.heal*this.combatHero.maxHp)*this.healingMultiplier));this.hero.hp+=amount;if(amount)this.emit('healing',{amount,source:'reward'});}
+    if(p.item){const reward=REWARDS.find(x=>x.id===result.itemId);if(reward&&this.eventItemPool('rare').some(x=>x.id===reward.id))this.applyReward(reward);}
+    if(this.randomEvents.current)this.randomEvents.current.receipt={before,after:{...this.combatHero},itemId:result.itemId??null};
+    this.emitEffect('random_event_effect_applied',entry,{before,after:{...this.combatHero},itemId:result.itemId??null});
+  }
+  get bonusRerolls(){return this.effects.get('random_mercy')?.remaining??0;}
+  get availableRerolls(){return this.effects.has('random_hates_you')&&this.state==='reward'&&!this.isBoss?0:this.rerollsRemaining+this.bonusRerolls;}
+  tryEventDeathSave(events){const e=this.effects.get('subscription_necromancy');if(this.hero.hp>0||!e)return;const before={...this.combatHero};this.effects.use(e.id);const amount=Math.max(1,Math.round(this.combatHero.maxHp*0.2*this.healingMultiplier));this.hero.hp=amount;events.push({type:'heal',amount,maxHpGrowth:0});this.emit('healing',{amount,source:'reward'});this.emitEffect('random_event_effect_applied',e,{before,after:{...this.combatHero},triggered:true});}
+  eventDamage(target,power,events){const amount=Math.min(target.hp,Math.max(0,Math.round(power)));if(!amount)return;target.hp-=amount;const from=target===this.enemy?'hero':'enemy';const event={type:'hit',from,damage:amount,absorbed:0,comboIndex:0,reflected:true,eventDamage:true};events.push(event);this.emit('hit',event);if(target===this.enemy)this.recoverEnemy(events);else this.tryEventDeathSave(events);}
   emit(type, detail = {}) {
     try { this.observer?.(type, detail, this); } catch { /* Observability cannot affect combat. */ }
   }
@@ -130,17 +159,21 @@ export class Run {
     this.enemy.pendingCounter = false;
     this.enemy.emergencyHealUsed = false;
     this.enemy.deathSaves = 0;
-    if (this.boss?.skill === 'double-blessing') this.enemy.heroMaxHpAtStart = this.hero.maxHp;
+    if (this.boss?.skill === 'double-blessing') this.enemy.heroMaxHpAtStart = this.combatHero.maxHp;
     this.hero.incomingAttacks = 0;
+    this.scheduledHeroAttacks = 0;
+    this.clampEventHp();
     this.time = 0;
-    this.nextHero = 1 / this.hero.speed;
+    this.nextHero = 1 / this.combatHero.speed;
     this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;
+    if(this.effects.has('bad_monday'))this.nextEnemy=0;
+    else if(this.effects.has('third_eye')){this.nextHero=0;if(this.nextEnemy===0)this.nextEnemy=1/this.enemy.speed;}
     this.state = this.isBoss ? 'boss-intro' : 'battle';
   }
   revive() {
     if (this.state !== 'second-chance' || this.secondChanceUsed) return false;
     this.secondChanceUsed = true;
-    this.hero.hp = this.hero.maxHp;
+    this.hero.hp = this.combatHero.maxHp;
     this.healingCarry = 0;
     this.offers = [];
     this.resetCombat();
@@ -165,7 +198,7 @@ export class Run {
     while (this.state === 'battle' && Math.min(this.nextHero, this.nextEnemy) <= target) {
       const fromHero = this.nextHero <= this.nextEnemy;
       this.time = fromHero ? this.nextHero : this.nextEnemy;
-      if (fromHero) this.nextHero += 1 / this.hero.speed;
+      if (fromHero) {this.nextHero += 1 / this.combatHero.speed;this.scheduledHeroAttacks++;if(this.effects.param('skipEvery')&&this.scheduledHeroAttacks%this.effects.param('skipEvery')===0){events.push({type:'attack-skipped'});continue;}}
       else this.nextEnemy += 1 / this.enemy.speed;
       const doubleBlessing = !fromHero && this.boss?.skill === 'double-blessing' && (this.enemy.attacks + 1) % 2 === 0;
       const hits = fromHero ? this.hero.hitsPerAttack : doubleBlessing ? 2 : 1;
@@ -175,8 +208,8 @@ export class Run {
     return events;
   }
   strike(fromHero, events, comboIndex = 1) {
-    const attacker = fromHero ? this.hero : this.enemy;
-    const defender = fromHero ? this.enemy : this.hero;
+    const attacker = fromHero ? this.combatHero : this.enemy;
+    const defender = fromHero ? this.enemy : this.combatHero;
     const ability = this.enemyAbility;
     if (fromHero) {
       this.enemy.incomingAttacks++;
@@ -194,7 +227,7 @@ export class Run {
     const scale = blessing && this.enemy.attacks % 2 === 0 ? this.boss.doubleHitScale : 1;
     const effectiveAttacker = blessing ? { ...attacker, attack: (attacker.attack + this.enemy.heroMaxHpAtStart * this.boss.heroHpRate) * scale } : attacker;
     let hit = damage(effectiveAttacker, defender);
-    if (critical) hit *= this.hero.criticalMultiplier;
+    if (critical) hit = Math.max(1,Math.round(hit*this.combatHero.criticalMultiplier));
     if (fromHero && comboIndex > 1) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
     if (heavy) hit = Math.max(1, Math.round(hit * 1.6));
@@ -205,6 +238,7 @@ export class Run {
     const hpDamage = hit - absorbed;
     const actualDamage = Math.min(defender.hp, hpDamage);
     defender.hp = Math.max(0, defender.hp - hpDamage);
+    if(!fromHero)this.hero.hp=defender.hp;
     events.push({ type: 'hit', from: fromHero ? 'hero' : 'enemy', damage: actualDamage, absorbed, heavy, critical, dodged, masked, comboIndex });
     this.emit('hit', events.at(-1));
     if (fromHero) {
@@ -217,6 +251,8 @@ export class Run {
         if (raw > 0) this.enemyReaction(raw, events, true);
       }
     }
+    if(fromHero&&actualDamage>0&&this.effects.param('boomerang'))this.eventDamage(this.hero,actualDamage*this.effects.param('boomerang'),events);
+    if(!fromHero){this.tryEventDeathSave(events);if(actualDamage>0&&this.effects.param('reflection'))this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);}
     if (this.hero.hp === 0) { this.finishHeroDefeat(events); return; }
     if (this.enemy.hp === 0) {
       this.completeFloor();
@@ -248,6 +284,7 @@ export class Run {
     }
   }
   finishHeroDefeat(events) {
+    this.effects.advance('battles');
     this.state = this.secondChanceUsed ? 'defeat' : 'second-chance';
     events.push({ type: this.state });
     if (this.state === 'defeat') this.emit('defeat', { reason: 'death' });
@@ -257,11 +294,12 @@ export class Run {
     this.hero.incomingAttacks++;
     if (!reflected) this.enemy.attacks++;
     const masked = this.hero.evadeEvery > 0 && this.hero.incomingAttacks % this.hero.evadeEvery === 0;
-    const hit = masked ? 0 : damage({attack:power, damageMultiplier:this.enemy.damageMultiplier}, this.hero);
+    const hit = masked ? 0 : damage({attack:power, damageMultiplier:this.enemy.damageMultiplier}, this.combatHero);
     const actualDamage = Math.min(this.hero.hp, hit);
     this.hero.hp = Math.max(0, this.hero.hp - hit);
     const event = {type:'hit', from:'enemy', damage:actualDamage, absorbed:0, heavy:false, critical:false, dodged:false, masked, comboIndex:1, reflected, counter:!reflected};
-    events.push(event); this.emit('hit', event);
+    events.push(event); this.emit('hit', event);this.tryEventDeathSave(events);
+    if(!reflected&&actualDamage>0&&this.effects.param('reflection')){this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);if(this.hero.hp>0&&this.enemy.hp===0){this.completeFloor();events.push({type:this.state});}}
   }
   recoverEnemy(events) {
     const ability = this.enemyAbility;
@@ -281,77 +319,79 @@ export class Run {
     }
   }
   get healingMultiplier() {
-    return this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1;
+    return (this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing');
   }
   get lifeStealBlocked() {
-    return this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state);
+    return this.effects.has('dry_law') || (this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state));
   }
   useConsumable(id) {
     const item = REWARDS.find(item => item.id === id && item.consumable);
-    if (!item || this.state !== 'battle' || this.hero.hp <= 0 || this.hero.hp >= this.hero.maxHp || !(this.consumables[id] > 0)) return 0;
-    const healed = Math.min(Math.round(this.hero.maxHp * item.consumable.healRate * this.healingMultiplier), this.hero.maxHp - this.hero.hp);
+    if (!item || this.state !== 'battle' || this.hero.hp <= 0 || this.hero.hp >= this.combatHero.maxHp || !(this.consumables[id] > 0)) return 0;
+    const healed = Math.min(Math.round(this.combatHero.maxHp * item.consumable.healRate * this.healingMultiplier), this.combatHero.maxHp - this.hero.hp);
     if (healed <= 0) return 0;
     this.consumables[id]--;
     this.hero.hp += healed;
     this.consumablesUsed[id] = (this.consumablesUsed[id] ?? 0) + 1;
     this.consumableHealing[id] = (this.consumableHealing[id] ?? 0) + healed;
-    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
+    if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
     this.emit('healing', { amount: healed, source: 'flask' });
     return healed;
   }
   leech(actualDamage, events) {
     if (this.lifeStealBlocked) return;
-    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) { this.healingCarry = 0; return; }
+    if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) { this.healingCarry = 0; return; }
     this.healingCarry += actualDamage * this.hero.lifeStealRate * this.healingMultiplier;
     const whole = Math.floor(this.healingCarry + 1e-9);
     this.healingCarry = Math.max(0, this.healingCarry - whole);
-    const healed = Math.min(whole, this.hero.maxHp - this.hero.hp);
+    const healed = Math.min(whole, this.combatHero.maxHp - this.hero.hp);
     const growth = this.hero.overhealToMaxHp ? whole - healed : 0;
-    if (growth > 0) { this.hero.maxHp += growth; this.lifeStealGrowth += growth; }
+    if (growth > 0) { this.hero.maxHp += growth/this.effects.multiplier('maxHp'); this.lifeStealGrowth += growth; }
     if (healed + growth > 0) { this.hero.hp += healed + growth; events.push({ type: 'heal', amount: healed + growth, maxHpGrowth: growth }); }
     if (healed + growth > 0) this.emit('healing', { amount: healed, growth, source: 'life_steal' });
-    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
+    if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
   }
   completeFloor(skipped = false) {
     if (this.state === 'reward') return false;
     this.cleared++;
     this.skippedFloor = skipped;
-    this.bossHealing = this.isBoss && !skipped ? Math.min(Math.round(this.hero.maxHp * 0.25), this.hero.maxHp - this.hero.hp) : 0;
+    this.bossHealing = this.isBoss && !skipped ? Math.min(Math.round(this.combatHero.maxHp * 0.25 * this.healingMultiplier), this.combatHero.maxHp - this.hero.hp) : 0;
     this.hero.hp += this.bossHealing;
     if (this.bossHealing) this.emit('healing', { amount: this.bossHealing, source: 'boss' });
-    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
+    if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
+    if(!skipped)this.effects.advance('battles');
+    this.effects.advance('floors');
     this.state = 'reward';
     this.rewardVersion++;
     this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, null, this.consumables);
+    this.fortuneReward=!this.isBoss&&this.effects.has('fortune_smile')&&!this.effects.has('magic_debt');
+    if(this.fortuneReward)this.offers=this.drawEventOffers('enhanced');
     this.rewardRarity = this.offers.find(item => item.rarity)?.rarity ?? null;
     this.emit('floor_cleared', { skipped });
+    if(!this.isBoss&&this.effects.has('magic_debt')){this.effects.use('magic_debt');this.consumeOrdinaryReward();this.offers=[];this.state='ready';this.emit('reward_skipped',{source:'magic_debt'});}
   }
   rerollRewards(version = this.rewardVersion) {
-    if (this.state !== 'reward' || this.rerollsRemaining <= 0 || version !== this.rewardVersion) return false;
+    if (this.state !== 'reward' || this.availableRerolls <= 0 || version !== this.rewardVersion) return false;
     const previous = new Set(this.offers.map(item => item.id));
-    const next = rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity, this.consumables);
+    const next = this.fortuneReward?this.drawEventOffers('enhanced'):rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity, this.consumables);
     // A fixed or unlucky RNG must still produce a different set, without a retry loop.
     if (next.every(item => previous.has(item.id))) {
-      const replacements = REWARDS.filter(item => rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables) && !previous.has(item.id) && !next.some(other => other.id === item.id));
+      const replacements = (this.fortuneReward?this.eventItemPool('enhanced'):REWARDS).filter(item => rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables) && !previous.has(item.id) && !next.some(other => other.id === item.id));
       if (!replacements.length) return false;
-      next[next.findIndex(item => !item.rarity)] = replacements[weightedIndex(replacements, this.rng)];
+      next[Math.max(0,next.findIndex(item => !item.rarity))] = replacements[weightedIndex(replacements, this.rng)];
     }
     this.offers = next;
-    this.rerollsRemaining--;
+    if(this.bonusRerolls)this.effects.use('random_mercy');else this.rerollsRemaining--;
     this.rewardVersion++;
     this.emit('rerolled');
     return true;
   }
-  chooseReward(id, version = this.rewardVersion) {
-    if (this.state !== 'reward' || version !== this.rewardVersion) return false;
-    const reward = this.offers.find(item => item.id === id);
-    if (!reward) return false;
-    if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity, this.consumables)) return false;
+  consumeOrdinaryReward(){if(this.effects.has('random_hates_you'))this.effects.use('random_hates_you');}
+  applyReward(reward){const id=reward.id;
     if (reward.consumable) this.consumables[id] = (this.consumables[id] ?? 0) + 1;
     const effects = rewardEffects(reward);
     for (const effect of effects) {
       if (effect.stat === 'hp') {
-        const healed = Math.min(rewardHealing(effect, this.hero.maxHp), this.hero.maxHp - this.hero.hp);
+        const healed = Math.min(Math.round(rewardHealing(effect, this.combatHero.maxHp)*this.healingMultiplier), this.combatHero.maxHp - this.hero.hp);
         this.hero.hp += healed;
         this.itemHealing[id] = (this.itemHealing[id] ?? 0) + healed;
         if (healed) this.emit('healing', { amount: healed, source: 'reward' });
@@ -360,11 +400,21 @@ export class Run {
       this.hero[effect.stat] = rewardStatValue(effect, this.hero[effect.stat], !this.items.includes(reward.id));
     }
     this.hero.maxHp = Math.max(1, this.hero.maxHp);
-    this.hero.hp = Math.min(this.hero.maxHp, this.hero.hp);
-    if (this.hero.hp >= this.hero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
+    this.clampEventHp();
+    if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
     this.items.push(reward.id);
+  }
+  chooseReward(id, version = this.rewardVersion) {
+    if (!['reward','event-reward'].includes(this.state) || version !== this.rewardVersion) return false;
+    const reward = this.offers.find(item => item.id === id);
+    if (!reward) return false;
+    if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity, this.consumables)) return false;
+    const eventReward=this.state==='event-reward',beforeEventReward={...this.combatHero};
+    this.applyReward(reward);
+    if(!eventReward&&!this.isBoss){if(this.fortuneReward)this.effects.remove('fortune_smile');this.consumeOrdinaryReward();}
     this.offers = [];
     this.state = 'ready';
+    if(eventReward){this.randomEvents.current.status='completed';this.randomEvents.emit('random_event_effect_applied',{itemId:reward.id,before:beforeEventReward,after:{...this.combatHero}});}
     if (reward.skipFloor) {
       this.startFloor();
       this.enemy.hp = 0;
