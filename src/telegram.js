@@ -68,8 +68,8 @@ export async function requestImmersive({ browser = true } = {}) {
 }
 
 export function openBlog(notify) {
-  const url = import.meta.env.VITE_BLOG_URL?.trim() || 'https://t.me/blogpeshika';
-  if (!url || !/^https:\/\/t\.me\/[a-zA-Z0-9_/?=&-]+$/.test(url)) {
+  const url = import.meta.env.VITE_BLOG_URL?.trim() || 'https://t.me/+4SA2wq1ey3MyMzJi';
+  if (!url || !/^https:\/\/t\.me\/(?:\+[a-zA-Z0-9_-]+|[a-zA-Z0-9_/?=&-]+)$/.test(url)) {
     notify('Ссылка на блог пока не настроена.');
     return;
   }

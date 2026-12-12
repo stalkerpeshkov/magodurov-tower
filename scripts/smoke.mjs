@@ -43,7 +43,7 @@ await page.getByRole('button', { name: 'Закончить забег' }).click(
 await page.getByRole('button', { name: 'В ГЛАВНОЕ МЕНЮ' }).click();
 await page.evaluate(() => { window.open = url => { window.__openedBlog = url; }; });
 await page.getByRole('button', { name: 'Открыть Telegram-блог' }).click();
-if (await page.evaluate(() => window.__openedBlog) !== 'https://t.me/blogpeshika') throw new Error('Incorrect blog URL');
+if (await page.evaluate(() => window.__openedBlog) !== 'https://t.me/+4SA2wq1ey3MyMzJi') throw new Error('Incorrect blog URL');
 for (const size of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 1280, height: 800 }]) {
  await page.setViewportSize(size);
  await page.getByRole('button', { name: 'ИГРАТЬ', exact: false }).click();
