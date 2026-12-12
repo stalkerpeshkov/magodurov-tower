@@ -35,6 +35,21 @@ export const BOSSES = [
 ];
 // Особые боссы заменяют обычную встречу по фиксированным этажам или периоду.
 export const SPECIAL_BOSSES = [
+  {
+    id: 'boss-vaitran', name: 'Вайтран Тартарович', floors: [50], arena: 'arena-throne',
+    tribute: 'Гостевой босс', spriteX: 260, spriteSize: 196,
+    description: 'Хранитель древних консолей, повелитель эксклюзивов и защитник кинематографической частоты кадров. Искренне убеждён, что всё выше 30 FPS — излишество.',
+    skill: 'console_optimization', skillName: 'Консольная оптимизация',
+    mechanic: 'Каждая третья атака героя увеличивает время до его следующей атаки на 0,6 секунды.',
+    stats: {maxHp: 96, attack: 10, defense: 3, speed: 0.75},
+    quote: 'Тридцати кадров тебе вполне достаточно.',
+    otherQuotes: [
+      'Это не лаги. Это художественный замысел.', 'На моей консоли всё прекрасно работает.',
+      'Зачем тебе столько кадров? Ты что, их коллекционируешь?', 'Эксклюзивы сами себя не защитят.',
+      'Оптимизацию завезут в следующем патче.', 'Зато никаких проблем с шейдерами.',
+      'Раньше на три гигабайта целые миры помещались.'
+    ]
+  },
   { id: 'boss-folika', name: 'Верховная жрица Фолика', every: 100, arena: 'arena-catacombs', quote: 'Чем крепче здоровье, тем щедрее подношение.', skillName: 'Двойное благословение', mechanic: 'Каждая вторая атака — два попадания по 65% силы. К силе атаки добавляется 1% максимума HP героя в начале боя. Броня и снижение урона работают. Вампиризм разрешён.', skill: 'double-blessing', heroHpRate: 0.01, doubleHitScale: 0.65, spriteSize: 215, spriteX: 254, stats: { maxHp: 96, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'boss-baby-wolf', name: 'Малыш Вольф', floors: [60, 650], arena: 'arena-black-abyss', quote: '650 этажей прошёл. А ты до меня дойдёшь?', skillName: 'Кровь не донат', mechanic: 'Вампиризм не работает. Здесь сердечки не принимают. Подарок Графа и Жажда внимания не лечат и не увеличивают максимум HP.', skill: 'no-life-steal', spriteSize: 215, spriteX: 254, stats: { maxHp: 100, attack: 11, defense: 3, speed: 0.7 } },
 ];
@@ -64,6 +79,10 @@ export const REWARDS = [
   { id: 'fate-scroll', art: 'fate-scroll', tier: 'mythic', weight: 0.002, skipFloor: true, name: 'Свиток обхода судьбы', effect: 'Пропускает следующий этаж, даже босса, и сразу открывает выбор награды', joke: 'Этот бой мог быть письмом.', effects: [] },
 ];
 export const SPECIAL_REWARDS = [
+  { id: 'third-gen-relic', art: 'third-gen-relic', rarity: 'legendary', unique: true, maxCopies: 1,
+    requiresBoss: 'boss-vaitran', name: 'Реликвия третьего поколения',
+    effect: '+50% наносимого урона, −30% скорости атаки', joke: 'Великая мощь. Кинематографическая производительность.',
+    effects: [{stat: 'damageMultiplier', multiply: 1.5}, {stat: 'speed', multiply: 0.7}] },
   { id: 'folya-blessing', art: 'folya-blessing', rarity: 'legendary', minFloor: 20, weight: 0.1, unique: true, maxCopies: 1, name: 'Благословение Фоли', effect: '+20 к защите, одна копия за забег', joke: 'Гостевой дар', effects: [{ stat: 'defense', add: 20 }] },
   { id: 'titan-axe', art: 'titan-axe', rarity: 'legendary', name: 'Топор последнего слова', effect: '+10 к атаке и +2 к защите', joke: 'После него возражения не принимаются.', effects: [{ stat: 'attack', add: 10 }, { stat: 'defense', add: 2 }] },
   { id: 'archmage-boots', art: 'archmage-boots', rarity: 'legendary', name: 'Сапоги архискорохода', effect: '+0,35 атаки/сек и +5 к атаке', joke: 'Сначала ударил. Потом поздоровался.', effects: [{ stat: 'speed', add: 0.35 }, { stat: 'attack', add: 5 }] },

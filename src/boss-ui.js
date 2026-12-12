@@ -1,5 +1,6 @@
 export function bossStatus(run) {
   if (!run.isBoss) return '';
+  if (run.boss.skill === 'console_optimization') return '30 FPS · После каждой третьей атаки +0,6 с ожидания';
   if (run.boss.skill === 'double-blessing') return run.enemy.attacks % 2 === 0 ? 'ДВОЙНОЕ БЛАГОСЛОВЕНИЕ · Следующая атака обычная' : 'ДВОЙНОЕ БЛАГОСЛОВЕНИЕ · Следующая атака двойная';
   if (run.boss.skill === 'no-life-steal') return 'КРОВЬ НЕ ДОНАТ · Вампиризм отключён';
   if (run.boss.skill === 'heavy-strike') return `Атак до усиленного удара: ${3 - run.enemy.attacks % 3}`;
