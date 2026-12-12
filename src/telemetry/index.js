@@ -21,7 +21,7 @@ export function productionTelemetryAllowed({production, endpoint, location}) {
 export function createTelemetry({version, enabled = false, endpoint = '', storage, fetcher = globalThis.fetch?.bind(globalThis), now = Date.now, makeId = uuid, schedule, cancel} = {}) {
   let preference = readStored(storage, CONSENT_KEY, 'pending');
   if (!['enabled','disabled'].includes(preference)) preference = 'pending';
-  const schemaVersion=['0.2.0','0.2.1'].includes(version)?2:1;
+  const schemaVersion=['0.2.0','0.2.1','0.3.0'].includes(version)?2:1;
   let session = null, lastSave = 0;
   const allowed = () => enabled && preference === 'enabled';
   const queue = new EventQueue({storage, endpoint, fetcher, now, schedule, cancel, allowed});
