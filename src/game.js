@@ -1,4 +1,5 @@
-import { HEROES, enemiesForFloor, bossForFloor, REWARDS, SPECIAL_REWARDS, FLOORS, BALANCE } from './data.js';
+import {scaleEnemy} from './scaling.js';
+import { REWARD_BY_ID, HEROES, enemiesForFloor, bossForFloor, REWARDS, SPECIAL_REWARDS, FLOORS, BALANCE } from './data.js';
 import { rewardEffects, rewardHealing } from './healing.js';
 import {ActiveEffects} from './random-events/effects.js';
 import {RandomEventManager} from './random-events/engine.js';
@@ -48,7 +49,10 @@ export function rewardCopyLimit(item, heroId) {
 export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, consumables = {}, defeatedBosses) {
   if (item.requiresBoss && !defeatedBosses?.has(item.requiresBoss)) return false;
   const copies = ownedItems.filter(id => id === item.id).length;
-  const multiclass = ownedItems.includes('safety-textbook');
+  const multiclass = ownedItems.includes('safety-textbook') && !ownedItems.some(id => {
+    const classes = REWARD_BY_ID[id]?.heroes;
+    return classes && !classes.includes(heroId);
+  });
   return (!item.consumable || (consumables[item.id] ?? 0) < item.consumable.capacity) && floor >= (item.minFloor ?? 1) && (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
 }
 
@@ -78,6 +82,8 @@ export class Run {
     this.scheduledHeroAttacks = 0;
     this.healingCarry = 0;
     this.lifeStealGrowth = 0;
+    this.toyReadyFloor = 0;
+    this.floorGrowth = 0;
     this.rng = rng;
     this.cleared = 0;
     this.items = [];
@@ -96,7 +102,8 @@ export class Run {
   }
   get combatHero() {
     const h={...this.hero};h.maxHp=Math.max(1,Math.round(h.maxHp*this.effects.multiplier('maxHp')));
-    h.speed=Math.max(0.01,h.speed*this.effects.multiplier('speed'));h.damageMultiplier*=this.effects.multiplier('outgoing');h.damageTakenMultiplier*=this.effects.multiplier('incoming');h.criticalMultiplier*=this.effects.multiplier('critical');return h;
+    h.speed=Math.max(0.01,h.speed*this.effects.multiplier('speed'));if(this.heroId==='archer' && this.enemy?.heroAttackCycles>=10) h.speed*=1.1;
+    h.damageMultiplier*=this.effects.multiplier('outgoing');h.damageTakenMultiplier*=this.effects.multiplier('incoming');h.criticalMultiplier*=this.effects.multiplier('critical');return h;
   }
   clampEventHp(){if(this.hero)this.hero.hp=Math.min(this.hero.hp,Math.max(1,Math.round(this.hero.maxHp*this.effects.multiplier('maxHp'))));}
   effectContext(entry,extra={}){const current=this.randomEvents?.current;return {eventId:'goblin_slot_machine',instanceId:entry.instanceId,floor:entry.spawnFloor??this.cleared,sloganId:entry.sloganId??(current?.instanceId===entry.instanceId?current.sloganId:null),status:'result',category:EFFECT_BY_ID[entry.id]?.category??null,effectId:entry.id,duration:{unit:entry.unit,remaining:entry.remaining},activeEffects:this.effects.snapshot(),...extra};}
@@ -116,7 +123,7 @@ export class Run {
   get bonusRerolls(){return this.effects.get('random_mercy')?.remaining??0;}
   get availableRerolls(){return this.effects.has('random_hates_you')&&this.state==='reward'&&!this.isBoss?0:this.rerollsRemaining+this.bonusRerolls;}
   tryEventDeathSave(events){const e=this.effects.get('subscription_necromancy');if(this.hero.hp>0||!e)return;const before={...this.combatHero};this.effects.use(e.id);const amount=Math.max(1,Math.round(this.combatHero.maxHp*0.2*this.healingMultiplier));this.hero.hp=amount;events.push({type:'heal',amount,maxHpGrowth:0});this.emit('healing',{amount,source:'reward'});this.emitEffect('random_event_effect_applied',e,{before,after:{...this.combatHero},triggered:true});}
-  eventDamage(target,power,events){const amount=Math.min(target.hp,Math.max(0,Math.round(power)));if(!amount)return;target.hp-=amount;const from=target===this.enemy?'hero':'enemy';const event={type:'hit',from,damage:amount,absorbed:0,comboIndex:0,reflected:true,eventDamage:true};events.push(event);this.emit('hit',event);if(target===this.enemy)this.recoverEnemy(events);else this.tryEventDeathSave(events);}
+  eventDamage(target,power,events){const amount=Math.min(target.hp,Math.max(0,Math.round(power)));if(!amount)return;target.hp-=amount;const from=target===this.enemy?'hero':'enemy';const event={type:'hit',from,damage:amount,absorbed:0,comboIndex:0,reflected:true,eventDamage:true};events.push(event);this.emit('hit',event);if(target===this.enemy)this.recoverEnemy(events);else {this.tryToy(this.hero.hp+amount,events);this.tryEventDeathSave(events);}}
   emit(type, detail = {}) {
     try { this.observer?.(type, detail, this); } catch { /* Observability cannot affect combat. */ }
   }
@@ -125,6 +132,7 @@ export class Run {
     this.skippedFloor = false;
     this.bossHealing = 0;
     this.floor = this.cleared + 1;
+    this.floorGrowth = 0;
     this.isBoss = this.floor % 10 === 0;
     this.boss = bossForFloor(this.floor);
     if (this.boss?.otherQuotes) this.boss = {...this.boss, quote: pick([this.boss.quote, ...this.boss.otherQuotes], Math.random)};
@@ -140,10 +148,7 @@ export class Run {
     this.enemy = { ...template.stats };
     this.enemy.damageMultiplier = this.hero.enemyDamageMultiplier;
     this.enemy.weakened = this.items.includes('bowel-curse');
-    this.enemy.maxHp = Math.round(this.enemy.maxHp * (1 + BALANCE.hpGrowth * (this.floor - 1)) * (this.isBoss ? BALANCE.bossHpMultiplier : 1));
-    this.enemy.hp = this.enemy.maxHp;
-    this.enemy.attack = Math.round(this.enemy.attack * (1 + BALANCE.attackGrowth * (this.floor - 1)) * (this.isBoss ? BALANCE.bossAttackMultiplier : 1));
-    this.enemy.defense += Math.floor((this.floor - 1) / BALANCE.defenseEvery);
+    scaleEnemy(this.enemy, this.floor, this.isBoss, BALANCE);
     this.location = this.isBoss ? FLOORS.find(floor => floor.texture === this.boss.arena) : pick(FLOORS, this.rng);
     this.enemyStart = { ...this.enemy };
     this.resetCombat();
@@ -220,6 +225,9 @@ export class Run {
       this.enemy.incomingAttacks++;
       if (comboIndex === 1) {
         this.enemy.heroAttackCycles++;
+        if (this.heroId === 'archer' && this.enemy.heroAttackCycles === 10) {
+          this.nextHero -= (1 - 1 / 1.1) / attacker.speed;
+        }
         if (this.boss?.skill === 'console_optimization' && this.enemy.heroAttackCycles % 3 === 0) {
           this.nextHero += 0.6;
           this.consoleDelays++;
@@ -236,7 +244,9 @@ export class Run {
     const blessing = !fromHero && this.boss?.skill === 'double-blessing';
     const scale = blessing && this.enemy.attacks % 2 === 0 ? this.boss.doubleHitScale : 1;
     const effectiveAttacker = blessing ? { ...attacker, attack: (attacker.attack + this.enemy.heroMaxHpAtStart * this.boss.heroHpRate) * scale } : attacker;
-    let hit = damage(effectiveAttacker, defender);
+    const piercing = fromHero && this.heroId === 'mage' && this.enemy.heroAttackCycles % 3 === 0;
+    let hit = damage(effectiveAttacker, piercing ? {...defender, defense: 0} : defender);
+    if (fromHero && this.heroId === 'barbarian' && attacker.hp < attacker.maxHp * .35) hit = Math.round(hit * 1.2);
     if (critical) hit = Math.max(1,Math.round(hit*this.combatHero.criticalMultiplier));
     if (fromHero && comboIndex > 1) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
@@ -249,7 +259,7 @@ export class Run {
     const actualDamage = Math.min(defender.hp, hpDamage);
     defender.hp = Math.max(0, defender.hp - hpDamage);
     if(!fromHero)this.hero.hp=defender.hp;
-    events.push({ type: 'hit', from: fromHero ? 'hero' : 'enemy', damage: actualDamage, absorbed, heavy, critical, dodged, masked, comboIndex });
+    events.push({ type: 'hit', from: fromHero ? 'hero' : 'enemy', damage: actualDamage, piercing, absorbed, heavy, critical, dodged, masked, comboIndex });
     this.emit('hit', events.at(-1));
     if (fromHero) {
       this.recoverEnemy(events);
@@ -262,7 +272,7 @@ export class Run {
       }
     }
     if(fromHero&&actualDamage>0&&this.effects.param('boomerang'))this.eventDamage(this.hero,actualDamage*this.effects.param('boomerang'),events);
-    if(!fromHero){this.tryEventDeathSave(events);if(actualDamage>0&&this.effects.param('reflection'))this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);}
+    if(!fromHero){this.tryToy(this.hero.hp+actualDamage,events);this.tryEventDeathSave(events);if(actualDamage>0&&this.effects.param('reflection'))this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);}
     if (this.hero.hp === 0) { this.finishHeroDefeat(events); return; }
     if (this.enemy.hp === 0) {
       this.completeFloor();
@@ -308,6 +318,17 @@ export class Run {
     events.push({ type: this.state });
     if (this.state === 'defeat') this.emit('defeat', { reason: 'death' });
   }
+  tryToy(before, events) {
+    const max = this.combatHero.maxHp;
+    if (this.hero.hp <= 0 || before < max * .2 || this.hero.hp >= max * .2 ||
+        this.floor < this.toyReadyFloor || !this.items.includes('favorite-toy')) return;
+    const amount = Math.min(max - this.hero.hp, Math.round(max * .25 * this.healingMultiplier));
+    if (amount <= 0) return;
+    this.toyReadyFloor = this.floor + 11;
+    this.hero.hp += amount;
+    events.push({type:'heal', amount, toy:true});
+    this.emit('healing', {amount, source:'reward', itemId:'favorite-toy'});
+  }
   enemyReaction(power, events, reflected = false) {
     // Direct resolution deliberately avoids strike(): no recursion or vampirism.
     this.hero.incomingAttacks++;
@@ -317,7 +338,7 @@ export class Run {
     const actualDamage = Math.min(this.hero.hp, hit);
     this.hero.hp = Math.max(0, this.hero.hp - hit);
     const event = {type:'hit', from:'enemy', damage:actualDamage, absorbed:0, heavy:false, critical:false, dodged:false, masked, comboIndex:1, reflected, counter:!reflected};
-    events.push(event); this.emit('hit', event);this.tryEventDeathSave(events);
+    events.push(event); this.emit('hit', event);this.tryToy(this.hero.hp+actualDamage,events);this.tryEventDeathSave(events);
     if(!reflected&&actualDamage>0&&this.effects.param('reflection')){this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);if(this.hero.hp>0&&this.enemy.hp===0){this.completeFloor();events.push({type:this.state});}}
   }
   recoverEnemy(events) {
@@ -363,7 +384,8 @@ export class Run {
     const whole = Math.floor(this.healingCarry + 1e-9);
     this.healingCarry = Math.max(0, this.healingCarry - whole);
     const healed = Math.min(whole, this.combatHero.maxHp - this.hero.hp);
-    const growth = this.hero.overhealToMaxHp ? whole - healed : 0;
+    const growth = this.hero.overhealToMaxHp ? Math.min(2 - this.floorGrowth, whole - healed) : 0;
+    this.floorGrowth += growth;
     if (growth > 0) { this.hero.maxHp += growth/this.effects.multiplier('maxHp'); this.lifeStealGrowth += growth; }
     if (healed + growth > 0) { this.hero.hp += healed + growth; events.push({ type: 'heal', amount: healed + growth, maxHpGrowth: growth }); }
     if (healed + growth > 0) this.emit('healing', { amount: healed, growth, source: 'life_steal' });
@@ -418,7 +440,7 @@ export class Run {
         if (healed) this.emit('healing', { amount: healed, source: 'reward' });
         continue;
       }
-      this.hero[effect.stat] = rewardStatValue(effect, this.hero[effect.stat], !this.items.includes(reward.id));
+      this.hero[effect.stat] = rewardStatValue(effect, this.hero[effect.stat], !this.items.includes(reward.id) && !(id === 'counts-gift' && this.hero.overhealToMaxHp));
     }
     this.hero.maxHp = Math.max(1, this.hero.maxHp);
     this.clampEventHp();

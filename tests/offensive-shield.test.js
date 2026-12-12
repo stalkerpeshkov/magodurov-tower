@@ -54,12 +54,12 @@ test('мультикаст, вампиризм и щиты босса испол
   run.startFloor(); run.hero.defense = 20; run.hero.hp = 50;
   run.enemy.defense = 0; run.enemy.hp = run.enemy.maxHp = 1000;
   run.nextEnemy = 100; const events = run.tick(run.nextHero);
-  assert.deepEqual(events.filter(e => e.type === 'hit').map(e => e.damage), [29, 15]);
-  assert.equal(run.hero.hp, 54); assert.equal(run.hero.defense, 20);
+  assert.deepEqual(events.filter(e => e.type === 'hit').map(e => e.damage), [35, 18]);
+  assert.equal(run.hero.hp, 55); assert.equal(run.hero.defense, 20);
   run.enemy.shield = 100;
   const blocked = []; run.strike(true, blocked);
-  assert.equal(blocked[0].damage, 0); assert.equal(blocked[0].absorbed, 29);
-  assert.equal(run.hero.hp, 54);
+  assert.equal(blocked[0].damage, 0); assert.equal(blocked[0].absorbed, 35);
+  assert.equal(run.hero.hp, 55);
 });
 
 test('бонус сохраняется при возрождении и переходе этажа, новый забег без бонуса', () => {

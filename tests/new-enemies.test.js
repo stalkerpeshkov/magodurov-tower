@@ -1,3 +1,4 @@
+import {floorFactors} from '../src/scaling.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ENEMIES,enemiesForFloor,BOSSES, bossForFloor,BALANCE} from '../src/data.js';
@@ -24,9 +25,9 @@ test('новые враги используют общий рост харак�
   const pool=enemiesForFloor(enemy.minFloor);const total=pool.reduce((s,e)=>s+(e.weight??1),0);const before=pool.slice(0,pool.indexOf(enemy)).reduce((s,e)=>s+(e.weight??1),0);const rng=()=> (before+(enemy.weight??1)/2)/total;
   const run=new Run('archer',rng);run.cleared=enemy.minFloor-1;run.startFloor();
   assert.equal(run.enemyId,enemy.id);assert.equal(run.isBoss,false);
-  assert.equal(run.enemy.maxHp,Math.round(enemy.stats.maxHp*(1+BALANCE.hpGrowth*(run.floor-1))));
-  assert.equal(run.enemy.attack,Math.round(enemy.stats.attack*(1+BALANCE.attackGrowth*(run.floor-1))));
-  assert.equal(run.enemy.speed,enemy.stats.speed);
+  const [hp,attack,,speed]=floorFactors(run.floor); assert.equal(run.enemy.maxHp,Math.round(enemy.stats.maxHp*(1+BALANCE.hpGrowth*(run.floor-1))*hp));
+  assert.equal(run.enemy.attack,Math.round(enemy.stats.attack*(1+BALANCE.attackGrowth*(run.floor-1))*attack));
+  assert.equal(run.enemy.speed,enemy.stats.speed*speed);
   const picture={...run.enemyPresentation};const name=run.enemyName;
   run.hero.hp=0;run.state='second-chance';assert.ok(run.revive());
   assert.equal(run.enemyName,name);assert.deepEqual(run.enemyPresentation,picture);assert.equal(run.enemy.hp,run.enemy.maxHp);

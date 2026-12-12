@@ -150,12 +150,12 @@ export class Arena extends Phaser.Scene {
     }
     const label = event.damage === 0 && event.absorbed ? 'ЩИТ' : `−${event.damage}${event.critical ? ' КРИТ!' : event.heavy ? '!' : ''}`;
     const textY = 248 - ((event.comboIndex ?? 1) - 1) * 27;
-    const text = this.add.text(targetX, textY, label, { fontFamily: 'Georgia, serif', fontSize: event.critical ? '25px' : event.heavy ? '34px' : '29px', fontStyle: 'bold', color: event.absorbed ? '#98edff' : event.critical ? '#ff886d' : event.heavy ? '#ff9f77' : '#ffdf74', stroke: '#2b1334', strokeThickness: 5 }).setOrigin(0.5).setDepth(5);
+    const text = this.add.text(targetX, textY, label, { fontFamily: 'Georgia, serif', fontSize: event.critical ? '25px' : event.heavy ? '34px' : '29px', fontStyle: 'bold', color: event.piercing || event.absorbed ? '#98edff' : event.critical ? '#ff886d' : event.heavy ? '#ff9f77' : '#ffdf74', stroke: '#2b1334', strokeThickness: 5 }).setOrigin(0.5).setDepth(5);
     this.tweens.add({ targets: text, y: textY - 34, alpha: 0, duration: 700, onComplete: () => text.destroy() });
   }
-  heal(amount, target = 'hero') {
+  heal(amount, target = 'hero', toy = false) {
     const sprite = target === 'enemy' ? this.enemySprite : this.heroSprite;
-    const text = this.add.text(sprite.x - 25, 272, `+${amount} HP`, { fontFamily: 'Arial', fontSize: '17px', fontStyle: 'bold', color: '#b9f68d', stroke: '#1b2230', strokeThickness: 4 }).setOrigin(0.5).setDepth(5);
+    const text = this.add.text(sprite.x - 25, 272, `${toy?'🥒 ':''}+${amount} HP`, { fontFamily: 'Arial', fontSize: '17px', fontStyle: 'bold', color: '#b9f68d', stroke: '#1b2230', strokeThickness: 4 }).setOrigin(0.5).setDepth(5);
     this.tweens.add({ targets: text, y: 235, alpha: 0, duration: 800, onComplete: () => text.destroy() });
   }
   consoleGlitch() {

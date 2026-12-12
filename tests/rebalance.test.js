@@ -41,6 +41,6 @@ test('Первая и повторные копии щита/реликвии с
  assert.match(stackDescription(REWARD_BY_ID['pretenders-relic'],2)[0],/×1,26/);
  assert.ok(!inventoryMarkup(r.items,()=>'',{},'barbarian').includes('NaN'));
 });
-test('Фоля по-прежнему +20 и одна копия, у Леди Лайк прежний безлимитный рост',()=>{
- const r=new Run('succubus');r.cleared=20;assert.ok(take(r,'folya-blessing'));assert.equal(r.hero.defense,22);assert.equal(take(r,'folya-blessing'),false);r.hero.hp=r.hero.maxHp;r.leech(100000,[]);assert.equal(r.hero.maxHp,10120);assert.equal(r.hero.hp,10120);
+test('Фоля по-прежнему +20 и одна копия, у Леди Лайк рост до 2 HP за этаж',()=>{
+ const r=new Run('succubus');r.cleared=20;assert.ok(take(r,'folya-blessing'));assert.equal(r.hero.defense,22);assert.equal(take(r,'folya-blessing'),false);r.hero.hp=r.hero.maxHp;r.leech(100000,[]);assert.equal(r.hero.maxHp,122);assert.equal(r.hero.hp,122);
 });

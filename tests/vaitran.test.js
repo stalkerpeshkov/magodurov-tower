@@ -13,7 +13,7 @@ function fight(speed=2) {
 }
 test('Вайтран только на 50, таймер работает в игровом времени',()=>{
   const r=fight(), e=r.enemy;
-  assert.deepEqual([e.maxHp,e.attack,e.defense,e.speed],[1075,72,15,.75]);
+  assert.deepEqual([e.maxHp,e.attack,e.defense,+e.speed.toFixed(6)],[1176,82,16,.8652]);
   for(let f=10;f<=7000;f+=10) assert.equal(bossForFloor(f).id==='boss-vaitran',f===50);
   Object.assign(r.hero,{hitsPerAttack:2,criticalEvery:3,criticalMultiplier:3,lifeStealRate:.1});
   r.effects.add('mirror_armor','test');

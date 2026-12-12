@@ -91,7 +91,8 @@ var TELEMETRY_CATALOG = {
     "hungry-axe",
     "debtor-boots",
     "coward-armor",
-    "third-gen-relic"
+    "third-gen-relic",
+    "favorite-toy"
   ],
   "enemies": [
     "mushroom",
@@ -160,7 +161,9 @@ var TELEMETRY_CATALOG = {
     "0.1.3",
     "0.2.0",
     "0.2.1",
-    "0.3.0"
+    "0.3.0",
+    "0.3.1",
+    "0.4.0"
   ],
   "heroFields": [
     "hp",

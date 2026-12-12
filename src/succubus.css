@@ -9,3 +9,9 @@
 .hero-info-panel h3{font-size:14px;color:#f6b1d6;margin:21px 0 7px}
 .hero-info-panel p{font-size:11px;line-height:1.6;margin:10px 0}
 .hero-info-panel .hero-info-example{padding:10px;border:1px solid #715174;border-radius:6px;background:#201429;color:#ffe6ba;font-size:10px}
+
+#ui[data-screen=select] .carousel-card[data-hero] .pixel-character{height:121px}
+.hero-passive img{height:20px;width:20px;object-fit:contain}
+.hero-passive{font-size:9px;height:23px}
+.hud-portrait.enraged{outline:2px solid #ff4242}
+.hero-info-panel{max-height:90%;overflow-y:auto}

@@ -40,7 +40,7 @@ test('Telemetry: actual HP damage, shield absorption, hit/attack distinction, ev
   assert.equal(x.counters.damage_dealt,1000-r.enemy.hp);assert.equal(x.counters.damage_taken,160-r.hero.hp);
   assert.equal(x.active_ms,1000);assert.equal(x.simulation_ms,2000);
   const v=fixture();v.r.heroId='succubus';v.r.hero.lifeStealRate=.1;v.r.hero.overhealToMaxHp=true;v.r.startFloor();v.r.leech(100,[]);v.t.finish(v.r,'retreat');
-  assert.equal(v.events().at(-1).counters.healing,0);assert.equal(v.events().at(-1).counters.max_hp_growth,10);
+  assert.equal(v.events().at(-1).counters.healing,0);assert.equal(v.events().at(-1).counters.max_hp_growth,2);
   const d=fixture();d.r.cleared=39;d.r.startFloor();d.r.enemy.incomingAttacks=4;const hp=d.r.enemy.hp;d.r.strike(true,[]);
   assert.equal(d.r.enemy.hp,hp);d.t.finish(d.r,'retreat');assert.equal(d.events().at(-1).counters.enemy_dodges,1);
 });

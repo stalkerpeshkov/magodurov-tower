@@ -12,7 +12,7 @@ test('Леди Лайк — четвёртый герой: согласован�
   const run = new Run('succubus');
   assert.equal(HEROES.succubus.name, 'Леди Лайк');
   assert.deepEqual(HEROES.succubus.stats, {maxHp:120, attack:16, defense:2, speed:1.35});
-  assert.equal(run.hero.hp,120); assert.equal(run.hero.lifeStealRate,.1);
+  assert.equal(run.hero.hp,120); assert.equal(run.hero.lifeStealRate,.06);
   assert.equal(run.hero.overhealToMaxHp,true); assert.equal(run.lifeStealGrowth,0);
   assert.equal(heroAtOffset(Object.keys(HEROES),'archer',1),'succubus');
   assert.equal(heroAtOffset(Object.keys(HEROES),'succubus',1),'barbarian');
@@ -20,29 +20,29 @@ test('Леди Лайк — четвёртый герой: согласован�
   assert.match(html,/Жажда внимания/);assert.match(html,/Корсет роковой ошибки/);
 });
 
-test('Избыточное лечение: 118/120 +5 →123/123; при полном HP весь объём идёт в рост', () => {
+test('Избыточное лечение: 118/120 +3 →121/121; до +2 за этаж', () => {
   const run=new Run('succubus'), events=[];
   run.hero.hp=118;run.leech(50,events);
-  assert.equal(run.hero.hp,123);assert.equal(run.hero.maxHp,123);assert.equal(run.lifeStealGrowth,3);
+  assert.equal(run.hero.hp,121);assert.equal(run.hero.maxHp,121);assert.equal(run.lifeStealGrowth,1);
   run.leech(50,events);
-  assert.equal(run.hero.hp,128);assert.equal(run.hero.maxHp,128);assert.equal(run.lifeStealGrowth,8);
-  assert.equal(events[0].amount,5);assert.equal(events[0].maxHpGrowth,3);
+  assert.equal(run.hero.hp,122);assert.equal(run.hero.maxHp,122);assert.equal(run.lifeStealGrowth,2);
+  assert.equal(events[0].amount,3);assert.equal(events[0].maxHpGrowth,1);
 });
 
-test('Доли лечения накапливаются при полном HP; потолка роста нет', () => {
+test('Доли лечения накапливаются при полном HP; лимит не мешает лечению', () => {
   const run=new Run('succubus');
-  for(let i=0;i<10;i++)run.leech(1,[]);
+  for(let i=0;i<17;i++)run.leech(1,[]);
   assert.equal(run.hero.maxHp,121);assert.equal(run.hero.hp,121);
   run.leech(100000,[]);
-  assert.equal(run.hero.maxHp,10121);assert.equal(run.hero.hp,10121);
+  assert.equal(run.hero.maxHp,122);assert.equal(run.hero.hp,122);
   run.hero.hp-=10;const max=run.hero.maxHp;run.leech(50,[]);
-  assert.equal(run.hero.maxHp,max);assert.equal(run.hero.hp,max-5);
+  assert.equal(run.hero.maxHp,max);assert.equal(run.hero.hp,max-7);
 });
 
 test('Лечение считается по снятому HP: щит, уклонение и добивание не дают лишнего роста', () => {
   const run=new Run('succubus');run.startFloor();run.enemy.hp=3;run.hero.attack=1000;
   run.strike(true,[]);
-  assert.equal(run.hero.maxHp,120);assert.ok(Math.abs(run.healingCarry-.3)<1e-9);
+  assert.equal(run.hero.maxHp,120);assert.ok(Math.abs(run.healingCarry-.18)<1e-9);
   const shielded=new Run('succubus');shielded.startFloor();shielded.enemy.shield=9999;
   shielded.strike(true,[]);assert.equal(shielded.hero.maxHp,120);assert.equal(shielded.healingCarry,0);
   const dodge=new Run('succubus');dodge.cleared=39;dodge.startFloor();dodge.beginBossFight();dodge.enemy.incomingAttacks=4;
@@ -57,23 +57,23 @@ test('Зелья, обед и хлеб только лечат; предметы
   assert.ok(take(run,'second-heart'));assert.equal(run.hero.maxHp,210);assert.equal(run.lifeStealGrowth,0);
 });
 
-test('Подарок Графа: 20%,23%,25%; четвёртая копия запрещена, у других героев остаются шесть', () => {
+test('Подарок Графа: 9%,12%,15%; четвёртая копия запрещена, у других героев остаются шесть', () => {
   const run=new Run('succubus');
-  for(const expected of [.2,.23,.25]){assert.ok(take(run,'counts-gift'));assert.ok(Math.abs(run.hero.lifeStealRate-expected)<1e-9);}
+  for(const expected of [.09,.12,.15]){assert.ok(take(run,'counts-gift'));assert.ok(Math.abs(run.hero.lifeStealRate-expected)<1e-9);}
   assert.equal(take(run,'counts-gift'),false);
   assert.equal(rewardEligible(REWARD_BY_ID['counts-gift'],'succubus',run.items),false);
   assert.equal(rewardEligible(REWARD_BY_ID['counts-gift'],'mage',run.items),true);
   for(let seed=1;seed<=100;seed++)assert.ok(!rewardOffers(10,seededRandom(seed),run.items,'succubus').some(i=>i.id==='counts-gift'));
-  const html=inventoryMarkup(run.items,()=>'',{},'succubus');assert.match(html,/3 \/ 3/);assert.match(html,/Вампиризм: 25%/);
-  assert.match(rewardDescription(REWARD_BY_ID['counts-gift'],new Run('succubus').hero,[]),/10% → 20%/);
+  const html=inventoryMarkup(run.items,()=>'',{},'succubus');assert.match(html,/3 \/ 3/);assert.match(html,/Вампиризм: 15%/);
+  assert.match(rewardDescription(REWARD_BY_ID['counts-gift'],new Run('succubus').hero,[]),/6% → 9%/);
 });
 
 test('Мультикаст лечит по каждому попаданию; рост сохраняется после возрождения и сбрасывается новым забегом', () => {
   const run=new Run('succubus');take(run,'strange-device');run.startFloor();run.enemy.hp=9999;run.enemy.defense=2;run.hero.attack=100;
   run.nextHero=.001;run.nextEnemy=100;run.tick(.01);
-  assert.equal(run.hero.maxHp,134);assert.equal(run.hero.hp,134);
+  assert.equal(run.hero.maxHp,122);assert.equal(run.hero.hp,122);
   run.state='second-chance';run.hero.hp=0;assert.ok(run.revive());
-  assert.equal(run.hero.maxHp,134);assert.equal(run.hero.hp,134);assert.equal(run.hero.lifeStealRate,.1);
+  assert.equal(run.hero.maxHp,122);assert.equal(run.hero.hp,122);assert.equal(run.hero.lifeStealRate,.06);
   assert.equal(new Run('succubus').hero.maxHp,120);
   assert.match(inventoryScreen(run,()=>''),/Жажда внимания/);
 });

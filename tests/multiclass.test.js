@@ -42,20 +42,19 @@ test('книга и классовые предметы не повторяют�
   assert.equal(run.hero.criticalEvery, 3);
 });
 
-test('все три классовых эффекта совместимы у каждого героя: броня, порча и крит ×3', () => {
-  for (const heroId of Object.keys(HEROES)) {
-    const run = new Run(heroId); grant(run);
-    for (const item of classItems) assert.ok(grant(run, item));
-    run.startFloor(); run.enemy.hp = run.enemy.maxHp = 10000;
-    run.hero.hp = run.hero.maxHp = 10000;
-    assert.equal(armorDamageBonus(run.hero), run.hero.defense / 2);
-    assert.equal(run.enemy.damageMultiplier, .75); assert.ok(run.enemy.weakened);
-    const normal = damage(run.hero, run.enemy); const events = [];
-    for (let n = 0; n < 3; n++) run.strike(true, events);
-    assert.deepEqual(events.filter(e => e.type === 'hit').map(e => e.damage), [normal, normal, normal * 3]);
-    const before = run.hero.hp; const expected = damage(run.enemy, run.hero);
-    run.strike(false, []); assert.equal(run.hero.hp, before - expected);
+test('Учебник даёт ровно один чужой предмет, свой остаётся доступен',()=>{
+ for(const heroId of Object.keys(HEROES)){
+  const own=classItems.find(i=>i.heroes.includes(heroId));
+  for(const other of classItems.filter(i=>i!==own)){
+   const run=new Run(heroId);run.cleared=20;grant(run);assert.ok(grant(run,other));
+   assert.ok(run.eventItemPool('rare').includes(own));
+   for(const item of classItems.filter(i=>i!==own)){
+    assert.ok(!run.eventItemPool('rare').includes(item));
+    assert.equal(grant(run,item),false);
+   }
+   assert.ok(grant(run,own));
   }
+ }
 });
 
 test('мультикласс сохраняется после второго шанса и на следующих этажах, сбрасывается в новом забеге', () => {
@@ -73,6 +72,6 @@ test('мультикласс сохраняется после второго ш
 test('инвентарь объясняет мультикласс и не показывает NaN для книги без числовых эффектов', () => {
   const run = new Run('archer'); grant(run);
   const html = inventoryScreen(run, () => '');
-  assert.match(html, /Все классовые предметы доступны/); assert.match(html, /не выдаются автоматически/);
+  assert.match(html, /Можно выбрать один чужой предмет/); assert.match(html, /один предмет чужого класса/);
   assert.ok(!html.includes('NaN')); assert.ok(!html.includes('undefined'));
 });

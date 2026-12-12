@@ -22,6 +22,7 @@ export function rewardDescription(reward, hero, ownedItems) {
   }
   if (reward.id !== 'counts-gift') return reward.effect;
   const current = hero.lifeStealRate;
+  if (hero.overhealToMaxHp) return 'Вампиризм '+Math.round(current*100)+'% → '+Math.round(current*100+3)+'% (макс. 15%)';
   const next = rewardStatValue(reward.effects[0], current, !ownedItems.includes(reward.id));
   const percent = value => Number((value * 100).toFixed(2)).toLocaleString('ru');
   return `Вампиризм: ${percent(current)}% → ${percent(next)}% (макс. ${percent(reward.effects[0].max)}%)`;

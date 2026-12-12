@@ -82,14 +82,14 @@ test('Доктор уменьшает фласку, вампиризм и рос
   const r=fight('doctor-malakhrenov','succubus');r.hero.hp=1;
   assert.equal(r.healingMultiplier,.4);assert.equal(flaskState(r).healPercent,30);
   assert.equal(r.useConsumable('sturdy-flask'),36);assert.equal(r.hero.hp,37);
-  r.hero.hp=r.hero.maxHp;r.leech(100,[]);assert.equal(r.hero.maxHp,124);assert.equal(r.hero.hp,124);
+  r.hero.hp=r.hero.maxHp;r.leech(100,[]);assert.equal(r.hero.maxHp,122);assert.equal(r.hero.hp,122);
   r.state='reward';assert.equal(r.healingMultiplier,1);
   r.hero.hp=1;r.offers=[{id:'potion',effects:[{stat:'hp',add:45}]}];r.chooseReward('potion');
   assert.equal(r.hero.hp,46);assert.equal(r.hero.defense,2);
 });
 test('Вампиризм против шипастика разрешён, блокировка Вольфа не меняется',()=>{
   const r=training(fight('spiked-hedgehog','succubus'));r.hero.hp=100;r.hero.maxHp=1000;r.strike(true,[]);
-  assert.equal(r.hero.hp,90);assert.ok(!r.lifeStealBlocked);
+  assert.equal(r.hero.hp,86);assert.ok(!r.lifeStealBlocked);
   const w=new Run('succubus');w.cleared=59;w.startFloor();w.beginBossFight();const before=w.hero.maxHp;w.leech(1000,[]);assert.equal(w.hero.maxHp,before);
 });
 test('Рыцарь уменьшает все попадания третьей атаки вдвое и отвечает своей силой',()=>{
