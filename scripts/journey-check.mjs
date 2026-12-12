@@ -32,9 +32,12 @@ try {
     await page.locator('[data-action=play]').click();
     assert.equal(await page.locator('.intro-screen').count(), 0, 'Intro shown again after reload');
     while (await page.locator('.carousel-card').getAttribute('data-hero') !== hero) await page.locator('[data-action=hero-next]').click();
-    if (hero === 'succubus') {
+    {
       await page.locator('[data-action=hero-info]').click();
-      assert.match(await page.locator('.hero-info-panel').textContent(), /118\/120 HP/);
+      const expected = {barbarian:/ниже 35%/,mage:/третья атака/,archer:/десяти атак/,succubus:/Вампиризм 6%/};
+      assert.match(await page.locator('.hero-info-panel').textContent(), expected[hero]);
+      await page.locator('.hero-info-panel img').evaluate(img=>img.decode());
+      assert.ok(await page.locator('.hero-info-panel img').evaluate(img=>img.naturalWidth>0));
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('.hero-details-overlay').count(), 0);
     }
