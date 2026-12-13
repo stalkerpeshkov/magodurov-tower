@@ -100,7 +100,9 @@ const battleStatIcons = {
 const battleStat = (kind, label, value) => `<span class="battle-stat"${kind === 'speed' ? ' data-attack-speed' : ''}><svg class="battle-stat-icon" viewBox="0 0 16 16" focusable="false" role="img" aria-label="${label}">${battleStatIcons[kind]}</svg><span class="battle-stat-value">${value}</span></span>`;
 function health(id, name, stats) {
   const actor = id === 'hero' ? run.heroId : run.enemyId;
-  const image = `<img src="${spriteUrl(actor)}" style="${portraitStyle(actor)}" alt=""/>`;
+  const image = actor === 'boss-vice-city-duo'
+    ? `<img src="${spriteUrl('boss-vice-city-duo-portrait')}" style="inset:0;width:100%;height:100%;object-fit:cover;transform:none" alt=""/>`
+    : `<img src="${spriteUrl(actor)}" style="${portraitStyle(actor)}" alt=""/>`;
   const portrait = id === 'enemy' && run.enemyAbility ? `<button class="hud-portrait enemy-info-button" data-action="enemy-info" aria-label="Способность противника: ${name}" title="О противнике">${image}<span class="enemy-info-mark" aria-hidden="true">ⓘ</span></button>` : `<span class="hud-portrait">${image}</span>`;
   const wanted = id === 'enemy' && run.boss?.skill === 'wanted_level';
   const stars = wanted ? '<span class="wanted-stars" role="img" aria-label="Розыск ' + run.wantedLevel + ' из 5">' +
