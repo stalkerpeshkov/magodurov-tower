@@ -85,14 +85,25 @@ function validate_(x, now) {
   assert_(x.counters.revives <= 1 && x.counters.rerolls <= (v2?2+3*(Math.floor(x.cleared/15)+1):2) && x.counters.hero_attacks <= x.counters.hero_hits && x.counters.enemy_attacks <= x.counters.enemy_hits && x.counters.boss_skips <= x.counters.floors_skipped);
   assert_(plain_(x.enemies) && Object.keys(x.enemies).length <= c.enemies.length);
   Object.keys(x.enemies).forEach(function(id) { assert_(c.enemies.indexOf(id) >= 0); var attempts = x.enemies[id].attempts;
-    exact_(x.enemies[id], attempts === undefined ? c.enemyCounters : c.enemyCounters.concat(['attempts']));
+    var fields = attempts === undefined ? c.enemyCounters : c.enemyCounters.concat(['attempts']);
+    var star = x.enemies[id].last_star;
+    if (star !== undefined) {
+      fields = fields.concat(['last_star']);
+      exact_(star, ['floor','bonus']);
+      number_(star.floor,true); number_(star.bonus,true);
+      assert_(v2 && star.floor > 0 && star.bonus <= 30 && star.bonus % 5 === 0);
+    }
+    exact_(x.enemies[id], fields);
     if (attempts !== undefined) {
-      assert_(v2 && id === 'boss-vaitran' && Array.isArray(attempts) && attempts.length >= 1 && attempts.length <= 2);
+      assert_(v2 && (id === 'boss-vaitran' || id === 'boss-vice-city-duo') && Array.isArray(attempts) && attempts.length >= 1 && attempts.length <= 2);
       attempts.forEach(function(a) {
         var keys = ['floor','duration_ms','attacks','triggers','delay_ms','hero_hp','boss_hp'];
+        var duo = id === 'boss-vice-city-duo';
+        if (duo) keys = ['floor','duration_ms','wanted','hero_hp','boss_hp'];
         exact_(a, keys.concat(['result','start']));
         keys.forEach(function(k){ number_(a[k], k !== 'hero_hp' && k !== 'boss_hp'); });
-        assert_(['win','loss','skip'].indexOf(a.result)>=0 && a.triggers === Math.floor(a.attacks/3) && a.delay_ms === a.triggers*600);
+        if (duo) assert_(['win','loss','skip','retreat'].indexOf(a.result)>=0 && a.wanted <= 5 && a.duration_ms >= a.wanted * 4000);
+        else assert_(['win','loss','skip'].indexOf(a.result)>=0 && a.triggers === Math.floor(a.attacks/3) && a.delay_ms === a.triggers*600);
         exact_(a.start,c.heroFields);
         c.heroFields.forEach(function(k){ if(k==='overhealToMaxHp') assert_(typeof a.start[k]==='boolean'); else number_(a.start[k],false); });
       });

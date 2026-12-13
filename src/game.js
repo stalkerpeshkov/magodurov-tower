@@ -135,6 +135,7 @@ export class Run {
     this.floorGrowth = 0;
     this.isBoss = this.floor % 10 === 0;
     this.boss = bossForFloor(this.floor);
+    if (this.boss?.lines) this.boss = {...this.boss, line: pick(this.boss.lines, Math.random)};
     if (this.boss?.otherQuotes) this.boss = {...this.boss, quote: pick([this.boss.quote, ...this.boss.otherQuotes], Math.random)};
     const template = this.boss ?? enemyForFloor(this.floor, this.rng, this.enemyRarity);
     this.enemyPresentation = { size: template.spriteSize ?? (this.isBoss ? 215 : 191), x: template.spriteX ?? (this.isBoss ? 254 : 274) };
@@ -173,6 +174,10 @@ export class Run {
     this.scheduledHeroAttacks = 0;
     this.clampEventHp();
     this.time = 0;
+    this.wantedLevel = 0;
+    this.starBonus = 0;
+    this.hasStar = this.items.includes('sixth_star');
+    this.wantedStart = this.boss?.skill === 'wanted_level' ? this.combatHero : null;
     this.nextHero = 1 / this.combatHero.speed;
     this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;
     if(this.effects.has('bad_monday'))this.nextEnemy=0;
@@ -201,6 +206,23 @@ export class Run {
     this.state = 'battle';
     return true;
   }
+  updateStars(time, events) {
+    if (this.wantedStart) {
+      const level = Math.min(5, Math.floor((time + 1e-9) / 4));
+      while (this.wantedLevel < level) events.push({type:'wanted', level:++this.wantedLevel});
+    }
+    if (this.hasStar) this.starBonus = Math.min(6, Math.floor((time + 1e-9) / 5)) * 5;
+  }
+  finishStars(result) {
+    if (this.wantedStart) this.emit('wanted_result', {
+      result, start:this.wantedStart, duration_ms:Math.round(this.time * 1000),
+      wanted:this.wantedLevel, hero_hp:this.hero.hp, boss_hp:this.enemy.hp,
+    });
+    if (this.hasStar) this.emit('star_result', {bonus:this.starBonus});
+    this.wantedStart = null;
+    this.wantedLevel = this.starBonus = 0;
+    this.hasStar = false;
+  }
   tick(seconds) {
     if (this.state !== 'battle' || !Number.isFinite(seconds) || seconds <= 0) return [];
     const target = this.time + seconds;
@@ -208,12 +230,14 @@ export class Run {
     while (this.state === 'battle' && Math.min(this.nextHero, this.nextEnemy) <= target) {
       const fromHero = this.nextHero <= this.nextEnemy;
       this.time = fromHero ? this.nextHero : this.nextEnemy;
+      this.updateStars(this.time, events);
       if (fromHero) {this.nextHero += 1 / this.combatHero.speed;this.scheduledHeroAttacks++;if(this.effects.param('skipEvery')&&this.scheduledHeroAttacks%this.effects.param('skipEvery')===0){events.push({type:'attack-skipped'});continue;}}
       else this.nextEnemy += 1 / this.enemy.speed;
       const doubleBlessing = !fromHero && this.boss?.skill === 'double-blessing' && (this.enemy.attacks + 1) % 2 === 0;
       const hits = fromHero ? this.hero.hitsPerAttack : doubleBlessing ? 2 : 1;
       for (let index = 0; index < hits && this.state === 'battle'; index++) this.strike(fromHero, events, index + 1);
     }
+    if (this.state === 'battle') this.updateStars(target, events);
     this.time = target;
     return events;
   }
@@ -245,7 +269,9 @@ export class Run {
     const scale = blessing && this.enemy.attacks % 2 === 0 ? this.boss.doubleHitScale : 1;
     const effectiveAttacker = blessing ? { ...attacker, attack: (attacker.attack + this.enemy.heroMaxHpAtStart * this.boss.heroHpRate) * scale } : attacker;
     const piercing = fromHero && this.heroId === 'mage' && this.enemy.heroAttackCycles % 3 === 0;
-    let hit = damage(effectiveAttacker, piercing ? {...defender, defense: 0} : defender);
+    const bonus = fromHero ? this.starBonus / 100 : this.wantedLevel / 10;
+    const direct = bonus ? {...effectiveAttacker, damageMultiplier: (effectiveAttacker.damageMultiplier ?? 1) * (1 + bonus)} : effectiveAttacker;
+    let hit = damage(direct, piercing ? {...defender, defense: 0} : defender);
     if (fromHero && this.heroId === 'barbarian' && attacker.hp < attacker.maxHp * .35) hit = Math.round(hit * 1.2);
     if (critical) hit = Math.max(1,Math.round(hit*this.combatHero.criticalMultiplier));
     if (fromHero && comboIndex > 1) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
@@ -303,7 +329,8 @@ export class Run {
       }
     }
   }
-  finishConsoleFight(result) {
+  finishCombatStats(result) {
+    this.finishStars(result);
     if (!this.consoleStart) return;
     this.emit('console_result', {result, start:this.consoleStart, duration_ms:Math.round(this.time*1000),
       attacks:this.enemy.heroAttackCycles, triggers:this.consoleDelays, delay_ms:this.consoleDelays*600,
@@ -312,7 +339,7 @@ export class Run {
     this.consoleDelays = this.enemy.heroAttackCycles = this.nextHero = 0;
   }
   finishHeroDefeat(events) {
-    this.finishConsoleFight('loss');
+    this.finishCombatStats('loss');
     this.effects.advance('battles');
     this.state = this.secondChanceUsed ? 'defeat' : 'second-chance';
     events.push({ type: this.state });
@@ -393,7 +420,7 @@ export class Run {
   }
   completeFloor(skipped = false) {
     if (this.state === 'reward') return false;
-    this.finishConsoleFight(skipped ? 'skip' : 'win');
+    this.finishCombatStats(skipped ? 'skip' : 'win');
     if (this.isBoss && !skipped && this.enemy.hp === 0) this.defeatedBosses.add(this.enemyId);
     this.cleared++;
     this.skippedFloor = skipped;

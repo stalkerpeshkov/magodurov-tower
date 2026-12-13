@@ -12,3 +12,15 @@
 .boss-intro>.gold{min-height:70px;font-size:21px;flex-shrink:0}.boss-intro>.footnote{font-size:8px;margin-top:6px}
 .boss-state{height:18px;line-height:18px;font-size:8px;text-align:center;color:#ffd3a5;background:#431a3fa8;border:1px solid #a16b7a66;border-radius:4px;margin-top:8px;white-space:nowrap}
 #app[data-screen=boss-intro]:after{border-color:#bb7786}
+
+.health-card.duo-card b{font-size:7px;line-height:9px;margin:0 0 1px;min-height:0;white-space:normal}
+.wanted-stars{display:flex;gap:3px;margin:0 0 2px 8px;width:fit-content;padding:2px 5px;background:#21162e;border-radius:4px}
+.wanted-stars i{display:block;width:11px;height:11px;background:#9b94a4;clip-path:polygon(40% 0,60% 0,60% 20%,70% 20%,70% 30%,100% 30%,100% 50%,80% 50%,80% 60%,70% 60%,70% 70%,80% 70%,80% 100%,60% 100%,60% 90%,40% 90%,40% 100%,20% 100%,20% 70%,30% 70%,30% 60%,20% 60%,20% 50%,0 50%,0 30%,30% 30%,30% 20%,40% 20%)}
+.wanted-stars i:after{content:"";display:block;width:100%;height:100%;clip-path:inherit;transform:scale(.76);background:#474154}
+.wanted-stars .gold-star{background:#fff5af}
+.wanted-stars .gold-star:after{background:#ffbf13}
+@media(prefers-reduced-motion:no-preference){.wanted-stars .just-earned{animation:wanted-pop .38s ease-out}}
+@keyframes wanted-pop{50%{transform:scale(1.38);filter:brightness(1.6)}}
+
+.wanted-alert{position:relative;height:18px;margin-top:-18px;z-index:1;display:grid;place-items:center;color:#ffdf82;background:#301c3f;border:1px solid #ffc059;border-radius:5px;font-size:11px;animation:wanted-alert 1.3s both}
+@keyframes wanted-alert{0%,100%{opacity:0}10%,85%{opacity:1}}

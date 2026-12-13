@@ -137,3 +137,21 @@ test('0.2.1: агрегаты Вайтрана и реликвия проход�
   for(const e of events)assert.equal(post(e).status,'accepted',e.type);
   a.delay_ms=900;assert.equal(post(events.at(-1)).status,'rejected');
 });
+
+test('Duo and sixth star: aggregate stats, receiver validation',()=>{
+  const {post}=receiver();
+  const t=createTelemetry({version:'0.4.0',enabled:true,schedule:()=>1,cancel:()=>{}});
+  t.setPreference('enabled');
+  const r=new Run('mage',()=>0,t.observe);t.begin(r);
+  r.cleared=69;Object.assign(r.hero,{attack:100,speed:1,hp:6000,maxHp:6000});
+  r.startFloor();r.beginBossFight();r.tick(40);
+  assert.ok(r.chooseReward('sixth_star'));
+  r.startFloor();r.tick(60);t.finish(r,'retreat');
+  const events=t.queue.entries.map(x=>structuredClone(x.event));
+  const last=events.at(-1),a=last.enemies['boss-vice-city-duo'].attempts[0];
+  assert.equal(a.wanted,5);assert.equal(a.result,'win');
+  assert.equal(last.items.sixth_star,1);
+  assert.ok(last.enemies[r.enemyId].last_star.bonus>0);
+  for(const e of events)assert.equal(post(e).status,'accepted',e.type);
+  a.wanted=6;assert.equal(post(last).status,'rejected');
+});

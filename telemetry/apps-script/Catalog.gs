@@ -92,7 +92,8 @@ var TELEMETRY_CATALOG = {
     "debtor-boots",
     "coward-armor",
     "third-gen-relic",
-    "favorite-toy"
+    "favorite-toy",
+    "sixth_star"
   ],
   "enemies": [
     "mushroom",
@@ -120,7 +121,8 @@ var TELEMETRY_CATALOG = {
     "doctor-malakhrenov",
     "reflection-knight",
     "almost-immortal-grandpa",
-    "boss-vaitran"
+    "boss-vaitran",
+    "boss-vice-city-duo"
   ],
   "bosses": [
     "boss-false-king",
@@ -129,7 +131,8 @@ var TELEMETRY_CATALOG = {
     "boss-hod-kotami",
     "boss-folika",
     "boss-baby-wolf",
-    "boss-vaitran"
+    "boss-vaitran",
+    "boss-vice-city-duo"
   ],
   "locations": [
     "arena-laboratory",

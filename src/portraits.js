@@ -11,7 +11,7 @@ export const portraits = {
   'doctor-malakhrenov': [71,32,46], 'reflection-knight': [81,35,45],
   'almost-immortal-grandpa': [64,45,53], 'boss-false-king': [89,43,56],
   'boss-fungal-pope': [69,68,56], 'boss-necro-auditor': [83,49,48],
-  'boss-hod-kotami': [65,47,101], 'boss-vaitran': [66,24,37],
+  'boss-hod-kotami': [65,47,101], 'boss-vice-city-duo': [87,34,81], 'boss-vaitran': [66,24,37],
   'boss-folika': [72,30,37], 'boss-baby-wolf': [62,34,42],
 };
 

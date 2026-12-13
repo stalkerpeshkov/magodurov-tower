@@ -1,5 +1,6 @@
 export function bossStatus(run) {
   if (!run.isBoss) return '';
+  if (run.boss.skill === 'wanted_level') return 'РОЗЫСК · +' + run.wantedLevel * 10 + '% УРОНА';
   if (run.boss.skill === 'console_optimization') return '30 FPS · После каждой третьей атаки +0,6 с ожидания';
   if (run.boss.skill === 'double-blessing') return run.enemy.attacks % 2 === 0 ? 'ДВОЙНОЕ БЛАГОСЛОВЕНИЕ · Следующая атака обычная' : 'ДВОЙНОЕ БЛАГОСЛОВЕНИЕ · Следующая атака двойная';
   if (run.boss.skill === 'no-life-steal') return 'КРОВЬ НЕ ДОНАТ · Вампиризм отключён';
@@ -19,7 +20,7 @@ export function bossIntroduction(run, icon) {
     <div class="boss-portrait">${icon(run.enemyId)}</div>
     <h2>${run.enemyName}</h2>
     ${run.boss.tribute ? `<p class="boss-tribute">${run.boss.tribute}</p>` : ''}
-    <p class="boss-quote">«${run.boss.quote}»</p>
+    <p class="boss-quote">«${run.boss.line ?? run.boss.quote}»</p>
     <div class="boss-brief"><b>${run.boss.skillName ?? 'ОСОБЫЙ ПРИЁМ'}</b><p>${run.boss.mechanic}</p><span>♥ ${run.enemy.maxHp} &nbsp; ⚔ ${run.enemy.attack} &nbsp; ⬟ ${run.enemy.defense}</span></div>
     <p class="boss-prize">✦ Победи — получишь легендарную карточку на выбор</p>
     <button class="gold" data-action="boss-fight">⚔ &nbsp; К БОЮ!</button>
