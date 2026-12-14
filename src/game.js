@@ -496,6 +496,10 @@ export class Run {
     if (!rewardEligible(reward, this.heroId, this.items, this.cleared || Infinity, this.consumables, this.defeatedBosses)) return false;
     const eventReward=this.state==='event-reward',beforeEventReward={...this.combatHero};
     this.applyReward(reward);
+    if ((reward.rarity ?? reward.tier ?? 'common') === 'common' &&
+        this.items.includes('reissue-scroll') && this.rng() < 0.25) {
+      this.applyReward(reward);
+    }
     if(!eventReward&&!this.isBoss){if(this.fortuneReward)this.effects.remove('fortune_smile');this.consumeOrdinaryReward();}
     this.offers = [];
     this.state = 'ready';

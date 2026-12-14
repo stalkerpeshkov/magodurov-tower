@@ -41,6 +41,6 @@
 
 А если удача всё-таки закончится, один раз за забег можно обмануть смерть и снова выйти на тот же этаж с полным здоровьем.
 
-<p align="center"><strong>4 героя · 34 предмета · 19 противников · 10 боссов · 5 локаций</strong></p>
+<p align="center"><strong>4 героя · 35 предметов · 19 противников · 10 боссов · 5 локаций + 2 арены боссов</strong></p>
 
-<p align="center"><a href="https://t.me/MagodurovTowerBot?startapp"><strong>▶ Начать забег</strong></a> &nbsp; · &nbsp; <a href="CHANGELOG.md">0.4.6 «До следующего патча» и история обновлений</a></p>
+<p align="center"><a href="https://t.me/MagodurovTowerBot?startapp"><strong>▶ Начать забег</strong></a> &nbsp; · &nbsp; <a href="CHANGELOG.md">0.4.7 «Переиздание» и история обновлений</a></p>

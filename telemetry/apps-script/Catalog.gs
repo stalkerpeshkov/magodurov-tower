@@ -93,7 +93,8 @@ var TELEMETRY_CATALOG = {
     "coward-armor",
     "third-gen-relic",
     "favorite-toy",
-    "sixth_star"
+    "sixth_star",
+    "reissue-scroll"
   ],
   "enemies": [
     "mushroom",
@@ -174,7 +175,8 @@ var TELEMETRY_CATALOG = {
     "0.3.1",
     "0.4.0",
     "0.4.5",
-    "0.4.6"
+    "0.4.6",
+    "0.4.7"
   ],
   "heroFields": [
     "hp",

@@ -115,6 +115,10 @@ export const REWARDS = [
   { id: 'fate-scroll', art: 'fate-scroll', tier: 'mythic', weight: 0.002, skipFloor: true, name: 'Свиток обхода судьбы', effect: 'Пропускает следующий этаж, даже босса, и сразу открывает выбор награды', joke: 'Этот бой мог быть письмом.', effects: [] },
 ];
 export const SPECIAL_REWARDS = [
+  { id: 'reissue-scroll', art: 'reissue-scroll', rarity: 'legendary', unique: true, maxCopies: 1,
+    requiresBoss: 'boss-todd', name: 'Свиток переиздания',
+    effect: 'При выборе обычного предмета с шансом 25% получаешь вторую копию бесплатно',
+    joke: 'Вы уже покупали это. Но теперь с улучшенными текстурами.', effects: [] },
   { id: 'sixth_star', art: 'sixth_star', rarity: 'legendary', unique: true, maxCopies: 1,
     requiresBoss: 'boss-vice-city-duo', name: 'Шестая звезда',
     effect: 'Каждые 5 секунд боя наносимый урон увеличивается на 5%. Максимальный бонус — 30%. После завершения боя усиление сбрасывается',
