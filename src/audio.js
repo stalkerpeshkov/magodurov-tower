@@ -8,6 +8,7 @@ let slotMuted=false;
 let scene=soundScene('menu'), lastScreen='', ticket=0, pending;
 const cache=new Map(), positions=new Map();
 const patterns={
+  edition:[587,880,1175,1760], patch:[930,147,466,110],
   wanted:[659,988], mostWanted:[523,784,988,1318,1568],
   click:[520], hero:[392,587], legendary:[523,659,784,1047], cursed:[294,220,147],
   flask:[440,660,880], reroll:[740,554,740], victory:[392,523,659,784,1047],

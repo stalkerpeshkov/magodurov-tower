@@ -24,3 +24,18 @@
 
 .wanted-alert{position:relative;height:18px;margin-top:-18px;z-index:1;display:grid;place-items:center;color:#ffdf82;background:#301c3f;border:1px solid #ffc059;border-radius:5px;font-size:11px;animation:wanted-alert 1.3s both}
 @keyframes wanted-alert{0%,100%{opacity:0}10%,85%{opacity:1}}
+
+.modifier-stack{position:absolute;bottom:104%;left:0;width:100%;display:grid;justify-items:center;gap:3px;pointer-events:none}
+.health-card:has(img[src*='boss-patch-keeper']) b{line-height:1.05}
+.modifier-alert{padding:5px 9px;font-size:11px;font-weight:900;color:#fff6cd;background:#321939;border:2px solid;border-radius:5px;animation:edition-flash 1.5s both}
+.modifier-alert.golden{box-shadow:0 0 18px #ffbc26;color:#ffe083}
+.modifier-alert.digital{animation-name:patch-shift;box-shadow:0 0 14px #a748ff;color:#ecbdff}
+.boss-state.ruthless_rebalance{color:#f3ceff;background:#471962;font-size:10px}
+.boss-state.it_just_works{color:#ffdd76;font-size:10px;white-space:pre}
+@keyframes edition-flash{0%{box-shadow:0 0 26px 6px #ffd555;transform:scale(.91)}15%,75%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+@keyframes patch-shift{0%{transform:translateX(4px);text-shadow:-3px 0 cyan}7%{transform:translateX(-3px);text-shadow:3px 0 #ff4390}14%,75%{opacity:1;transform:none}100%{opacity:0}}
+.boss-intro:has(img[src*="boss-patch-keeper"]) h2{font-size:18px}
+
+.patch-symbol{display:inline-block;position:relative;min-width:13px;font-size:13px}
+.patch-symbol::after{content:'';position:absolute;top:48%;left:0;width:100%;height:2px;background:#ff508f;transform:rotate(-48deg);box-shadow:0 1px #33122d}
+.boss-state.patch-active{font-size:11px}

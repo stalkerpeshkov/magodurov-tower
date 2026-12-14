@@ -170,6 +170,16 @@ export class Arena extends Phaser.Scene {
       this.tweens.add({targets:line,x:x+24*offset,alpha:0,duration:160,onComplete:()=>line.destroy()});
     }
   }
+  modifierFlash(patch) {
+    const x=patch ? this.heroSprite.x : this.enemySprite.x;
+    const tint=patch ? 0xb54eff : 0xffd450;
+    const ring=this.add.ellipse(x,300,128,155,tint,.14).setStrokeStyle(3,tint,.9).setDepth(2);
+    this.tweens.add({targets:ring,scaleX:1.32,scaleY:1.24,alpha:0,duration:440,onComplete:()=>ring.destroy()});
+    if (patch) for (const offset of [-1,1]) {
+      const line=this.add.rectangle(x,285+offset*24,95,3,0xdc88ff,.85).setDepth(3);
+      this.tweens.add({targets:line,x:x+offset*30,alpha:0,duration:170,onComplete:()=>line.destroy()});
+    }
+  }
   bossEffect(event) {
     const shield = event.type === 'shield';
     const color = shield ? 0x86dfff : 0xff6995;

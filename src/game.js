@@ -1,4 +1,5 @@
 import {scaleEnemy} from './scaling.js';
+import {beginModifiers,checkEditions,finishModifiers,installPatch} from './boss-modifiers.js';
 import { REWARD_BY_ID, HEROES, enemiesForFloor, bossForFloor, REWARDS, SPECIAL_REWARDS, FLOORS, BALANCE } from './data.js';
 import { rewardEffects, rewardHealing } from './healing.js';
 import {ActiveEffects} from './random-events/effects.js';
@@ -103,6 +104,8 @@ export class Run {
   get combatHero() {
     const h={...this.hero};h.maxHp=Math.max(1,Math.round(h.maxHp*this.effects.multiplier('maxHp')));
     h.speed=Math.max(0.01,h.speed*this.effects.multiplier('speed'));if(this.heroId==='archer' && this.enemy?.heroAttackCycles>=10) h.speed*=1.1;
+    if(this.modifiers?.active==='speed') h.speed*=.75;
+    if(this.modifiers?.active==='damage') h.damageMultiplier*=.75;
     h.damageMultiplier*=this.effects.multiplier('outgoing');h.damageTakenMultiplier*=this.effects.multiplier('incoming');h.criticalMultiplier*=this.effects.multiplier('critical');return h;
   }
   clampEventHp(){if(this.hero)this.hero.hp=Math.min(this.hero.hp,Math.max(1,Math.round(this.hero.maxHp*this.effects.multiplier('maxHp'))));}
@@ -178,6 +181,7 @@ export class Run {
     this.starBonus = 0;
     this.hasStar = this.items.includes('sixth_star');
     this.wantedStart = this.boss?.skill === 'wanted_level' ? this.combatHero : null;
+    this.modifiers=beginModifiers(this);
     this.nextHero = 1 / this.combatHero.speed;
     this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;
     if(this.effects.has('bad_monday'))this.nextEnemy=0;
@@ -227,7 +231,16 @@ export class Run {
     if (this.state !== 'battle' || !Number.isFinite(seconds) || seconds <= 0) return [];
     const target = this.time + seconds;
     const events = [];
-    while (this.state === 'battle' && Math.min(this.nextHero, this.nextEnemy) <= target) {
+    while (this.state === 'battle') {
+      const patchAt=this.modifiers?.next ?? Infinity;
+      const attackAt=Math.min(this.nextHero,this.nextEnemy);
+      const epsilon=this.modifiers?.next ? 1e-10 : 0;
+      if (patchAt<=attackAt+epsilon && patchAt<=target+epsilon) {
+        this.time=patchAt;
+        installPatch(this,events);
+        continue;
+      }
+      if (attackAt>target+epsilon) break;
       const fromHero = this.nextHero <= this.nextEnemy;
       this.time = fromHero ? this.nextHero : this.nextEnemy;
       this.updateStars(this.time, events);
@@ -330,6 +343,7 @@ export class Run {
     }
   }
   finishCombatStats(result) {
+    finishModifiers(this,result);
     this.finishStars(result);
     if (!this.consoleStart) return;
     this.emit('console_result', {result, start:this.consoleStart, duration_ms:Math.round(this.time*1000),
@@ -369,6 +383,7 @@ export class Run {
     if(!reflected&&actualDamage>0&&this.effects.param('reflection')){this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);if(this.hero.hp>0&&this.enemy.hp===0){this.completeFloor();events.push({type:this.state});}}
   }
   recoverEnemy(events) {
+    checkEditions(this,events);
     const ability = this.enemyAbility;
     if (ability?.kind === 'last-stand' && this.enemy.hp === 0 && this.enemy.deathSaves < ability.saves) {
       this.enemy.deathSaves++;
@@ -386,7 +401,7 @@ export class Run {
     }
   }
   get healingMultiplier() {
-    return (this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing');
+    return (this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing')*(this.modifiers?.active==='healing' ? .5 : 1);
   }
   get lifeStealBlocked() {
     return this.effects.has('dry_law') || (this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state));

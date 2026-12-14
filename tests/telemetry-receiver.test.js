@@ -155,3 +155,18 @@ test('Duo and sixth star: aggregate stats, receiver validation',()=>{
   for(const e of events)assert.equal(post(e).status,'accepted',e.type);
   a.wanted=6;assert.equal(post(last).status,'rejected');
 });
+
+for(const floor of [80,90]) test('Modifier aggregates validated '+floor,()=>{
+  const {post}=receiver();
+  const t=createTelemetry({version:'0.4.5',enabled:true,schedule:()=>1,cancel:()=>{}});
+  t.setPreference('enabled');
+  const r=new Run('mage',()=>0,t.observe);t.begin(r);
+  r.cleared=floor-1;Object.assign(r.hero,{attack:100,speed:1,hp:20000,maxHp:20000});
+  r.startFloor();r.beginBossFight();r.tick(100);
+  const events=t.queue.entries.map(x=>structuredClone(x.event));
+  const last=events.at(-1),a=last.enemies[r.enemyId].attempts[0];
+  assert.equal(a.result,'win');
+  for(const e of events)assert.equal(post(e).status,'accepted',e.type);
+  if(floor===80)a.buffs[0]='bad';else a.patch_ms.speed++;
+  assert.equal(post(last).status,'rejected');
+});

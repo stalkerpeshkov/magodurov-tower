@@ -95,14 +95,38 @@ function validate_(x, now) {
     }
     exact_(x.enemies[id], fields);
     if (attempts !== undefined) {
-      assert_(v2 && (id === 'boss-vaitran' || id === 'boss-vice-city-duo') && Array.isArray(attempts) && attempts.length >= 1 && attempts.length <= 2);
+      assert_(v2 && (['boss-vaitran','boss-vice-city-duo','boss-todd','boss-patch-keeper'].indexOf(id)>=0) && Array.isArray(attempts) && attempts.length >= 1 && attempts.length <= 2);
       attempts.forEach(function(a) {
         var keys = ['floor','duration_ms','attacks','triggers','delay_ms','hero_hp','boss_hp'];
         var duo = id === 'boss-vice-city-duo';
         if (duo) keys = ['floor','duration_ms','wanted','hero_hp','boss_hp'];
-        exact_(a, keys.concat(['result','start']));
+        var todd=id==='boss-todd', keeper=id==='boss-patch-keeper';
+        var extra=[];
+        if(todd || keeper){
+          keys=['floor','duration_ms','hero_hp','boss_hp',todd?'thresholds':'patches'];
+          extra=todd?['buffs','healed']:['active','patch_ms'];
+        }
+        exact_(a, keys.concat(['result','start'],extra));
         keys.forEach(function(k){ number_(a[k], k !== 'hero_hp' && k !== 'boss_hp'); });
-        if (duo) assert_(['win','loss','skip','retreat'].indexOf(a.result)>=0 && a.wanted <= 5 && a.duration_ms >= a.wanted * 4000);
+        if(todd || keeper){
+          assert_(['win','loss','skip','retreat'].indexOf(a.result)>=0 && a.floor===(todd?80:90));
+          if(todd){
+            assert_(Array.isArray(a.buffs) && a.buffs.length===a.thresholds && a.thresholds<=3);
+            a.buffs.forEach(function(b,i){assert_(['damage','speed','defense','heal'].indexOf(b)>=0 && a.buffs.indexOf(b)===i);});
+            number_(a.healed,true,240);
+            assert_(a.buffs.indexOf('heal')>=0 || a.healed===0);
+          } else {
+            var phases=['speed','damage','healing'];
+            exact_(a.patch_ms,phases);
+            var tail=a.duration_ms-5000*a.patches;
+            assert_(tail>=0 && tail<=5000 && a.active===(a.patches?phases[(a.patches-1)%3]:null));
+            phases.forEach(function(p,i){
+              number_(a.patch_ms[p],true);
+              var cycles=Math.floor((Math.max(0,a.patches-1)+2-i)/3);
+              assert_(a.patch_ms[p]===cycles*5000+(p===a.active?tail:0));
+            });
+          }
+        } else if (duo) assert_(['win','loss','skip','retreat'].indexOf(a.result)>=0 && a.wanted <= 5 && a.duration_ms >= a.wanted * 4000);
         else assert_(['win','loss','skip'].indexOf(a.result)>=0 && a.triggers === Math.floor(a.attacks/3) && a.delay_ms === a.triggers*600);
         exact_(a.start,c.heroFields);
         c.heroFields.forEach(function(k){ if(k==='overhealToMaxHp') assert_(typeof a.start[k]==='boolean'); else number_(a.start[k],false); });

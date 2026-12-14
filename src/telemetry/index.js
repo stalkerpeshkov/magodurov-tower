@@ -104,7 +104,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
       if (type === 'star_result' && schemaVersion === 2) {
         enemy().last_star = {floor:run.floor, bonus:detail.bonus};
       }
-      if ((type === 'console_result' || type === 'wanted_result') && schemaVersion === 2) {
+      if ((type === 'modifier_result' || type === 'console_result' || type === 'wanted_result') && schemaVersion === 2) {
         const start = Object.fromEntries(HERO_FIELDS.map(k => [k, typeof detail.start[k] === 'boolean' ? detail.start[k] : rounded(detail.start[k] ?? 0)]));
         (enemy().attempts ??= []).push({...detail, start, floor:run.floor});
       }

@@ -17,7 +17,8 @@ test('боссы только на кратных десяти этажах и �
     if (run.isBoss) { order.push(run.enemyId); assert.equal(run.location.texture, run.boss.arena); }
     else assert.equal(run.state, 'battle');
   }
-  assert.deepEqual(order, [...BOSSES, ...BOSSES].map((boss, index) => index === 4 ? 'boss-vaitran' : index === 5 ? 'boss-baby-wolf' : index === 6 ? 'boss-vice-city-duo' : boss.id));
+  const firstEight = [...BOSSES.map(b=>b.id),'boss-vaitran','boss-baby-wolf','boss-vice-city-duo','boss-todd'];
+  assert.deepEqual(order,firstEight);
   assert.ok(bossRun(50).enemy.maxHp > bossRun(10).enemy.maxHp);
 });
 

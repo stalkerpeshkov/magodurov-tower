@@ -1,5 +1,23 @@
+import {editions,patches} from './boss-modifiers.js';
+
+export function modifierAlert(root,event) {
+  const patch=event.type==='patch';
+  const message=document.createElement('div');
+  message.className='modifier-alert '+(patch?'digital':'golden');
+  message.textContent=patch?'ПАТЧ: '+patches[event.id][1]:editions[event.id][0];
+  message.addEventListener('animationend',()=>message.remove(),{once:true});
+  root.querySelector('.modifier-stack').append(message);
+}
+
 export function bossStatus(run) {
   if (!run.isBoss) return '';
+  const m=run.modifiers;
+  if (m?.pool) return m.buffs.filter(id=>id!=='heal').map(id=>editions[id][1]).join('    ') || 'ОНО ПРОСТО РАБОТАЕТ · 75% / 50% / 25%';
+  if (m?.next) {
+    const label=m.active?patches[m.active][0]+'  '+patches[m.active][1]:'ДО ПЕРВОГО ПАТЧА';
+    return label+' · '+Math.ceil(m.next-run.time)+' с';
+  }
+  if (['ruthless_rebalance','it_just_works'].includes(run.boss.skill)) return '';
   if (run.boss.skill === 'wanted_level') return 'РОЗЫСК · +' + run.wantedLevel * 10 + '% УРОНА';
   if (run.boss.skill === 'console_optimization') return '30 FPS · После каждой третьей атаки +0,6 с ожидания';
   if (run.boss.skill === 'double-blessing') return run.enemy.attacks % 2 === 0 ? 'ДВОЙНОЕ БЛАГОСЛОВЕНИЕ · Следующая атака обычная' : 'ДВОЙНОЕ БЛАГОСЛОВЕНИЕ · Следующая атака двойная';

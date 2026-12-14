@@ -122,7 +122,9 @@ var TELEMETRY_CATALOG = {
     "reflection-knight",
     "almost-immortal-grandpa",
     "boss-vaitran",
-    "boss-vice-city-duo"
+    "boss-vice-city-duo",
+    "boss-todd",
+    "boss-patch-keeper"
   ],
   "bosses": [
     "boss-false-king",
@@ -132,7 +134,9 @@ var TELEMETRY_CATALOG = {
     "boss-folika",
     "boss-baby-wolf",
     "boss-vaitran",
-    "boss-vice-city-duo"
+    "boss-vice-city-duo",
+    "boss-todd",
+    "boss-patch-keeper"
   ],
   "locations": [
     "arena-laboratory",
