@@ -14,7 +14,7 @@ function fight(floor,rng=seededRandom(32)) {
   return r;
 }
 
-for (const [floor,hp,attack,defense,speed] of [[80,2400,145,24,.8],[90,3200,180,28,.9]]) {
+for (const [floor,hp,attack,defense,speed] of [[80,2400,145,24,.8],[90,3200,155,28,.9]]) {
   test('Stats, win, reset, next floor '+floor,()=>{
     const r=fight(floor);
     assert.deepEqual([r.enemy.hp,r.enemy.attack,r.enemy.defense],[hp,attack,defense]);

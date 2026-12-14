@@ -140,7 +140,7 @@ test('0.2.1: агрегаты Вайтрана и реликвия проход�
 
 test('Duo and sixth star: aggregate stats, receiver validation',()=>{
   const {post}=receiver();
-  const t=createTelemetry({version:'0.4.5',enabled:true,schedule:()=>1,cancel:()=>{}});
+  const t=createTelemetry({version:'0.4.6',enabled:true,schedule:()=>1,cancel:()=>{}});
   t.setPreference('enabled');
   const r=new Run('mage',()=>0,t.observe);t.begin(r);
   r.cleared=69;Object.assign(r.hero,{attack:100,speed:1,hp:6000,maxHp:6000});
@@ -158,7 +158,7 @@ test('Duo and sixth star: aggregate stats, receiver validation',()=>{
 
 for(const floor of [80,90]) test('Modifier aggregates validated '+floor,()=>{
   const {post}=receiver();
-  const t=createTelemetry({version:'0.4.5',enabled:true,schedule:()=>1,cancel:()=>{}});
+  const t=createTelemetry({version:'0.4.6',enabled:true,schedule:()=>1,cancel:()=>{}});
   t.setPreference('enabled');
   const r=new Run('mage',()=>0,t.observe);t.begin(r);
   r.cleared=floor-1;Object.assign(r.hero,{attack:100,speed:1,hp:20000,maxHp:20000});
