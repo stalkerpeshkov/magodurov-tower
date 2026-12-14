@@ -4,6 +4,9 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5185 } })
 await server.listen();
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
 const errors = []; page.on('pageerror', error => errors.push(error.message));
 let scenario = 'vampire';
 await page.route('**/src/game.js*', async route => {

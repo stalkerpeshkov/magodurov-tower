@@ -5,14 +5,17 @@ import {ENEMIES} from '../src/data.js';
 const server=await createServer({server:{host:'127.0.0.1',port:5197}});await server.listen();
 const browser=await chromium.launch({headless:true});
 try{
- const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
  let current=ENEMIES.find(e=>e.minFloor);
  await page.route('**/src/main.js*',async route=>{const response=await route.fetch();const code=(await response.text()).replace('const game = createArena();',"const game = createArena(); window.__testGame = game; Object.defineProperty(window, '__run', {get:()=>run});");await route.fulfill({response,body:code});});
  await page.route('**/src/game.js*',async route=>{
   const response=await route.fetch();let code=await response.text();
   code=code.replace('this.cleared = 0;','this.cleared = '+(current.minFloor-1)+';');
   code=code.replace('const template = this.boss ?? enemyForFloor(this.floor, this.rng, this.enemyRarity);',"const template = this.boss ?? enemiesForFloor(this.floor).find(e=>e.id==='"+current.id+"');");
-  code=code.replace('this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;','this.nextEnemy = this.nextHero = 10000;');
+  code=code.replace("this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;",'this.nextEnemy = this.nextHero = 10000;');
   await route.fulfill({response,body:code});
  });
  for(current of ENEMIES.filter(e=>e.minFloor && (!process.env.ENEMY_ID || e.id === process.env.ENEMY_ID))){
@@ -31,7 +34,7 @@ try{
   const geometry=await page.evaluate(()=>{const s=window.__testGame.scene.getScene('Arena').enemySprite;const b=s.getBounds();return{left:b.left,right:b.right,uniform:Math.abs(s.scaleX-s.scaleY)<1e-8};});
   assert.ok(geometry.left>=0&&geometry.right<=360&&geometry.uniform);
   await page.locator('#app').screenshot({path:'outputs/previews/enemy-'+current.id+'.png'});
-  await page.evaluate(()=>{const r=window.__run;r.enemy.hp=1;r.nextHero=r.time+0.1;r.nextEnemy=r.time+100;});
+  await page.evaluate(()=>{const r=window.__run;if(r.enemyAbility?.kind==='last-stand') r.hero.attack=r.enemy.maxHp*2; r.enemy.hp=1;r.nextHero=r.time+0.1;r.nextEnemy=r.time+100;});
   await page.waitForSelector('[data-reward]');
   await page.locator('[data-reward]:not([data-reward=fate-scroll])').first().click();
   await page.getByRole('heading',{name:'ЭТАЖ '+(current.minFloor+1),exact:true}).waitFor();

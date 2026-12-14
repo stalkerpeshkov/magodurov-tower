@@ -6,17 +6,20 @@ await server.listen();
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.route('**/src/main.js*', async route => {
     const response = await route.fetch();
     const code = (await response.text())
       .replace('const game = createArena();', "const game = createArena(); Object.defineProperty(window, '__run', {get:()=>run}); window.__render=render;")
-      .replace('run = new Run(chosenHero, rng); nextFloor();', "run = new Run(chosenHero, rng); run.state='reward'; run.cleared=1; run.offers=['offensive-shield','axe','armor'].map(id=>REWARD_BY_ID[id]); screen='reward'; render();");
+      .replace('run = new Run(chosenHero, rng, telemetry.observe); telemetry.begin(run); nextFloor();', "run = new Run(chosenHero, rng); run.state='reward'; run.cleared=5; run.offers=['offensive-shield','axe','armor'].map(id=>REWARD_BY_ID[id]); screen='reward'; render();");
     await route.fulfill({ response, body: code });
   });
   await page.route('**/src/game.js*', async route => {
     const response = await route.fetch();
-    const code = (await response.text()).replace('this.nextEnemy = 1 / this.enemy.speed;', 'this.nextEnemy = this.nextHero = 10000;');
+    const code = (await response.text()).replace("this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;", 'this.nextEnemy = this.nextHero = 10000;');
     await route.fulfill({ response, body: code });
   });
   await page.goto('http://127.0.0.1:5199/?seed=42');
@@ -24,7 +27,7 @@ try {
   await page.locator('[data-action=play]').click();
   await page.locator('[data-action=start]').click();
   const card = page.locator('[data-reward=offensive-shield]');
-  assert.match(await card.textContent(), /РЕДКИЙ · ВАРВАР/);
+  assert.match(await card.textContent(), /РЕДКИЙ · БОРИС БЕЙ/);
   const art = card.locator('img');
   await art.evaluate(async img => {
     await img.decode();

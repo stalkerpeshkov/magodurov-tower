@@ -5,6 +5,9 @@ const server=await createServer({server:{host:'127.0.0.1',port:5194}});await ser
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
  const errors=[];page.on('pageerror',e=>errors.push(e.message));let cleared=6;
  await page.route('**/src/game.js*',async route=>{
   const response=await route.fetch();let code=await response.text();
@@ -22,7 +25,7 @@ try{
    for(const card of await page.locator('.reward-card').all()){
     const box=await card.boundingBox(),text=await card.locator('.reward-copy').boundingBox();assert.ok(text.y>=box.y&&text.y+text.height<=box.y+box.height);
    }
-   const foot=await page.locator('.overlay-page>.footnote').boundingBox();assert.ok(foot.y+foot.height<=height,'Mythic rewards must fit on phone');
+   const foot=await page.locator('[data-action=reroll]').boundingBox();assert.ok(foot.y+foot.height<=height,'Mythic rewards must fit on phone');
   }
   if(cleared===6)await page.locator('#app').screenshot({path:'outputs/previews/mythic-scroll-card.png'});
   const oldVersion=await page.locator('[data-reward=fate-scroll]').getAttribute('data-reward-version');

@@ -6,6 +6,9 @@ await server.listen();
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.route('**/src/game.js*', async route => {
     const response = await route.fetch(); let code = await response.text();

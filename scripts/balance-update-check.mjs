@@ -6,6 +6,9 @@ await server.listen();
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   let mode = 'heart';
   await page.route('**/src/game.js*', async route => {
@@ -35,7 +38,7 @@ try {
       await page.locator(`[data-reward=${id}]`).click();
     }
     assert.equal(await page.locator('#hero-hp').textContent(), hp);
-    assert.ok((await page.locator('.battle-stats').textContent()).includes(`⬟ ${defense}`));
+    assert.equal(await page.locator('.battle-stat:has([aria-label=Броня]) .battle-stat-value').textContent(),defense);
     await page.getByRole('button', { name: 'Моя сборка' }).click();
     if (id === 'folya-once') {
       assert.match(await page.getByRole('dialog').textContent(), /КОПИЙ: 1 \/ 1/);
@@ -45,5 +48,5 @@ try {
     if (id === 'paladin-shield') await page.locator('#app').screenshot({path:'outputs/previews/paladin-rebalanced.png'});
   }
   assert.deepEqual(errors, []);
-  console.log('Balance update: Mage stats, all changed cards on three phone sizes, reward effects, inventory descriptions and Folya three-stack display passed.');
+  console.log('Balance update: Mage stats, all changed cards on three phone sizes, reward effects, inventory descriptions and Folya unique display passed.');
 } finally { await browser.close(); await server.close(); }

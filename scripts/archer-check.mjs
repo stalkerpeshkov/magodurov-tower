@@ -5,6 +5,9 @@ const server = await createServer({server:{host:'127.0.0.1',port:5191}}); await 
 const browser = await chromium.launch({headless:true});
 try {
   const page=await browser.newPage({viewport:{width:390,height:844}});
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   let mode='normal';
   await page.route('**/src/main.js*',async route=>{
@@ -21,9 +24,10 @@ try {
     await page.goto('http://127.0.0.1:5191/?seed=42');await page.waitForSelector('#loading',{state:'detached'});
     await page.getByRole('button',{name:'ИГРАТЬ',exact:false}).click();
     await page.getByRole('button',{name:'Предыдущий герой'}).click();
+    await page.getByRole('button',{name:'Предыдущий герой'}).click();
     assert.equal(await page.locator('.carousel-card').getAttribute('data-hero'),'archer');
     assert.equal(await page.locator('.carousel-position').textContent(),'');
-    assert.equal(await page.locator('.carousel-dots i').count(),3);
+    assert.equal(await page.locator('.carousel-dots i').count(),4);
     assert.equal(await page.locator('.carousel-dots i.active').count(),1);
   }
   await select();
@@ -48,7 +52,7 @@ try {
   await page.getByRole('heading',{name:'ЭТАЖ 2',exact:true}).waitFor();
   await page.getByRole('button',{name:'Приостановить бой'}).click();
   await page.getByRole('button',{name:'Закончить забег'}).click();
-  assert.match(await page.locator('.result p').textContent(),/Лучник/);
+  assert.match(await page.locator('.result p').textContent(),/Астарионэль/);
   await page.getByRole('button',{name:'ЕЩЁ ЗАБЕГ',exact:false}).click();
   assert.equal(await page.locator('#hero-hp').textContent(),'144 / 144');
   mode='death';await select();await page.getByRole('button',{name:'НАЧАТЬ ЗАБЕГ',exact:false}).click();

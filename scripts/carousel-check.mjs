@@ -5,6 +5,9 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5183 } })
 await server.listen();
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const expectHero = async id => {
@@ -21,7 +24,9 @@ try {
   if (await page.locator(':focus').getAttribute('data-action') !== 'hero-next') throw new Error('Arrow lost keyboard focus');
   await page.locator('#app').screenshot({ path: 'outputs/previews/hero-carousel-mage.png' });
   await page.getByRole('button', { name: 'Следующий герой' }).click(); await expectHero('archer');
+  await page.getByRole('button', { name: 'Следующий герой' }).click(); await expectHero('succubus');
   await page.getByRole('button', { name: 'Следующий герой' }).click(); await expectHero('barbarian');
+  await page.getByRole('button', { name: 'Предыдущий герой' }).click(); await expectHero('succubus');
   await page.getByRole('button', { name: 'Предыдущий герой' }).click(); await expectHero('archer');
   await page.getByRole('button', { name: 'Предыдущий герой' }).click(); await expectHero('mage');
   await page.keyboard.press('ArrowRight'); await expectHero('archer');

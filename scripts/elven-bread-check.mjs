@@ -5,6 +5,9 @@ const server=await createServer({server:{host:'127.0.0.1',port:5193}});await ser
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/src/game.js*',async route=>{
   const response=await route.fetch();let code=await response.text();

@@ -7,12 +7,14 @@ await server.listen();
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await page.route('https://**/*', route=>route.abort());
+
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.route('**/src/game.js*', async route => {
     const response = await route.fetch();
     let code = await response.text();
     code = code.replace('this.items = [];', "this.items = ['axe', 'axe'];");
-    code = code.replace('this.nextEnemy = 1 / this.enemy.speed;', 'this.nextEnemy = this.nextHero = 10000;');
+    code = code.replace("this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;", 'this.nextEnemy = this.nextHero = 10000;');
     code = code.replace('const target = this.time + seconds;', 'window.__battleSeconds = (window.__battleSeconds ?? 0) + seconds; const target = this.time + seconds;');
     await route.fulfill({ response, body: code });
   });

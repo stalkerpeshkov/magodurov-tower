@@ -5,11 +5,14 @@ const server=await createServer({server:{host:'127.0.0.1',port:5196}});await ser
 const browser=await chromium.launch({headless:true});
 try{
  const context=await browser.newContext({viewport:{width:1154,height:2048},deviceScaleFactor:1});
- const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));let baseline=false;
+ const page=await context.newPage();
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+const errors=[];page.on('pageerror',e=>errors.push(e.message));let baseline=false;
  await page.route('**/src/main.js*',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('const game = createArena();','const game = createArena(); window.__testGame = game;')});});
- await page.route('**/src/game.js*',async route=>{const response=await route.fetch();const code=(await response.text()).replace('const template = this.boss ?? enemyForFloor(this.floor, this.rng);',"const template = this.boss ?? enemiesForFloor(this.floor).find(e=>e.id==='skeleton');").replace('this.nextEnemy = 1 / this.enemy.speed;','this.nextEnemy = this.nextHero = 10000;');await route.fulfill({response,body:code});});
+ await page.route('**/src/game.js*',async route=>{const response=await route.fetch();const code=(await response.text()).replace('const template = this.boss ?? enemyForFloor(this.floor, this.rng);',"const template = this.boss ?? enemiesForFloor(this.floor).find(e=>e.id==='skeleton');").replace("this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;",'this.nextEnemy = this.nextHero = 10000;');await route.fulfill({response,body:code});});
  await page.route('**/src/render-layout.js*',async route=>{const response=await route.fetch();let code=await response.text();if(baseline)code=code.replace('return Math.min(4, Math.max(2, Math.ceil(scale * (window.devicePixelRatio || 1) * 4) / 4));','return 1;').replace('sprite.setScale(scale);','sprite.setDisplaySize(width, height);');await route.fulfill({response,body:code});});
- async function enter(){await page.goto('http://127.0.0.1:5196/?seed=42');await page.waitForSelector('#loading',{state:'detached'});await page.getByRole('button',{name:'ИГРАТЬ',exact:false}).click();await page.getByRole('button',{name:'Предыдущий герой'}).click();await page.getByRole('button',{name:'НАЧАТЬ ЗАБЕГ',exact:false}).click();await page.waitForTimeout(150);}
+ async function enter(){await page.goto('http://127.0.0.1:5196/?seed=42');await page.waitForSelector('#loading',{state:'detached'});await page.getByRole('button',{name:'ИГРАТЬ',exact:false}).click();await page.getByRole('button',{name:'Предыдущий герой'}).click();await page.getByRole('button',{name:'Предыдущий герой'}).click();await page.getByRole('button',{name:'НАЧАТЬ ЗАБЕГ',exact:false}).click();await page.waitForTimeout(150);}
  async function shot(name){const box=await page.locator('#app').boundingBox();const scale=box.width/360;await page.screenshot({path:'outputs/previews/'+name+'.png',clip:{x:box.x,y:box.y+145*scale,width:box.width,height:270*scale}});}
  baseline=true;await enter();assert.equal(await page.locator('canvas').getAttribute('width'),'360');await shot('battle-render-before');
  baseline=false;await enter();

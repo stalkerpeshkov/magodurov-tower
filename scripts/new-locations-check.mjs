@@ -7,6 +7,9 @@ const server = await createServer({server:{host:'127.0.0.1',port:5202}}); await 
 const browser = await chromium.launch({headless:true});
 try {
   const page = await browser.newPage({viewport:{width:390,height:844}});
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   let current=added[0];
   await page.route('**/src/main.js*',async route=>{
@@ -16,12 +19,12 @@ try {
   await page.route('**/src/game.js*',async route=>{
     const response=await route.fetch();const code=(await response.text())
       .replace('this.location = this.isBoss ? FLOORS.find(floor => floor.texture === this.boss.arena) : pick(FLOORS, this.rng);',`this.location = this.isBoss ? FLOORS.find(floor => floor.texture === this.boss.arena) : FLOORS.find(f=>f.texture==='${current.texture}');`)
-      .replace('this.nextEnemy = 1 / this.enemy.speed;','this.nextEnemy = this.nextHero = 10000;');
+      .replace("this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;",'this.nextEnemy = this.nextHero = 10000;');
     await route.fulfill({response,body:code});
   });
   for(current of added){
     await page.goto('http://127.0.0.1:5202/?seed=42');await page.waitForSelector('#loading',{state:'detached'});
-    await page.locator('[data-action=play]').click();await page.locator('[data-action=hero-prev]').click();await page.locator('[data-action=start]').click();
+    await page.locator('[data-action=play]').click();await page.locator('[data-action=hero-prev]').click();await page.locator('[data-action=hero-prev]').click();await page.locator('[data-action=start]').click();
     assert.equal(await page.locator('.floor-heading p').textContent(),current.name);
     const frames=await page.evaluate(()=>{
       const s=window.__game.scene.getScene('Arena');const t=s.battleFloor.texture;

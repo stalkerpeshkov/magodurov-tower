@@ -9,6 +9,9 @@ const server=await createServer({server:{host:'127.0.0.1',port:5187}});await ser
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
+await page.route('https://**/*', route=>route.abort());
+await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1'));
+
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const items=[...ALL_REWARDS.map(r=>r.id),'counts-gift',...Array(95).fill('axe')];
  let empty=false;
@@ -16,7 +19,7 @@ try{
   const response=await route.fetch();let code=await response.text();
   code=code.replace('this.items = [];','this.items = '+JSON.stringify(empty?[]:items)+';');
   code=code.replace('this.rng = rng;','this.hero.maxHp = 1000; this.hero.hp = 800; this.rng = rng;');
-  code=code.replace('this.nextEnemy = 1 / this.enemy.speed;','this.nextEnemy = 1; this.nextHero = 10000; this.enemy.attack = 6;');
+  code=code.replace("this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;",'this.nextEnemy = 1; this.nextHero = 10000; this.enemy.attack = 6;');
   code=code.replace('const target = this.time + seconds;','window.__battleSeconds = (window.__battleSeconds ?? 0) + seconds; const target = this.time + seconds;');
   await route.fulfill({response,body:code});
  });
@@ -25,7 +28,7 @@ try{
  assert.equal(await page.locator('[data-item]').count(),0);
  await page.getByRole('button',{name:'Моя сборка'}).click();
  const panel=page.getByRole('dialog');await panel.waitFor();
- assert.equal(await panel.locator('[data-item]').count(),ALL_REWARDS.length);
+ assert.equal(await panel.locator('[data-item]').count(),ALL_REWARDS.filter(r=>!r.consumable).length);
  assert.match(await panel.locator('[data-item=axe]').textContent(),/КОПИЙ: 96/);
  assert.match(await panel.locator('[data-item=folya-blessing]').textContent(),/КОПИЙ: 1 \/ 1/);
  assert.match(await panel.locator('[data-item=counts-gift]').textContent(),/Вампиризм: 13%/);
@@ -55,5 +58,5 @@ try{
  assert.match(await panel.textContent(),/Награды появятся после первой победы/);
  await page.getByRole('button',{name:'ВЕРНУТЬСЯ В БОЙ'}).click();
  assert.deepEqual(errors,[]);
- console.log('Inventory: all 21 item types, 117 copies, stats, vertical scrolling, fixed close button, pause/resume, keyboard, empty state and four viewports passed.');
+ console.log('Inventory: all non-consumable items, duplicate stacks, stats, vertical scrolling, fixed close button, pause/resume, keyboard, empty state and four viewports passed.');
 }finally{await browser.close();await server.close();}
