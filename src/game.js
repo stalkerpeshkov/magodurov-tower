@@ -1,6 +1,6 @@
 import {scaleEnemy} from './scaling.js';
 import {beginModifiers,checkEditions,finishModifiers,installPatch} from './boss-modifiers.js';
-import { REWARD_BY_ID, HEROES, enemiesForFloor, bossForFloor, REWARDS, SPECIAL_REWARDS, FLOORS, BALANCE } from './data.js';
+import { REWARD_BY_ID, HEROES, enemiesForFloor, bossForFloor, REWARDS, SPECIAL_REWARDS, FLOORS, ALL_FLOORS, BALANCE } from './data.js';
 import { rewardEffects, rewardHealing } from './healing.js';
 import {ActiveEffects} from './random-events/effects.js';
 import {RandomEventManager} from './random-events/engine.js';
@@ -153,7 +153,7 @@ export class Run {
     this.enemy.damageMultiplier = this.hero.enemyDamageMultiplier;
     this.enemy.weakened = this.items.includes('bowel-curse');
     scaleEnemy(this.enemy, this.floor, this.isBoss, BALANCE);
-    this.location = this.isBoss ? FLOORS.find(floor => floor.texture === this.boss.arena) : pick(FLOORS, this.rng);
+    this.location = this.isBoss ? ALL_FLOORS.find(floor => floor.texture === this.boss.arena) : pick(FLOORS, this.rng);
     this.enemyStart = { ...this.enemy };
     this.resetCombat();
     this.emit('floor_started');

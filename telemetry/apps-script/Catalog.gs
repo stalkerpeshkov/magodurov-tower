@@ -143,7 +143,9 @@ var TELEMETRY_CATALOG = {
     "arena-throne",
     "arena-catacombs",
     "arena-miyad-zaki",
-    "arena-black-abyss"
+    "arena-black-abyss",
+    "arena-todd",
+    "arena-keeper"
   ],
   "equipment": {
     "barbarian": [

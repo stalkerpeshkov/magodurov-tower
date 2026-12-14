@@ -36,7 +36,7 @@ export const BOSSES = [
 // Особые боссы заменяют обычную встречу по фиксированным этажам или периоду.
 export const SPECIAL_BOSSES = [
   {
-    id:'boss-todd', name:'Тодд Говардович', floors:[80], arena:'arena-throne',
+    id:'boss-todd', name:'Тодд Говардович', floors:[80], arena:'arena-todd',
     spriteX:258, spriteSize:198, tribute:'Особый босс',
     description:'Легендарный торговец магическими свитками. Уже много лет продаёт один и тот же свиток с изображением заснеженной горы, каждый раз уверяя покупателей, что перед ними совершенно новое издание.',
     quote:'Оно просто работает!',
@@ -46,7 +46,7 @@ export const SPECIAL_BOSSES = [
     stats:{maxHp:114.64,attack:10.2095,defense:3.06,speed:0.8/1.302},
   },
   {
-    id:'boss-patch-keeper', name:'Хранитель запретного патча', floors:[90], arena:'arena-laboratory',
+    id:'boss-patch-keeper', name:'Хранитель запретного патча', floors:[90], arena:'arena-keeper',
     spriteX:258, spriteSize:198, tribute:'Особый босс',
     description:'Безумный маг-разработчик, бесконечно переписывающий законы башни. Вооружён зачарованной клавиатурой, свитком изменений и непоколебимой уверенностью в том, что любой успешный герой нуждается в срочном ослаблении.',
     quote:'Если твоя сборка работает, значит, я ещё не выпустил следующий патч',
@@ -146,5 +146,10 @@ export const FLOORS = [
   { name: 'Грибные катакомбы', frame: 2, texture: 'arena-catacombs' },
   { name: 'Земли Мияд-Заки', frame: 3, texture: 'arena-miyad-zaki' },
   { name: 'Черная бездна', frame: 4, texture: 'arena-black-abyss' },
+];
+export const ALL_FLOORS = [
+  ...FLOORS,
+  { name: 'Чертог переизданий', frame: 5, texture: 'arena-todd' },
+  { name: 'Лаборатория запретного патча', frame: 6, texture: 'arena-keeper' },
 ];
 export const BALANCE = { maxArmorReduction: 0.85, milestoneLegendaryChance: 0.25, hpGrowth: 0.17, attackGrowth: 0.12, defenseEvery: 4, bossHpMultiplier: 1.2, bossAttackMultiplier: 1.05 };

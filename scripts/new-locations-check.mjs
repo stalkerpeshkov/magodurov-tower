@@ -18,7 +18,7 @@ await page.addInitScript(()=>localStorage.setItem('magodurov:intro-seen:v1','1')
   });
   await page.route('**/src/game.js*',async route=>{
     const response=await route.fetch();const code=(await response.text())
-      .replace('this.location = this.isBoss ? FLOORS.find(floor => floor.texture === this.boss.arena) : pick(FLOORS, this.rng);',`this.location = this.isBoss ? FLOORS.find(floor => floor.texture === this.boss.arena) : FLOORS.find(f=>f.texture==='${current.texture}');`)
+      .replace('this.location = this.isBoss ? ALL_FLOORS.find(floor => floor.texture === this.boss.arena) : pick(FLOORS, this.rng);',`this.location = this.isBoss ? ALL_FLOORS.find(floor => floor.texture === this.boss.arena) : FLOORS.find(f=>f.texture==='${current.texture}');`)
       .replace("this.nextEnemy = this.enemyAbility?.kind === 'ambush' ? 0 : 1 / this.enemy.speed;",'this.nextEnemy = this.nextHero = 10000;');
     await route.fulfill({response,body:code});
   });

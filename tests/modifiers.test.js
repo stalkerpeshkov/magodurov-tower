@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Run,seededRandom} from '../src/game.js';
-import {REWARD_BY_ID} from '../src/data.js';
+import {REWARD_BY_ID,FLOORS} from '../src/data.js';
 
 function fight(floor,rng=seededRandom(32)) {
   const r=new Run('barbarian',rng);
@@ -136,4 +136,10 @@ test('Favorite toy and half healing only inside combat',()=>{
   assert.equal(r.hero.hp,3050);
   r.finishCombatStats('retreat');
   assert.equal(r.healingMultiplier,1);
+});
+
+test('Todd and the Keeper have exclusive arenas outside the random pool',()=>{
+  assert.equal(fight(80).location.texture,'arena-todd');
+  assert.equal(FLOORS.some(f=>['arena-todd','arena-keeper'].includes(f.texture)),false);
+  assert.equal(fight(90).location.texture,'arena-keeper');
 });

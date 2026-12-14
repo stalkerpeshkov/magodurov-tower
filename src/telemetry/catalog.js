@@ -1,4 +1,4 @@
-import { HEROES, ALL_REWARDS, ENEMIES, BOSSES, SPECIAL_BOSSES, FLOORS } from '../data.js';
+import { HEROES, ALL_REWARDS, ENEMIES, BOSSES, SPECIAL_BOSSES, ALL_FLOORS } from '../data.js';
 
 // IDs are part of the telemetry contract: renaming display text must not rename IDs.
 export const telemetryCatalog = {
@@ -6,7 +6,7 @@ export const telemetryCatalog = {
   items: ALL_REWARDS.map(x => x.id),
   enemies: [...ENEMIES, ...BOSSES, ...SPECIAL_BOSSES].map(x => x.id),
   bosses: [...BOSSES, ...SPECIAL_BOSSES].map(x => x.id),
-  locations: FLOORS.map(x => x.texture),
+  locations: ALL_FLOORS.map(x => x.texture),
   equipment: {
     barbarian: ['starter-rusty-axe', 'starter-worn-chest'],
     mage: ['starter-crackling-staff', 'starter-spellbook'],
