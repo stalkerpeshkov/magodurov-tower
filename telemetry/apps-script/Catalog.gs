@@ -53,6 +53,28 @@ var TELEMETRY_CATALOG = {
     "major_blessing",
     "jackpot"
   ],
+  "spellRanks": {
+    "spell1": 0,
+    "spell2": 0,
+    "spell3": 0,
+    "spell4": 0,
+    "spell5": 0,
+    "spell6": 1,
+    "spell7": 1,
+    "spell8": 1,
+    "spell9": 1,
+    "spell10": 1,
+    "spell11": 2,
+    "spell12": 2,
+    "spell13": 2,
+    "spell14": 2,
+    "spell15": 3,
+    "spell16": 3,
+    "spell17": 3,
+    "spell18": 4,
+    "spell19": 4,
+    "spell20": 4
+  },
   "heroes": [
     "barbarian",
     "mage",
@@ -176,7 +198,8 @@ var TELEMETRY_CATALOG = {
     "0.4.0",
     "0.4.5",
     "0.4.6",
-    "0.4.7"
+    "0.4.7",
+    "0.5.0"
   ],
   "heroFields": [
     "hp",

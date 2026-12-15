@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createTelemetry } from '../src/telemetry/index.js';
 import {EFFECTS} from '../src/random-events/config.js';
+import {codes,applyCode,chooseStarter,discover,collection} from '../src/secrets.js';
 import { Run } from '../src/game.js';
 
 function receiver() {
@@ -169,4 +170,67 @@ for(const floor of [80,90]) test('Modifier aggregates validated '+floor,()=>{
   for(const e of events)assert.equal(post(e).status,'accepted',e.type);
   if(floor===80)a.buffs[0]='bad';else a.patch_ms.speed++;
   assert.equal(post(last).status,'rejected');
+});
+
+
+function codedSession(consent=true) {
+  const t=createTelemetry({version:'0.5.0',enabled:true});
+  if(consent)t.setPreference('enabled');
+  return {t,r:new Run('mage',()=>0,t.observe),all:()=>t.queue.entries.map(e=>e.event)};
+}
+test('0.5.0: separate projections, consumed activation, real boss discovery, strict metadata',()=>{
+  const {post,sheets,context}=receiver();
+  const {t,r,all}=codedSession();
+  const code=codes[4];
+  t.activateCode(code,'entered');applyCode(r,code,'entered');t.begin(r);
+  for(let i=0;i<7;i++)r.emit('rerolled');
+  t.finish(r,'retreat');
+  assert.deepEqual(all().map(x=>x.type),['run_started','secret_code_activated','run_finished']);
+  assert.ok(!JSON.stringify(all()).includes(code.text));
+  for(const e of all())assert.equal(post(e).status,'accepted',e.type);
+  const start=all()[0];
+  for(const bad of [{cheat_code_id:code.text},{cheat_code_active:false},{cheat_code_rarity:4},{run_mode:'normal'},{schema_version:1},{cheat_code_source:'free text'},{raw:code.text}])
+    assert.equal(post({...start,...bad}).status,'rejected');
+  const normal=codedSession(),run=normal.r;
+  normal.t.begin(run);run.cleared=49;
+  Object.assign(run.hero,{attack:5000,hp:10000,maxHp:10000});
+  run.startFloor();run.beginBossFight();run.tick(10);
+  run.chooseReward(run.offers[0].id);
+  discover(run,collection(()=>null),code);
+  normal.t.finish(run,'retreat');
+  const discovery=normal.all().find(x=>x.type==='secret_code_discovered');
+  assert.deepEqual(discovery.discovery,{floor:50,id:code.id,rank:code.rank,fresh:true});
+  for(const e of normal.all())assert.equal(post(e).status,'accepted',e.type);
+  assert.equal(post({...discovery,discovery:{...discovery.discovery,floor:49}}).status,'rejected');
+  context.refreshRuns();
+  for(const [prefix,events] of [['',normal.all()],['Cheat',all()]]){
+    const rows=sheets.get(prefix+'Runs').rows;
+    assert.equal(rows.length,2);assert.equal(rows[1][1],events[0].run_id);
+    assert.equal(sheets.get(prefix+'Summary').rows[1][2],1);
+  }
+});
+test('0.5.0: consent gates code collection; no replay after revocation',()=>{
+  const {t,r,all}=codedSession(false);
+  t.activateCode(codes[0],'found');applyCode(r,codes[0],'found');t.begin(r);
+  assert.equal(all().length,0);
+  t.setPreference('enabled');t.activateCode(codes[0],'found');
+  t.setPreference('disabled');t.setPreference('enabled');t.begin(r);
+  assert.deepEqual(all().map(x=>x.type),['run_started']);
+});
+
+test('0.5.0: every effect produces valid start and finish including chosen items',()=>{
+  const {context}=receiver();
+  for(const code of codes) {
+    const {t,r,all}=codedSession();
+    t.activateCode(code,'found');
+    applyCode(r,code,'found');
+    if(r.state==='starter')assert.equal(chooseStarter(r,r.offers[0].id),true);
+    t.begin(r);
+    const start=all()[0];
+    assert.equal(start.cheat_code_id,code.id);
+    assert.deepEqual(start.items,Object.fromEntries([...new Set(r.items)].map(id=>[id,r.items.filter(x=>x===id).length])));
+    r.startFloor();r.tick(1);t.finish(r,'retreat');
+    assert.equal(all().at(-1).type,'run_finished');
+    for(const e of all())context.validate_(e,Date.now());
+  }
 });

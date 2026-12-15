@@ -74,7 +74,7 @@ export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId
 export class Run {
   constructor(heroId, rng = Math.random, observer = null) {
     if (!HEROES[heroId]) throw new Error('Неизвестный герой');
-    this.heroId = heroId;
+    this.mode='normal'; this.heroId = heroId;
     this.defeatedBosses = new Set();
     this.observer = observer;
     this.hero = { ...HEROES[heroId].stats, hp: HEROES[heroId].stats.maxHp, damageTakenMultiplier: 1, damageMultiplier: 1, enemyDamageMultiplier: 1, armorDamageRate: 0, criticalEvery: 0, criticalMultiplier: 1, lifeStealRate: HEROES[heroId].baseLifeSteal ?? 0, overhealToMaxHp: HEROES[heroId].overhealToMaxHp ?? false, hitsPerAttack: 1, secondHitScale: 1, evadeEvery: 0, incomingAttacks: 0 };
@@ -103,7 +103,9 @@ export class Run {
   }
   get combatHero() {
     const h={...this.hero};h.maxHp=Math.max(1,Math.round(h.maxHp*this.effects.multiplier('maxHp')));
+    h.damageMultiplier*=this.magic?.damage??1;
     h.speed=Math.max(0.01,h.speed*this.effects.multiplier('speed'));if(this.heroId==='archer' && this.enemy?.heroAttackCycles>=10) h.speed*=1.1;
+    h.speed*=this.magic?.speed??1;
     if(this.modifiers?.active==='speed') h.speed*=.75;
     if(this.modifiers?.active==='damage') h.damageMultiplier*=.75;
     h.damageMultiplier*=this.effects.multiplier('outgoing');h.damageTakenMultiplier*=this.effects.multiplier('incoming');h.criticalMultiplier*=this.effects.multiplier('critical');return h;
@@ -111,7 +113,7 @@ export class Run {
   clampEventHp(){if(this.hero)this.hero.hp=Math.min(this.hero.hp,Math.max(1,Math.round(this.hero.maxHp*this.effects.multiplier('maxHp'))));}
   effectContext(entry,extra={}){const current=this.randomEvents?.current;return {eventId:'goblin_slot_machine',instanceId:entry.instanceId,floor:entry.spawnFloor??this.cleared,sloganId:entry.sloganId??(current?.instanceId===entry.instanceId?current.sloganId:null),status:'result',category:EFFECT_BY_ID[entry.id]?.category??null,effectId:entry.id,duration:{unit:entry.unit,remaining:entry.remaining},activeEffects:this.effects.snapshot(),...extra};}
   emitEffect(type,entry,extra={}){this.emit(type,this.effectContext(entry,extra));}
-  eventItemPool(kind){return [...REWARDS,...SPECIAL_REWARDS].filter(item=>(kind==='legendary'?item.rarity==='legendary':kind==='rare'?item.tier==='rare':item.tier==='rare'||item.rarity==='legendary')&&rewardEligible(item,this.heroId,this.items,this.cleared,this.consumables, this.defeatedBosses));}
+  eventItemPool(kind,floor=this.cleared){return [...REWARDS,...SPECIAL_REWARDS].filter(item=>(kind==='legendary'?item.rarity==='legendary':kind==='rare'?item.tier==='rare':item.tier==='rare'||item.rarity==='legendary')&&rewardEligible(item,this.heroId,this.items,floor,this.consumables, this.defeatedBosses));}
   drawEventOffers(kind,rng=this.rng){const pool=this.eventItemPool(kind),offers=[];while(pool.length&&offers.length<3)offers.push(pool.splice(weightedIndex(pool,rng),1)[0]);return offers;}
   applyEventResult(result,instanceId){
     if(result.effectId==='jackpot'){this.offers=(result.itemIds??[]).map(id=>[...REWARDS,...SPECIAL_REWARDS].find(x=>x.id===id)).filter(Boolean);this.rewardVersion++;this.state='event-reward';this.emit('achievement_candidate',{id:'beat_the_system',instanceId});return;}
@@ -125,7 +127,14 @@ export class Run {
   }
   get bonusRerolls(){return this.effects.get('random_mercy')?.remaining??0;}
   get availableRerolls(){return this.effects.has('random_hates_you')&&this.state==='reward'&&!this.isBoss?0:this.rerollsRemaining+this.bonusRerolls;}
-  tryEventDeathSave(events){const e=this.effects.get('subscription_necromancy');if(this.hero.hp>0||!e)return;const before={...this.combatHero};this.effects.use(e.id);const amount=Math.max(1,Math.round(this.combatHero.maxHp*0.2*this.healingMultiplier));this.hero.hp=amount;events.push({type:'heal',amount,maxHpGrowth:0});this.emit('healing',{amount,source:'reward'});this.emitEffect('random_event_effect_applied',e,{before,after:{...this.combatHero},triggered:true});}
+  tryEventDeathSave(events){
+    if(this.hero.hp<=0 && this.magic?.save){
+      this.magic.save=false;
+      const amount=Math.max(1,Math.round(this.combatHero.maxHp*.2*this.healingMultiplier));
+      this.hero.hp=amount; events.push({type:'heal',amount,maxHpGrowth:0});
+      this.emit('healing',{amount,source:'reward'});return;
+    }
+    const e=this.effects.get('subscription_necromancy');if(this.hero.hp>0||!e)return;const before={...this.combatHero};this.effects.use(e.id);const amount=Math.max(1,Math.round(this.combatHero.maxHp*0.2*this.healingMultiplier));this.hero.hp=amount;events.push({type:'heal',amount,maxHpGrowth:0});this.emit('healing',{amount,source:'reward'});this.emitEffect('random_event_effect_applied',e,{before,after:{...this.combatHero},triggered:true});}
   eventDamage(target,power,events){const amount=Math.min(target.hp,Math.max(0,Math.round(power)));if(!amount)return;target.hp-=amount;const from=target===this.enemy?'hero':'enemy';const event={type:'hit',from,damage:amount,absorbed:0,comboIndex:0,reflected:true,eventDamage:true};events.push(event);this.emit('hit',event);if(target===this.enemy)this.recoverEnemy(events);else {this.tryToy(this.hero.hp+amount,events);this.tryEventDeathSave(events);}}
   emit(type, detail = {}) {
     try { this.observer?.(type, detail, this); } catch { /* Observability cannot affect combat. */ }
@@ -247,14 +256,14 @@ export class Run {
       if (fromHero) {this.nextHero += 1 / this.combatHero.speed;this.scheduledHeroAttacks++;if(this.effects.param('skipEvery')&&this.scheduledHeroAttacks%this.effects.param('skipEvery')===0){events.push({type:'attack-skipped'});continue;}}
       else this.nextEnemy += 1 / this.enemy.speed;
       const doubleBlessing = !fromHero && this.boss?.skill === 'double-blessing' && (this.enemy.attacks + 1) % 2 === 0;
-      const hits = fromHero ? this.hero.hitsPerAttack : doubleBlessing ? 2 : 1;
-      for (let index = 0; index < hits && this.state === 'battle'; index++) this.strike(fromHero, events, index + 1);
+      const hits = fromHero ? this.hero.hitsPerAttack + (this.magic?.multi && this.rng()<this.magic.multi ? 1 : 0) : doubleBlessing ? 2 : 1;
+      for (let index = 0; index < hits && this.state === 'battle'; index++) this.strike(fromHero, events, index + 1, hits);
     }
     if (this.state === 'battle') this.updateStars(target, events);
     this.time = target;
     return events;
   }
-  strike(fromHero, events, comboIndex = 1) {
+  strike(fromHero, events, comboIndex = 1, cycleHits=this.hero.hitsPerAttack) {
     const attacker = fromHero ? this.combatHero : this.enemy;
     const defender = fromHero ? this.enemy : this.combatHero;
     const ability = this.enemyAbility;
@@ -277,7 +286,8 @@ export class Run {
     } else { if (comboIndex === 1) this.enemy.attacks++; this.hero.incomingAttacks++; }
     const dodged = fromHero && this.boss?.skill === 'fifth-dodge' && this.enemy.incomingAttacks % 5 === 0;
     const masked = !fromHero && this.hero.evadeEvery > 0 && this.hero.incomingAttacks % this.hero.evadeEvery === 0;
-    const critical = fromHero && this.hero.criticalEvery > 0 && this.enemy.incomingAttacks % this.hero.criticalEvery === 0;
+    const guaranteed = fromHero && this.hero.criticalEvery > 0 && this.enemy.incomingAttacks % this.hero.criticalEvery === 0;
+    const critical = guaranteed || Boolean(fromHero && this.magic?.crit && this.rng()<this.magic.crit);
     const blessing = !fromHero && this.boss?.skill === 'double-blessing';
     const scale = blessing && this.enemy.attacks % 2 === 0 ? this.boss.doubleHitScale : 1;
     const effectiveAttacker = blessing ? { ...attacker, attack: (attacker.attack + this.enemy.heroMaxHpAtStart * this.boss.heroHpRate) * scale } : attacker;
@@ -286,8 +296,9 @@ export class Run {
     const direct = bonus ? {...effectiveAttacker, damageMultiplier: (effectiveAttacker.damageMultiplier ?? 1) * (1 + bonus)} : effectiveAttacker;
     let hit = damage(direct, piercing ? {...defender, defense: 0} : defender);
     if (fromHero && this.heroId === 'barbarian' && attacker.hp < attacker.maxHp * .35) hit = Math.round(hit * 1.2);
-    if (critical) hit = Math.max(1,Math.round(hit*this.combatHero.criticalMultiplier));
-    if (fromHero && comboIndex > 1) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
+    if (critical) hit = Math.max(1,Math.round(hit*(guaranteed?this.combatHero.criticalMultiplier:2*this.effects.multiplier('critical'))));
+    const bonusHit = this.magic?.multi && cycleHits > this.hero.hitsPerAttack && comboIndex === cycleHits;
+    if (fromHero && comboIndex > 1 && !bonusHit) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
     if (heavy) hit = Math.max(1, Math.round(hit * 1.6));
     if (fromHero && this.enemy.mirrorGuard) hit = Math.max(1, Math.round(hit * ability.damageScale));
@@ -331,7 +342,7 @@ export class Run {
       }
     }
     // A double hit is one attack cycle. Reactions occur after the full combo.
-    if (fromHero && comboIndex >= this.hero.hitsPerAttack && this.state === 'battle') {
+    if (fromHero && comboIndex >= cycleHits && this.state === 'battle') {
       if (this.enemy.pendingCounter || this.enemy.mirrorGuard) {
         const power = this.enemy.attack * (this.enemy.pendingCounter ? ability.scale : 1);
         this.enemy.pendingCounter = false; this.enemy.mirrorGuard = false;
@@ -438,6 +449,8 @@ export class Run {
     this.finishCombatStats(skipped ? 'skip' : 'win');
     if (this.isBoss && !skipped && this.enemy.hp === 0) this.defeatedBosses.add(this.enemyId);
     this.cleared++;
+    if(this.mode==='normal' && this.isBoss && !skipped && this.enemy.hp===0 && this.cleared%50===0 && this.cleared> (this.lastCodeFloor??0))
+      this.pendingCode=this.lastCodeFloor=this.cleared;
     this.skippedFloor = skipped;
     this.bossHealing = this.isBoss && !skipped ? Math.min(Math.round(this.combatHero.maxHp * 0.25 * this.healingMultiplier), this.combatHero.maxHp - this.hero.hp) : 0;
     this.hero.hp += this.bossHealing;

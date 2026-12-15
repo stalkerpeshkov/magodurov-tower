@@ -1,7 +1,9 @@
+import { codes } from '../secrets.js';
 import { HEROES, ALL_REWARDS, ENEMIES, BOSSES, SPECIAL_BOSSES, ALL_FLOORS } from '../data.js';
 
 // IDs are part of the telemetry contract: renaming display text must not rename IDs.
 export const telemetryCatalog = {
+  spellRanks: Object.fromEntries(codes.map(({id,rank}) => [id, rank])),
   heroes: Object.keys(HEROES),
   items: ALL_REWARDS.map(x => x.id),
   enemies: [...ENEMIES, ...BOSSES, ...SPECIAL_BOSSES].map(x => x.id),

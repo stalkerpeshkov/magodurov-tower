@@ -82,3 +82,19 @@
 В enemies["boss-vice-city-duo"].attempts хранятся до двух попыток со вторым шансом. Поля floor, start, duration_ms (игровое время), wanted (максимум 0–5), result (win, loss, skip или retreat), hero_hp, boss_hp фиксируются до лечения за победу. При пропуске нулевое HP босса не означает победу. Идентификатор забега, версия, герой и items.sixth_star уже входят в снимок.
 
 У противника в last_star сохраняются floor и bonus (процент 0–30 с шагом 5) последнего завершённого боя с предметом против этого ID. При повторной встрече запись заменяется. Между контрольными точками часть повторных боёв неразличима. Снимки не суммировать. Отдельных запросов за звезду нет. До выпуска обновить Code.gs и Catalog.gs вместе.
+
+## 0.5.0: run modes (schema 2)
+
+Deploy Code.gs and Catalog.gs together and run setupTelemetry() before enabling the 0.5.0 client.
+Events retains the existing columns. The JSON snapshot for every 0.5.0 event has run_mode
+(normal or cheat), cheat_code_active (boolean), cheat_code_id (internal ID), cheat_code_rarity
+(rank 0–4), and cheat_code_source (found or entered). The last three are null for normal runs.
+The existing run_started snapshot includes initial hero stats and items after all starter choices;
+run_finished includes final floor, duration, counters and reason. A consumed activation with
+continuous consent adds secret_code_activated at start. No input strings or failed guesses are sent.
+Normal runs may emit secret_code_discovered with discovery {id, rank, floor, fresh} after a
+qualifying boss victory. The discovery floor is the boss floor, even if the reward skipped a floor.
+
+Runs and Summary project normal and historical runs only. CheatRuns and CheatSummary use the
+same columns for cheat runs only. For any custom query over Events, filter by snapshot run_mode
+(missing on historical records means normal). As before, client snapshots are not proof of fair play.

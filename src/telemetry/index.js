@@ -21,7 +21,12 @@ export function productionTelemetryAllowed({production, endpoint, location}) {
 export function createTelemetry({version, enabled = false, endpoint = '', storage, fetcher = globalThis.fetch?.bind(globalThis), now = Date.now, makeId = uuid, schedule, cancel} = {}) {
   let preference = readStored(storage, CONSENT_KEY, 'pending');
   if (!['enabled','disabled'].includes(preference)) preference = 'pending';
-  const schemaVersion=['0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.5','0.4.6','0.4.7'].includes(version)?2:1;
+  const schemaVersion=['0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.5','0.4.6','0.4.7','0.5.0'].includes(version)?2:1;
+  const supportsCodes = version === '0.5.0';
+  let activation = null;
+  const validSpell = code => typeof code?.id === 'string' && Number.isInteger(code.rank) &&
+    telemetryCatalog.spellRanks[code.id] === code.rank;
+  const validSource = source => ['entered','found'].includes(source);
   let session = null, lastSave = 0;
   const allowed = () => enabled && preference === 'enabled';
   const queue = new EventQueue({storage, endpoint, fetcher, now, schedule, cancel, allowed});
@@ -30,6 +35,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
   function snapshot(run) {
     const hero=run.combatHero??run.hero;
     return {
+      ...session.mode,
       schema_version:schemaVersion, run_id:session.id, game_version:version,
       started_at:new Date(session.started).toISOString(), occurred_at:new Date(now()).toISOString(),
       duration_ms:Math.max(0, Math.round(now() - session.started)), active_ms:Math.round(session.active), simulation_ms:Math.round(session.simulation),
@@ -43,13 +49,14 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
       counters:{...session.counters}, enemies:JSON.parse(JSON.stringify(session.enemies)), finish_reason:null,
     };
   }
-  function send(type, run, reason = null, randomEvent = null) {
+  function send(type, run, reason = null, randomEvent = null, discovery = null) {
     if (!session?.tracked || session.finished || !allowed()) return;
     const key = `${type}:${randomEvent ? [randomEvent.instanceId,randomEvent.effectId??'',randomEvent.itemId??'',randomEvent.triggered?'triggered':''].join(':') : type === 'run_started' || type === 'run_finished' ? '' : run.cleared}`;
     if (session.sent.has(key)) return;
     session.sent.add(key);
     const event = {...snapshot(run), seq:session.seq++, type, finish_reason:reason};
     if(schemaVersion===2)event.random_event=randomEvent;
+    if (discovery) event.discovery = discovery;
     event.event_id = `${event.run_id}:${key}`;
     queue.add(event); saveActive(run);
     return event;
@@ -79,12 +86,34 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
     setPreference:safe(value => {
       if (!['enabled','disabled'].includes(value)) return;
       preference = value; saveStored(storage, CONSENT_KEY, value);
-      if (value === 'disabled') { queue.clear(); removeStored(storage, ACTIVE_KEY); if (session) session.tracked = false; }
+      if (value === 'disabled') { activation = null; queue.clear(); removeStored(storage, ACTIVE_KEY); if (session) session.tracked = false; }
       else queue.wake(); // Enabling starts collection with the next full run.
+    }),
+    activateCode:safe((code, source) => {
+      activation = supportsCodes && allowed() && validSpell(code) && validSource(source)
+        ? {id:code.id, source} : null;
     }),
     begin:safe(run => {
       session = {id:makeId(), started:now(), active:0, simulation:0, seq:0, counters:zero(COUNTERS), enemies:{}, sent:new Set(), tracked:allowed(), finished:false};
-      send('run_started', run); return session.id;
+      const pending = activation;
+      activation = null;
+      if (supportsCodes && session.tracked) {
+        const cheat = run.mode === 'cheat', magic = cheat ? run.magic : null;
+        if (cheat ? !validSpell(magic) || !validSource(magic.source) : run.magic || (run.mode && run.mode !== 'normal')) {
+          session.tracked = false;
+          return;
+        }
+        session.mode = {
+          run_mode:cheat ? 'cheat' : 'normal', cheat_code_active:cheat,
+          cheat_code_id:magic?.id ?? null, cheat_code_rarity:magic?.rank ?? null,
+          cheat_code_source:magic?.source ?? null,
+        };
+      }
+      send('run_started', run);
+      // Attribute only confirmed, consumed activations, never input attempts.
+      if (pending && pending.id === session.mode?.cheat_code_id && pending.source === session.mode.cheat_code_source)
+        send('secret_code_activated', run);
+      return session.id;
     }),
     frame:safe((run, realSeconds, simulatedSeconds) => {
       if (!session?.tracked || session.finished || !allowed()) return;
@@ -98,6 +127,13 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
         const hero=value=>value?Object.fromEntries(HERO_FIELDS.map(k=>[k,typeof value[k]==='boolean'?value[k]:rounded(value[k]??0)])):null;
         const data={eventId:detail.eventId,instanceId:detail.instanceId,floor:detail.floor,sloganId:detail.sloganId??null,status:detail.status,category:detail.category??null,effectId:detail.effectId??null,itemId:detail.itemId??null,duration:detail.duration??(EFFECT_BY_ID[detail.effectId]?{unit:EFFECT_BY_ID[detail.effectId].duration.unit,remaining:EFFECT_BY_ID[detail.effectId].duration.amount}:null),before:hero(detail.before),after:hero(detail.after),triggered:!!detail.triggered};
         send(type,run,null,data);return;
+      }
+      if (type === 'secret_code_discovered' && session.mode?.run_mode === 'normal') {
+        const d = run.discovery;
+        if (validSpell(d) && d.floor <= run.cleared && d.floor > 0 && d.floor % 50 === 0 &&
+            typeof d.fresh === 'boolean' && session.sent.has('boss_defeated:' + d.floor))
+          send(type,run,null,null,{id:d.id,rank:d.rank,fresh:d.fresh,floor:d.floor});
+        return;
       }
       const c = session.counters;
       const enemy = () => session.enemies[run.enemyId] ??= zero(ENEMY_COUNTERS);

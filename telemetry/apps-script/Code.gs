@@ -56,13 +56,43 @@ function countMap_(map, ids, max) {
   assert_(plain_(map) && Object.keys(map).length <= ids.length);
   Object.keys(map).forEach(function(k) { assert_(ids.indexOf(k) >= 0); number_(map[k], true, max); });
 }
+function checkSpell_(id, rank) {
+  assert_(typeof id === 'string' && Number.isInteger(rank) && TELEMETRY_CATALOG.spellRanks[id] === rank);
+}
+function validateMode_(x) {
+  assert_(x.schema_version === 2 && (x.run_mode === 'normal' || x.run_mode === 'cheat'));
+  var cheat = x.run_mode === 'cheat';
+  assert_(x.cheat_code_active === cheat);
+  if (cheat) {
+    checkSpell_(x.cheat_code_id,x.cheat_code_rarity);
+    assert_(x.cheat_code_source === 'found' || x.cheat_code_source === 'entered');
+  } else {
+    assert_(x.cheat_code_id === null && x.cheat_code_rarity === null && x.cheat_code_source === null);
+  }
+  if (x.type === 'secret_code_activated')
+    assert_(cheat && x.seq === 1 && x.cleared === 0 && x.floor === 0 && x.state === 'ready' && x.enemy_id === null);
+  if (x.type === 'secret_code_discovered') {
+    var d = x.discovery;
+    exact_(d,['id','rank','fresh','floor']);
+    checkSpell_(d.id,d.rank);
+    number_(d.floor,true,1000000);
+    // The reward may have skipped the next floor before the discovery modal opens.
+    assert_(!cheat && typeof d.fresh === 'boolean' && x.seq > 0 && d.floor > 0 && d.floor%50 === 0 &&
+      x.floor === x.cleared && (x.state === 'reward' || x.state === 'ready') &&
+      (d.floor === x.cleared ? TELEMETRY_CATALOG.bosses.indexOf(x.enemy_id) >= 0 :
+        d.floor + 1 === x.cleared && x.counters.floors_skipped > 0));
+  }
+}
 function validate_(x, now) {
   var c = TELEMETRY_CATALOG;
-  var v2=x.schema_version===2;
-  exact_(x, ['schema_version','event_id','run_id','seq','type','game_version','started_at','occurred_at','duration_ms','active_ms','simulation_ms','hero_id','cleared','floor','state','enemy_id','location_id','hero','equipment','items','consumables','consumables_used','counters','enemies','finish_reason'].concat(v2?['random_event','effects']:[]));
+  var v2=x.schema_version===2, modes=x.game_version==='0.5.0';
+  var modeKeys=modes?['run_mode','cheat_code_id','cheat_code_rarity','cheat_code_source','cheat_code_active']:[];
+  if(modes && x.type==='secret_code_discovered')modeKeys.push('discovery');
+  exact_(x, ['schema_version','event_id','run_id','seq','type','game_version','started_at','occurred_at','duration_ms','active_ms','simulation_ms','hero_id','cleared','floor','state','enemy_id','location_id','hero','equipment','items','consumables','consumables_used','counters','enemies','finish_reason'].concat(v2?['random_event','effects']:[],modeKeys));
   assert_([1,2].indexOf(x.schema_version)>=0 && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x.run_id));
   number_(x.seq, true, 300000);
-  assert_(['run_started','run_checkpoint','boss_defeated','run_finished'].concat(v2?eventTypes_():[]).indexOf(x.type) >= 0);
+  assert_(['run_started','run_checkpoint','boss_defeated','run_finished'].concat(v2?eventTypes_():[],modes?['secret_code_activated','secret_code_discovered']:[]).indexOf(x.type) >= 0);
+  if(modes) validateMode_(x);
   if(v2) validateEventExtension_(x);
   assert_(x.event_id === x.run_id + ':' + x.type + ':' + (v2&&x.random_event?[x.random_event.instanceId,x.random_event.effectId||'',x.random_event.itemId||'',x.random_event.triggered?'triggered':''].join(':'):x.type === 'run_started' || x.type === 'run_finished' ? '' : x.cleared));
   assert_(c.versions.indexOf(x.game_version) >= 0 && c.heroes.indexOf(x.hero_id) >= 0 && c.states.indexOf(x.state) >= 0);
@@ -82,7 +112,7 @@ function validate_(x, now) {
   countMap_(x.consumables, ['sturdy-flask'], 2); countMap_(x.consumables_used, ['sturdy-flask'], 1000000);
   exact_(x.counters, c.counters); c.counters.forEach(function(k) { number_(x.counters[k], true); });
   assert_(x.counters.healing === x.counters.life_steal_healing + x.counters.reward_healing + x.counters.flask_healing + x.counters.boss_healing);
-  assert_(x.counters.revives <= 1 && x.counters.rerolls <= (v2?2+3*(Math.floor(x.cleared/15)+1):2) && x.counters.hero_attacks <= x.counters.hero_hits && x.counters.enemy_attacks <= x.counters.enemy_hits && x.counters.boss_skips <= x.counters.floors_skipped);
+  assert_(x.counters.revives <= 1 && x.counters.rerolls <= (v2?(x.cheat_code_id==='spell5'?7:2)+3*(Math.floor(x.cleared/15)+1):2) && x.counters.hero_attacks <= x.counters.hero_hits && x.counters.enemy_attacks <= x.counters.enemy_hits && x.counters.boss_skips <= x.counters.floors_skipped);
   assert_(plain_(x.enemies) && Object.keys(x.enemies).length <= c.enemies.length);
   Object.keys(x.enemies).forEach(function(id) { assert_(c.enemies.indexOf(id) >= 0); var attempts = x.enemies[id].attempts;
     var fields = attempts === undefined ? c.enemyCounters : c.enemyCounters.concat(['attempts']);
@@ -161,7 +191,9 @@ function setupTelemetry() {
   if (!book) throw new Error('Open this script from the target spreadsheet.');
   PropertiesService.getScriptProperties().setProperty('SHEET_ID', book.getId());
   initSheet_(book,'Events',headers_()); initSheet_(book,'Runs',headers_());
-  initSheet_(book,'Summary',['game_version','hero_id','runs','finished','incomplete','mean_cleared_finished','max_cleared_finished','damage_dealt_finished','damage_taken_finished','healing_finished']);
+  var summaryHeaders=['game_version','hero_id','runs','finished','incomplete','mean_cleared_finished','max_cleared_finished','damage_dealt_finished','damage_taken_finished','healing_finished'];
+  initSheet_(book,'Summary',summaryHeaders); initSheet_(book,'CheatSummary',summaryHeaders);
+  initSheet_(book,'CheatRuns',headers_());
   var catalog = initSheet_(book,'Catalog',['category','stable_id']);
   // Append new IDs without removing historical rows or duplicating setup runs.
   var existing = catalog.getLastRow() > 1 ? catalog.getRange(2,1,catalog.getLastRow()-1,2).getValues() : [];
@@ -186,7 +218,17 @@ function refreshRuns() {
     var data = last > 1 ? events.getRange(2,1,last-1,headers_().length).getValues() : [];
     data.forEach(function(row) { var id=row[1], seq=Number(row[2]); if (!latest[id] || seq > Number(latest[id][2])) latest[id]=row; });
     var rows = Object.keys(latest).map(function(id) { return latest[id]; });
-    var runs = book.getSheetByName('Runs'); if (runs.getLastRow()>1) runs.getRange(2,1,runs.getLastRow()-1,headers_().length).clearContent();
+    var normal=[], cheats=[];
+    rows.forEach(function(row) {
+      var x=JSON.parse(row[row.length-1]);
+      (x.run_mode==='cheat'?cheats:normal).push(row);
+    });
+    projectRuns_(book,normal,'Runs','Summary');
+    projectRuns_(book,cheats,'CheatRuns','CheatSummary');
+  } finally { lock.releaseLock(); }
+}
+function projectRuns_(book, rows, runSheet, summarySheet) {
+    var runs = book.getSheetByName(runSheet); if (runs.getLastRow()>1) runs.getRange(2,1,runs.getLastRow()-1,headers_().length).clearContent();
     if (rows.length) { ensureSize_(runs,rows.length+1,headers_().length); runs.getRange(2,1,rows.length,headers_().length).setValues(rows.map(function(row) { return row.map(safeCell_); })); }
     var groups = {};
     rows.forEach(function(row) {
@@ -194,10 +236,9 @@ function refreshRuns() {
       var g=groups[key] || (groups[key]={version:x.game_version,hero:x.hero_id,n:0,finished:0,floors:0,max:0,dealt:0,taken:0,healing:0}); g.n++;
       if (x.type==='run_finished') { g.finished++; g.floors+=x.cleared; g.max=Math.max(g.max,x.cleared); g.dealt+=x.counters.damage_dealt; g.taken+=x.counters.damage_taken; g.healing+=x.counters.healing; }
     });
-    var summary=book.getSheetByName('Summary'); if(summary.getLastRow()>1)summary.getRange(2,1,summary.getLastRow()-1,10).clearContent();
+    var summary=book.getSheetByName(summarySheet); if(summary.getLastRow()>1)summary.getRange(2,1,summary.getLastRow()-1,10).clearContent();
     var summaryRows=Object.keys(groups).map(function(key){var g=groups[key];return[g.version,g.hero,g.n,g.finished,g.n-g.finished,g.finished?g.floors/g.finished:0,g.max,g.dealt,g.taken,g.healing];});
     if(summaryRows.length){ensureSize_(summary,summaryRows.length+1,10);summary.getRange(2,1,summaryRows.length,10).setValues(summaryRows.map(function(row){return row.map(safeCell_);}));}
-  } finally { lock.releaseLock(); }
 }
 function installHourlySummary() {
   if (!ScriptApp.getProjectTriggers().some(function(t){return t.getHandlerFunction()==='refreshRuns';})) ScriptApp.newTrigger('refreshRuns').timeBased().everyHours(1).create();
