@@ -1,7 +1,7 @@
-/* Static plinth beneath the stage. Feet stay just above this at y=397. */
+/* Both decorative panels sit behind the battle controls and banners. */
 .battle-hud-surface {
   position: absolute;
-  inset: 400px 0 0;
+  z-index: -1;
   pointer-events: none;
   border-top: 1px solid #6b4d73;
   box-shadow: inset 0 2px #100a1c, inset 0 3px #dbc2df13, 0 -1px 0 #1c1325;
@@ -12,3 +12,13 @@
     repeating-linear-gradient(90deg, transparent 0 88px, #170d2150 88px 90px, #af92af09 90px 91px),
     linear-gradient(#312044, #1c1129 78%, #160e21);
 }
+
+/* The stage opens at its artwork's upper edge (264 − 310/2 in Arena). */
+.battle-hud-surface--header {
+  inset: 0 0 auto;
+  height: 109px;
+  transform: scaleY(-1);
+}
+
+/* Feet stay just above the start of the lower panel at y=397. */
+.battle-hud-surface--footer { inset: 400px 0 0; }
