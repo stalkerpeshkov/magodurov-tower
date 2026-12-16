@@ -173,8 +173,8 @@ for(const floor of [80,90]) test('Modifier aggregates validated '+floor,()=>{
 });
 
 
-function codedSession(consent=true) {
-  const t=createTelemetry({version:'0.5.0',enabled:true});
+function codedSession(consent=true,version='0.5.0') {
+  const t=createTelemetry({version,enabled:true});
   if(consent)t.setPreference('enabled');
   return {t,r:new Run('mage',()=>0,t.observe),all:()=>t.queue.entries.map(e=>e.event)};
 }
@@ -218,10 +218,10 @@ test('0.5.0: consent gates code collection; no replay after revocation',()=>{
   assert.deepEqual(all().map(x=>x.type),['run_started']);
 });
 
-test('0.5.0: every effect produces valid start and finish including chosen items',()=>{
+for(const version of ['0.5.0','0.5.1'])test(version+': every spell produces valid start and finish including chosen items',()=>{
   const {context}=receiver();
   for(const code of codes) {
-    const {t,r,all}=codedSession();
+    const {t,r,all}=codedSession(true,version);
     t.activateCode(code,'found');
     applyCode(r,code,'found');
     if(r.state==='starter')assert.equal(chooseStarter(r,r.offers[0].id),true);

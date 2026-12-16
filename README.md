@@ -47,4 +47,4 @@
 
 <p align="center"><strong>4 героя · 35 предметов · 19 противников · 10 боссов · 5 локаций + 2 арены боссов</strong></p>
 
-<p align="center"><a href="https://t.me/MagodurovTowerBot?startapp"><strong>▶ Начать забег</strong></a> &nbsp; · &nbsp; <a href="CHANGELOG.md">0.5.0 «Нажми Enter для бессмертия» и история обновлений</a></p>
+<p align="center"><a href="https://t.me/MagodurovTowerBot?startapp"><strong>▶ Начать забег</strong></a> &nbsp; · &nbsp; <a href="CHANGELOG.md">0.5.1 — Стихии и заморозка, история обновлений</a></p>

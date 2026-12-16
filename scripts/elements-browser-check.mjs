@@ -30,7 +30,7 @@ try {
   });
   await open('?seed=42');
   await el('.version').waitFor();
-  assert.match(await el('.version').innerText(), /0.5.0 · ТЕСТ СТИХИЙ/);
+  assert.match(await el('.version').innerText(), /0\.5\.1 · ТЕСТ СТИХИЙ/);
   await shot('menu');
   // Normal entry point: no fixture, debug setup, rewards injected or attacks bypassed.
   await el('[data-action=play]').tap();
