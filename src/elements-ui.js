@@ -16,12 +16,12 @@ const snowflake = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" strok
 // Keep the two targets siblings: tapping a flake must never pick a reward.
 export function rewardOffer(run, item, index, body) {
   const reward = `<button type="button" class="reward-card reward-${item.rarity ?? item.tier ?? 'common'}" data-reward="${item.id}" data-reward-version="${run.rewardVersion}">${body}</button>`;
-  const locked = run.frozenId === item.id && run.state === 'reward';
+  const locked = run.canUnfreeze(index);
   if (!locked && !run.canFreeze(index)) return reward;
-  const label = locked ? `Карта сохранена: ${item.name}` : `Заморозить до следующего выбора: ${item.name}. Один раз за забег`;
+  const title = locked ? 'Снять заморозку' : 'Заморозить до следующего выбора';
   return `<div class="reward-offer${locked ? ' has-frost' : ''}">${reward}
     <button type="button" class="freeze-card" data-action="freeze" data-index="${index}" data-reward-version="${run.rewardVersion}"
-      aria-label="${label}" title="${label}" aria-pressed="${locked}" ${locked ? 'disabled' : ''}>${snowflake}</button>
+      aria-label="Заморозка: ${item.name}" title="${title}" aria-pressed="${locked}">${snowflake}</button>
   </div>`;
 }
 

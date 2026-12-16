@@ -220,6 +220,56 @@ test('Перенос проверяет вместимость, уникальн
   }
 });
 
+test('Отмена на том же экране возвращает попытку и позволяет выбрать другую снежинку', () => {
+  const run = offer(1);
+  const offers = run.offers;
+  const firstVersion = run.rewardVersion;
+  assert.ok(run.freeze(0, firstVersion));
+  const lockedVersion = run.rewardVersion;
+  assert.equal(run.unfreeze(0, firstVersion), false);
+  assert.equal(run.unfreeze(1, lockedVersion), false);
+  assert.ok(run.unfreeze(0, lockedVersion));
+  assert.equal(run.freezesRemaining, 1);
+  assert.equal(run.frozenId, null);
+  assert.equal(run.offers, offers);
+  assert.equal(run.chooseReward(offers[0].id, firstVersion), false);
+  assert.equal(run.rerollRewards(lockedVersion), false);
+  assert.equal(run.items.length, 0);
+  assert.equal(run.freeze(0, firstVersion), false);
+  assert.ok(run.freeze(1));
+  assert.equal(run.frozenId, offers[1].id);
+  assert.equal(run.unfreeze(1, lockedVersion), false);
+  assert.ok(run.rerollRewards());
+  assert.equal(run.frozenId, offers[1].id);
+  assert.equal(run.unfreeze(1, lockedVersion), false);
+  assert.ok(run.unfreeze(1));
+  assert.ok(run.freeze(1));
+  assert.equal(run.unfreeze(1, lockedVersion), false);
+  assert.equal(run.freezesRemaining, 0);
+});
+
+test('Отмена принесённой заморозки снимает защиту без возврата уже потраченной попытки', () => {
+  const run = offer(1);
+  assert.ok(run.freeze(0));
+  const id = run.frozenId;
+  const oldVersion = run.rewardVersion;
+  assert.ok(run.chooseReward(unlocked(run).id));
+  finish(run);
+  assert.equal(run.frozenId, id);
+  assert.equal(run.unfreeze(0, oldVersion), false);
+  assert.equal(run.canUnfreeze(0), true);
+  assert.ok(run.unfreeze(0));
+  assert.equal(run.offers[0].id, id);
+  assert.equal(run.items.includes(id), false);
+  assert.equal(run.freezesRemaining, 0);
+  assert.equal(run.frozenId, null);
+  assert.equal(run.freeze(0), false);
+  assert.equal(run.freeze(1), false);
+  assert.ok(run.rerollRewards());
+  assert.equal(ids(run).includes(id), false);
+  assert.equal(new Set(ids(run)).size, 3);
+});
+
 test('Стартовые и событийные награды не замораживаются; пропуски не теряют ожидающую карту', () => {
   const starter = build();
   applyCode(starter, codes.find(code => code.effects.choice), 'entered');

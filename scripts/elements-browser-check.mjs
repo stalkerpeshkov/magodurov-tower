@@ -32,6 +32,19 @@ try {
   await el('.version').waitFor();
   assert.match(await el('.version').innerText(), /0.5.0 · ТЕСТ СТИХИЙ/);
   await shot('menu');
+  // Normal entry point: no fixture, debug setup, rewards injected or attacks bypassed.
+  await el('[data-action=play]').tap();
+  await el('[data-action=start]').tap();
+  await frost.first().waitFor({ timeout: 25000 });
+  assert.equal(await reward.count(), 3);
+  const naturalIds = await reward.evaluateAll(cards => cards.map(card => card.dataset.reward));
+  await frost.first().tap();
+  assert.equal(await frost.getAttribute('aria-pressed'), 'true');
+  await frost.tap();
+  assert.equal(await frost.count(), 3);
+  assert.deepEqual(await reward.evaluateAll(cards => cards.map(card => card.dataset.reward)), naturalIds);
+  await frost.nth(1).tap();
+  assert.equal(await el('.has-frost [data-reward]').getAttribute('data-reward'), naturalIds[1]);
   await open('?seed=42&element_test=reward');
   await frost.first().waitFor();
   assert.equal(await el('button button').count(), 0);
@@ -45,10 +58,21 @@ try {
     assert.ok(box.width >= 44 && box.height >= 44, 'Touch target too small');
   }
   await shot('reward');
+  await frost.first().focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await frost.count(), 1);
+  assert.equal(await frost.getAttribute('aria-pressed'), 'true');
+  assert.equal(await frost.evaluate(b => b === document.activeElement), true);
+  await page.keyboard.press('Space');
+  assert.equal(await frost.count(), 3);
+  assert.equal(await frost.first().getAttribute('aria-pressed'), 'false');
+  assert.equal(await frost.first().evaluate(b => b === document.activeElement), true);
+  assert.equal(await page.evaluate(() => window.secretDebug.run().freezesRemaining), 1);
   await frost.nth(1).tap();
   assert.equal(await reward.count(), 3);
   assert.equal(await frost.count(), 1);
-  assert.equal(await frost.isDisabled(), true);
+  assert.equal(await frost.isEnabled(), true);
+  assert.equal(await frost.getAttribute('aria-pressed'), 'true');
   assert.equal(await el('.has-frost [data-reward]').getAttribute('data-reward'), 'hustle-socks');
   assert.deepEqual(await page.evaluate(() => {
     const r = window.secretDebug.run();
@@ -58,12 +82,18 @@ try {
   await el('[data-reward=elven-bread]').tap();
   await el('[data-action=inventory]').waitFor();
   await frost.waitFor({ timeout: 30000 });
-  assert.equal(await frost.isDisabled(), true);
+  assert.equal(await frost.isEnabled(), true);
+  assert.equal(await frost.getAttribute('aria-pressed'), 'true');
   assert.equal(await reward.count(), 3);
   await shot('returned');
   await el('[data-action=reroll]').tap();
   assert.equal(await el('.has-frost [data-reward]').getAttribute('data-reward'), 'hustle-socks');
   assert.equal(await reward.count(), 3);
+  await frost.tap();
+  assert.equal(await frost.count(), 0);
+  assert.equal(await el('.has-frost').count(), 0);
+  assert.equal(await el('[data-reward=hustle-socks]').evaluate(b => b === document.activeElement), true);
+  assert.equal(await page.evaluate(() => window.secretDebug.run().freezesRemaining), 0);
   await el('[data-reward=hustle-socks]').tap();
   await el('[data-action=inventory]').tap();
   await panel.waitFor();
@@ -89,7 +119,7 @@ try {
   await page.waitForFunction(() => window.secretDebug.run().floor === 10);
   assert.deepEqual(await selection(), ['breath', 'breath']);
   assert.deepEqual(errors, []);
-  console.log('Element UI: freeze, carry, reroll, next-battle selection, mobile layout passed.');
+  console.log('Element UI: undo + re-freeze, carry + release, reroll, next-battle selection, mobile layout passed.');
 } finally {
   await browser?.close();
   await server.close();

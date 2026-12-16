@@ -129,6 +129,10 @@ export class Run {
       this.activeLink = LINKS.find(link => linkAvailable(link, counts))?.id ?? null;
   }
   get frozenId() { return this.rewardLock?.id ?? null; }
+  canUnfreeze(index) {
+    const lock = this.rewardLock;
+    return Boolean(this.state === 'reward' && lock && lock.index === index && this.offers[index]?.id === lock.id);
+  }
   canFreeze(index) {
     if (this.state !== 'reward' || this.fortuneReward || this.freezesRemaining < 1 || !Number.isInteger(index)) return false;
     const item = this.offers[index];
@@ -139,6 +143,14 @@ export class Run {
     if (version !== this.rewardVersion || !this.canFreeze(index)) return false;
     this.rewardLock = { id: this.offers[index].id, index, carried: false };
     this.freezesRemaining--;
+    this.rewardVersion++;
+    return true;
+  }
+  unfreeze(index, version = this.rewardVersion) {
+    if (version !== this.rewardVersion || !this.canUnfreeze(index)) return false;
+    if (!this.rewardLock.carried) this.freezesRemaining++;
+    this.rewardLock = null;
+    this.rewardVersion++;
     return true;
   }
   get combatHero() {

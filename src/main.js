@@ -321,9 +321,12 @@ root.addEventListener('click', event => {
     }
     case 'freeze': {
       const index = Number(target.dataset.index);
-      if (screen === 'reward' && run.freeze(index, Number(target.dataset.rewardVersion))) {
+      const version = Number(target.dataset.rewardVersion);
+      const unfreeze = target.getAttribute('aria-pressed') === 'true';
+      if (screen === 'reward' && (unfreeze ? run.unfreeze(index, version) : run.freeze(index, version))) {
         render();
-        root.querySelectorAll('[data-reward]')[index]?.focus({ preventScroll: true });
+        const focus = root.querySelector(`[data-action=freeze][data-index="${index}"]`) ?? root.querySelectorAll('[data-reward]')[index];
+        focus?.focus({ preventScroll: true });
       }
       break;
     }
