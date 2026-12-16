@@ -11,6 +11,8 @@ import './battle-speed.css';
 import './mobile.css';
 import './journey.css';
 import './reroll.css';
+import './elements.css';
+import { itemTag, rewardOffer, elementPanel } from './elements-ui.js';
 import './succubus.css';
 import './enemy-details.css';
 import { enemyDetails } from './enemy-details.js';
@@ -62,7 +64,7 @@ function resize() { const scale = gameScale(); document.querySelector('#app').st
 window.addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); window.addEventListener('game-viewport-change', resize); resize(); setupTelegram();
 
 function rewardCardBody(item) {
-  return `<span class="reward-icon">${itemIcon(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">Цена: ${item.cost}</span>` : ''}<small>${item.joke}</small></span><span class="reward-arrow">›</span>`;
+  return `<span class="reward-symbol"><span class="reward-icon">${itemIcon(item.id)}</span>${itemTag(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">Цена: ${item.cost}</span>` : ''}<small>${item.joke}</small></span><span class="reward-arrow">›</span>`;
 }
 function render() {
   audio.scene(screen,run,paused || inventoryOpen);
@@ -71,7 +73,7 @@ function render() {
   const scene = arena();
   if (scene?.background) { scene.show(screen, run); scene.setBattleSpeed(screen === 'battle' ? battleSpeed : 1); }
   if (screen === 'menu') {
-    root.innerHTML = `${gear}<button class="spell-open" data-action="secrets">✧ Секреты${armed?" ✓":""}</button><button class="square fullscreen-button" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">⛶</button><button class="square blog" data-action="blog" aria-label="Открыть Telegram-блог">➤</button>${logo}<div class="menu-copy">У башни нет конца.<br>У твоей самоуверенности — есть.</div><div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button><section class="leaderboard"><div class="eyebrow">♛ &nbsp; ЛИДЕРЫ ЗА 24 ЧАСА</div><span class="trophy">${itemIcon('crown')}</span><p>В будущем тут будет<br>доска лидеров</p></section><button class="statistics-link" data-action="privacy">Игровая статистика</button>${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}</span></div></div>`;
+    root.innerHTML = `${gear}<button class="spell-open" data-action="secrets">✧ Секреты${armed?" ✓":""}</button><button class="square fullscreen-button" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">⛶</button><button class="square blog" data-action="blog" aria-label="Открыть Telegram-блог">➤</button>${logo}<div class="menu-copy">У башни нет конца.<br>У твоей самоуверенности — есть.</div><div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button><section class="leaderboard"><div class="eyebrow">♛ &nbsp; ЛИДЕРЫ ЗА 24 ЧАСА</div><span class="trophy">${itemIcon('crown')}</span><p>В будущем тут будет<br>доска лидеров</p></section><button class="statistics-link" data-action="privacy">Игровая статистика</button>${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}${import.meta.env.VITE_ELEMENT_TEST_BUILD === '1' ? '<b class="element-test-version"> · ТЕСТ СТИХИЙ</b>' : ''}</span></div></div>`;
   } else if (screen === 'intro') {
     root.innerHTML = introduction();
   } else if (screen === 'ascent') {
@@ -85,14 +87,14 @@ function render() {
   } else if (screen === 'random-event') {
     root.innerHTML=eventScreen(run);syncEventSound();watchSlot();
   } else if (screen === 'reward' || screen === 'event-reward') {
-    root.innerHTML = `<div class="overlay-page reward-page ${screen === 'event-reward' ? 'event-jackpot' : ''}"><span class="medallion">♛</span><span class="eyebrow">ЭТАЖ ${run.cleared} ${run.skippedFloor ? 'ПРОПУЩЕН' : 'ПРОЙДЕН'}</span><h1>${screen === 'event-reward' ? 'Любимчик башни' : run.skippedFloor ? 'Судьбу удалось обойти!' : run.isBoss ? 'Босс повержен!' : 'Жив? Держи подарок.'}</h1><p class="subheading">${screen === 'event-reward' ? 'Гоблин уволен. Автомат отправлен на проверку. Выбери одну легендарную награду!' : run.fortuneReward ? 'Улыбка фортуны: редкие и легендарные находки' : run.skippedFloor && run.isBoss ? 'Бой с боссом пропущен — легендарная награда гарантирована' : run.isBoss ? 'Легендарная награда гарантирована — выбери одну карточку' : run.cleared % 5 === 0 ? 'Особая находка! Выбери одну из трёх наград' : 'Выбери одно улучшение на этот забег'}</p>${rewardHealth({...run,hero:run.combatHero})}${effectStrip(run)}<div class="reward-list">${run.offers.map(item => `<button class="reward-card reward-${item.rarity ?? item.tier ?? 'common'}" data-reward="${item.id}" data-reward-version="${run.rewardVersion}">${rewardCardBody(item)}</button>`).join('')}</div><button class="reroll-button" data-action="reroll" data-reward-version="${run.rewardVersion}" ${screen !== 'event-reward' && run.availableRerolls ? '' : 'disabled'}><span class="reroll-icon" aria-hidden="true">↻</span><span>${run.effects.has('random_hates_you') && !run.isBoss ? 'РЭРОЛЛы временно недоступны' : run.availableRerolls ? `РЭРОЛЛ * х${run.availableRerolls}` : 'РЭРОЛЛов не осталось'}</span></button><p class="reroll-note">Запас общий для всех этажей этого забега</p><span class="reroll-status" role="status">Осталось рэроллов: ${run.availableRerolls}</span><p class="footnote">${run.items.includes('safety-textbook') ? 'Мультикласс: доступны предметы всех классов.' : 'Башня растёт. Надеемся, ты тоже.'}</p></div>`;
+    root.innerHTML = `<div class="overlay-page reward-page ${screen === 'event-reward' ? 'event-jackpot' : ''}"><span class="medallion">♛</span><span class="eyebrow">ЭТАЖ ${run.cleared} ${run.skippedFloor ? 'ПРОПУЩЕН' : 'ПРОЙДЕН'}</span><h1>${screen === 'event-reward' ? 'Любимчик башни' : run.skippedFloor ? 'Судьбу удалось обойти!' : run.isBoss ? 'Босс повержен!' : 'Жив? Держи подарок.'}</h1><p class="subheading">${screen === 'event-reward' ? 'Гоблин уволен. Автомат отправлен на проверку. Выбери одну легендарную награду!' : run.fortuneReward ? 'Улыбка фортуны: редкие и легендарные находки' : run.skippedFloor && run.isBoss ? 'Бой с боссом пропущен — легендарная награда гарантирована' : run.isBoss ? 'Легендарная награда гарантирована — выбери одну карточку' : run.cleared % 5 === 0 ? 'Особая находка! Выбери одну из трёх наград' : 'Выбери одно улучшение на этот забег'}</p>${rewardHealth({...run,hero:run.combatHero})}${effectStrip(run)}<div class="reward-list">${run.offers.map((item, i) => rewardOffer(run, item, i, rewardCardBody(item))).join('')}</div><button class="reroll-button" data-action="reroll" data-reward-version="${run.rewardVersion}" ${screen !== 'event-reward' && run.availableRerolls ? '' : 'disabled'}><span class="reroll-icon" aria-hidden="true">↻</span><span>${run.effects.has('random_hates_you') && !run.isBoss ? 'РЭРОЛЛы временно недоступны' : run.availableRerolls ? `РЭРОЛЛ * х${run.availableRerolls}` : 'РЭРОЛЛов не осталось'}</span></button><p class="reroll-note">Запас общий для всех этажей этого забега</p><span class="reroll-status" role="status">Осталось рэроллов: ${run.availableRerolls}</span><p class="footnote">${run.items.includes('safety-textbook') ? 'Мультикласс: доступны предметы всех классов.' : 'Башня растёт. Надеемся, ты тоже.'}</p></div>`;
   } else if (screen === 'second-chance') {
     root.innerHTML = secondChanceScreen(run, icon);
   } else if (screen === 'defeat') {
     root.innerHTML = `<div class="overlay-page defeat"><span class="medallion">☠</span><span class="eyebrow">ВЕЛИЧИЕ ОТМЕНЯЕТСЯ</span><h1>Башня оказалась выше.</h1><p class="subheading">${run.magic?'Забег с запретной магией':'Но ты хотя бы выглядел вызывающе.'}</p><div class="result"><span>ПРОЙДЕНО ЭТАЖЕЙ</span><strong>${run.cleared}</strong><p>${HEROES[run.heroId].name} · ${run.items.length} улучшений</p></div><button class="gold" data-action="retry">↻ &nbsp; ЕЩЁ ЗАБЕГ</button><button class="secondary" data-action="menu">В ГЛАВНОЕ МЕНЮ</button><p class="footnote">Результат не сохраняется. Позор — тоже.</p></div>`;
   }
   if (screen === 'battle' && inventoryOpen) {
-    root.insertAdjacentHTML('beforeend', inventoryScreen({...run,hero:run.combatHero}, itemIcon));
+    root.insertAdjacentHTML('beforeend', inventoryScreen(run, itemIcon));
     root.querySelector('[data-action=close-inventory]')?.focus({ preventScroll: true });
   }
 }
@@ -317,6 +319,22 @@ root.addEventListener('click', event => {
       if (healed) { audio.play('flask'); arena()?.heal(healed); updateHealth(); }
       break;
     }
+    case 'freeze': {
+      const index = Number(target.dataset.index);
+      if (screen === 'reward' && run.freeze(index, Number(target.dataset.rewardVersion))) {
+        render();
+        root.querySelectorAll('[data-reward]')[index]?.focus({ preventScroll: true });
+      }
+      break;
+    }
+    case 'select-link': {
+      const id = target.dataset.link;
+      if (inventoryOpen && screen === 'battle' && run.selectLink(id)) {
+        root.querySelector('.element-panel').outerHTML = elementPanel(run);
+        root.querySelector(`[data-link="${id}"]`)?.focus({ preventScroll: true });
+      }
+      break;
+    }
     case 'reroll': if (screen === 'reward' && run?.rerollRewards(Number(target.dataset.rewardVersion))) { audio.play('reroll'); render(); const button = root.querySelector('[data-action=reroll]'); (button.disabled ? root.querySelector('[data-reward]') : button)?.focus({ preventScroll: true }); } break;
     case 'speed': {
       if (screen !== 'battle' || transition) break;
@@ -415,7 +433,7 @@ window.addEventListener('game-background', () => { if ((screen === 'battle' && !
 window.addEventListener('pagehide', () => { if (run) telemetry.save(run); telemetry.flush(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && run) telemetry.save(run); else telemetry.flush(); });
 
-if(import.meta.env.DEV && !params.has('special'))void import('./random-events/dev.js').then(({installEventDevTools})=>installEventDevTools({getRun:()=>run,start,show:()=>{screen=run.state;transition=false;paused=false;render();}}));
+if(import.meta.env.DEV && import.meta.env.VITE_ELEMENT_TEST_BUILD !== '1' && !params.has('special'))void import('./random-events/dev.js').then(({installEventDevTools})=>installEventDevTools({getRun:()=>run,start,show:()=>{screen=run.state;transition=false;paused=false;render();}}));
 
 if (import.meta.env.DEV && ['80','90'].includes(params.get('special'))) {
   const hero=params.get('hero');
@@ -452,6 +470,17 @@ if (import.meta.env.DEV && params.has('vaitran')) {
 }
 
 if(import.meta.env.DEV){
+ if (params.get('element_test') === 'reward') {
+   run = new Run('barbarian', rng);
+   for (const id of ['axe', 'armor', 'boots', 'axe', 'heart', 'boots']) run.applyReward(REWARD_BY_ID[id]);
+   run.cleared = 6;
+   run.startFloor();
+   run.enemy.hp = 0;
+   run.completeFloor();
+   run.offers = ['elven-bread', 'hustle-socks', 'axe'].map(id => REWARD_BY_ID[id]);
+   screen = run.state;
+   render();
+ }
  window.secretDebug={
   clear:()=>{book.clear();armed=null;if(root.querySelector('#spell-form'))library()},
   run:()=>run,

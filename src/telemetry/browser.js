@@ -5,7 +5,7 @@ import { CONSENT_KEY } from './queue.js';
 export function browserTelemetry(version) {
   let storage;
   try { storage = window.localStorage; } catch { /* Storage is optional. */ }
-  const endpoint = import.meta.env.VITE_TELEMETRY_URL?.trim() ?? '';
+  const endpoint = import.meta.env.VITE_ELEMENT_TEST_BUILD === '1' ? '' : (import.meta.env.VITE_TELEMETRY_URL?.trim() ?? '');
   const telemetry = createTelemetry({version, endpoint, storage, enabled:productionTelemetryAllowed({
     production:import.meta.env.PROD, endpoint, location:window.location,
   })});
