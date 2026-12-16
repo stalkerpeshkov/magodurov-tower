@@ -30,11 +30,11 @@ export class Arena extends Phaser.Scene {
       const top = Math.floor(source.height * 0.52);
       texture.add('ground', 0, 0, top, source.width, source.height - top);
     }
-    this.battleFloor = this.add.image(180, 520, 'arena-laboratory', 'ground').setDisplaySize(360, 240).setVisible(false);
-    this.floorShade = this.add.graphics();
+    this.overlayFloor = this.add.image(180, 520, 'arena-laboratory', 'ground').setDisplaySize(360, 240).setVisible(false);
+    this.overlayFloorShade = this.add.graphics();
     for (let i = 0; i < 20; i++) {
-      this.floorShade.fillStyle(0x180d2b, 0.42 + i / 20 * 0.3);
-      this.floorShade.fillRect(0, 400 + i * 12, 360, 12);
+      this.overlayFloorShade.fillStyle(0x180d2b, 0.42 + i / 20 * 0.3);
+      this.overlayFloorShade.fillRect(0, 400 + i * 12, 360, 12);
     }
     if (CHARACTER_EFFECTS) {
       this.shadow1 = this.add.ellipse(88, 390, 104, 18, 0x100721, 0.7);
@@ -62,13 +62,15 @@ export class Arena extends Phaser.Scene {
     const fight = ['boss-intro', 'battle', 'reward', 'event-reward', 'second-chance', 'defeat'].includes(mode);
     this.background.setVisible(!fight);
     this.battleBackground.setVisible(fight);
-    this.battleFloor.setVisible(fight);
+    // Preserve the existing blurred backdrop for dialogs; the live battle HUD has its own static surface.
+    const backdrop = fight && mode !== 'battle';
+    this.overlayFloor.setVisible(backdrop);
     if (fight) {
       const texture = run?.location?.texture ?? 'arena-laboratory';
       this.battleBackground.setTexture(texture, '__BASE');
-      this.battleFloor.setTexture(texture, 'ground');
+      if (backdrop) this.overlayFloor.setTexture(texture, 'ground');
     }
-    this.floorShade.setVisible(fight);
+    this.overlayFloorShade.setVisible(backdrop);
     this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
     this.enemySprite.setTexture(menu ? 'mage' : run?.enemyId ?? 'mushroom').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
     // Герои нарисованы вправо, враги — влево. Маг в меню смотрит на Варвара.
