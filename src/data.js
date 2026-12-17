@@ -18,6 +18,10 @@ export const ENEMIES = [
   { id: 'sarcastic-kim', name: 'Еxxчий Ким', rarity: 'rare', weight: 0.2, minFloor: 16, spriteSize: 191, spriteX: 262, stats: { maxHp: 90, attack: 11, defense: 2, speed: 0.7 } },
   { id: 'lady-pronhabl', name: 'Госпожа Пронхабл', rarity: 'rare', weight: 0.2, minFloor: 16, spriteSize: 191, spriteX: 262, stats: { maxHp: 96, attack: 10, defense: 3, speed: 0.8 } },
   { id: 'irkutsk-seal', name: 'Иркутский тюлень', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
+  { id: 'madame-kandibober', name: 'Мадам Кандибобер', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
+  { id: 'omsk-bird', name: 'Омская птица', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
+  { id: 'stump-tollkeeper', name: 'Сборщик косарей', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
+  { id: 'district-duo', name: 'Эксперты с района', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'goblin-padla', name: 'Гоблин-падла', minFloor: 31, spriteSize: 187, spriteX: 262, skillName: 'Подлый удар', mechanic: 'Начинает бой с одной быстрой атаки, затем атакует с обычной скоростью.', ability: { kind: 'ambush' }, stats: { maxHp: 64, attack: 7, defense: 2, speed: 1.1 } },
   { id: 'spiked-hedgehog', name: 'Бронежопый шипастик', rarity: 'rare', weight: 0.2, minFloor: 31, spriteSize: 185, spriteX: 262, skillName: 'Колючий ответ', mechanic: 'Возвращает 20% фактически потерянного HP. Общий ответ за одну атаку героя ограничен собственной атакой шипастика до брони. Мультикаст делит этот лимит. Броня и уклонение работают, вампиризм разрешён.', ability: { kind: 'thorns', rate: 0.2 }, stats: { maxHp: 104, attack: 10, defense: 7, speed: 0.5 } },
   { id: 'pharmacy-narcomage', name: 'Аптечный наркомаг', minFloor: 31, spriteSize: 191, spriteX: 262, skillName: 'Экстренная микстура', mechanic: 'Один раз восстанавливает 30% максимального HP, если пережил попадание и здоровье стало ниже 25%. Смертельный удар лечение не запускает.', ability: { kind: 'emergency-heal', threshold: 0.25, healRate: 0.3 }, stats: { maxHp: 80, attack: 9, defense: 2, speed: 0.8 } },
@@ -150,6 +154,9 @@ export const FLOORS = [
   { name: 'Грибные катакомбы', frame: 2, texture: 'arena-catacombs' },
   { name: 'Земли Мияд-Заки', frame: 3, texture: 'arena-miyad-zaki' },
   { name: 'Черная бездна', frame: 4, texture: 'arena-black-abyss' },
+  { name: 'Грибная оранжерея', frame: 7, texture: 'arena-mushroom-greenhouse', battleWidth: 372 },
+  { name: 'Часовая кишка', frame: 8, texture: 'arena-clockwork', battleWidth: 410 },
+  { name: 'Затопленный архив', frame: 9, texture: 'arena-flooded-archive', battleWidth: 372 },
 ];
 export const ALL_FLOORS = [
   ...FLOORS,

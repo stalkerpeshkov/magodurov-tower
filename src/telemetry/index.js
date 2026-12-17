@@ -21,8 +21,8 @@ export function productionTelemetryAllowed({production, endpoint, location}) {
 export function createTelemetry({version, enabled = false, endpoint = '', storage, fetcher = globalThis.fetch?.bind(globalThis), now = Date.now, makeId = uuid, schedule, cancel} = {}) {
   let preference = readStored(storage, CONSENT_KEY, 'pending');
   if (!['enabled','disabled'].includes(preference)) preference = 'pending';
-  const schemaVersion=['0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.5','0.4.6','0.4.7','0.5.0','0.5.1'].includes(version)?2:1;
-  const supportsCodes = ['0.5.0','0.5.1'].includes(version);
+  const schemaVersion=['0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.5','0.4.6','0.4.7','0.5.0','0.5.1','0.5.2'].includes(version)?2:1;
+  const supportsCodes = ['0.5.0','0.5.1','0.5.2'].includes(version);
   let activation = null;
   const validSpell = code => typeof code?.id === 'string' && Number.isInteger(code.rank) &&
     telemetryCatalog.spellRanks[code.id] === code.rank;

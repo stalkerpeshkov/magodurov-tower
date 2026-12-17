@@ -2,7 +2,15 @@ import Phaser from 'phaser';
 import { CHARACTER_IDS, ENVIRONMENT_IDS, artUrl } from './art.js';
 import { ActorContrast } from './actor-contrast.js';
 import { CHARACTER_EFFECTS } from './visual-settings.js';
-import { renderDensity, fitSprite } from './render-layout.js';
+import { renderDensity, fitSprite, spriteAnchor } from './render-layout.js';
+
+// Effect origins on the unflipped hero art: arrow tip, staff crystal, ring light, axe edge.
+const HERO_ATTACK_ANCHORS = {
+  archer: [0.934, 0.366],
+  mage: [0.845, 0.165],
+  succubus: [0.838, 0.135],
+  barbarian: [0.492, 0.158],
+};
 
 export class Arena extends Phaser.Scene {
   constructor() { super('Arena'); this.mode = 'menu'; }
@@ -67,14 +75,14 @@ export class Arena extends Phaser.Scene {
     this.overlayFloor.setVisible(backdrop);
     if (fight) {
       const texture = run?.location?.texture ?? 'arena-laboratory';
-      this.battleBackground.setTexture(texture, '__BASE');
+      this.battleBackground.setTexture(texture, '__BASE').setDisplaySize(run?.location?.battleWidth ?? 448, 310);
       if (backdrop) this.overlayFloor.setTexture(texture, 'ground');
     }
     this.overlayFloorShade.setVisible(backdrop);
     this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
     this.enemySprite.setTexture(menu ? 'mage' : run?.enemyId ?? 'mushroom').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
     // Герои нарисованы вправо, враги — влево. Маг в меню смотрит на Варвара.
-    this.enemySprite.setFlipX(menu);
+    this.enemySprite.setFlipX(menu || this.enemySprite.texture.key === 'madame-kandibober');
     fitSprite(this.heroSprite, menu ? 242 : 211);
     const enemySize = menu ? 230 : run?.enemyPresentation?.size ?? (run?.isBoss ? 215 : 191);
     fitSprite(this.enemySprite, enemySize);
@@ -125,19 +133,47 @@ export class Arena extends Phaser.Scene {
       this.time.delayedCall(140, () => target.clearTint());
     }
     const magical = ['mage', 'succubus', 'fairy-support', 'lady-pronhabl', 'pharmacy-narcomage', 'doctor-malakhrenov', 'boss-fungal-pope', 'boss-necro-auditor', 'boss-folika', 'boss-vaitran'].includes(attacker.texture.key);
-    if (ranged) {
-      const arrow = this.add.graphics().setPosition(startX + direction * 35, 293).setDepth(3).setName('archer-arrow');
-      arrow.lineStyle(3, 0x21152d); arrow.lineBetween(-direction * 16, 0, direction * 14, 0);
-      arrow.lineStyle(1, 0xe5e8cd); arrow.lineBetween(-direction * 16, -1, direction * 14, -1);
-      arrow.fillStyle(0xd4ed83); arrow.fillTriangle(direction * 20, 0, direction * 11, -4, direction * 11, 4);
-      arrow.lineStyle(2, 0x9fc74d); arrow.lineBetween(-direction * 14, 0, -direction * 20, -4); arrow.lineBetween(-direction * 14, 0, -direction * 20, 4);
-      this.tweens.add({ targets: arrow, x: targetX, duration: 160, onComplete: () => arrow.destroy() });
-    } else if (attacker.texture.key === 'succubus') {
-      const heart = this.add.text(startX + direction * 35, 293, '♥', { fontFamily: 'Arial', fontSize: '25px', color: '#ff72bd', stroke: '#4b163f', strokeThickness: 3 }).setOrigin(0.5).setDepth(3).setName('succubus-heart');
-      this.tweens.add({ targets: heart, x: targetX, duration: 180, onComplete: () => heart.destroy() });
+    const heroAnchor = heroAttack && HERO_ATTACK_ANCHORS[attacker.texture.key];
+    const launch = heroAnchor ? spriteAnchor(attacker, ...heroAnchor) : null;
+    const impactY = launch ? target.y - target.displayHeight * 0.55 : 302;
+    const sparks = () => {
+      for (let i = 0; i < 5; i++) {
+        const spark = this.add.rectangle(targetX, impactY, 3, 3, magical ? 0xe1b1ff : 0xffdc93).setDepth(4);
+        this.tweens.add({ targets: spark, x: targetX + Phaser.Math.Between(-30, 30), y: impactY + Phaser.Math.Between(-40, 10), alpha: 0, duration: 320, onComplete: () => spark.destroy() });
+      }
+    };
+    const travel = (effect, duration, extra = {}) => this.tweens.add({
+      targets: effect, x: targetX, y: impactY, duration, ...extra,
+      onComplete: () => { effect.destroy(); sparks(); },
+    });
+
+    if (ranged && launch) {
+      const facing = attacker.flipX ? Math.PI : 0;
+      const aim = facing + Math.atan((impactY - launch.y) / (targetX - launch.x || 1));
+      const arrow = this.add.graphics().setPosition(launch.x, launch.y).setRotation(facing).setDepth(3).setName('archer-arrow');
+      arrow.lineStyle(3, 0x21152d); arrow.lineBetween(-36, 0, -6, 0);
+      arrow.lineStyle(1, 0xe5e8cd); arrow.lineBetween(-36, -1, -6, -1);
+      arrow.fillStyle(0xd4ed83); arrow.fillTriangle(0, 0, -9, -4, -9, 4);
+      arrow.lineStyle(2, 0x9fc74d); arrow.lineBetween(-34, 0, -40, -4); arrow.lineBetween(-34, 0, -40, 4);
+      travel(arrow, 160, { rotation: aim });
+    } else if (attacker.texture.key === 'succubus' && launch) {
+      const heart = this.add.text(launch.x, launch.y, '♥', { fontFamily: 'Arial', fontSize: '25px', color: '#ff72bd', stroke: '#4b163f', strokeThickness: 3 }).setOrigin(0.5).setDepth(3).setName('succubus-heart');
+      travel(heart, 180);
     } else if (magical) {
-      const orb = this.add.circle(startX + direction * 35, 293, 8, attacker.texture.key === 'boss-folika' ? 0xff315e : 0xc983ff).setStrokeStyle(3, 0xffe1ff).setDepth(3);
-      this.tweens.add({ targets: orb, x: targetX, duration: 180, onComplete: () => orb.destroy() });
+      const orb = this.add.circle(launch?.x ?? startX + direction * 35, launch?.y ?? 293, 8, attacker.texture.key === 'boss-folika' ? 0xff315e : 0xc983ff).setStrokeStyle(3, 0xffe1ff).setDepth(3);
+      if (launch) travel(orb.setName('mage-orb'), 180);
+      else {
+        this.tweens.add({ targets: orb, x: targetX, duration: 180, onComplete: () => orb.destroy() });
+        sparks();
+      }
+    } else if (launch) {
+      // The leading edge of the axe sweep starts on the painted blade, then reaches the target.
+      const sweep = this.add.graphics().setPosition(launch.x, launch.y).setAngle(-32).setDepth(3).setName('barbarian-sweep');
+      sweep.lineStyle(6, 0xffd77b, 0.95);
+      sweep.beginPath(); sweep.arc(-32, 0, 29, -0.85, 0.85); sweep.strokePath();
+      sweep.lineStyle(2, 0xfff3c6, 1);
+      sweep.beginPath(); sweep.arc(-32, 0, 32, -0.85, 0.85); sweep.strokePath();
+      travel(sweep, 155, { angle: 15, alpha: 0.55, ease: 'Cubic.easeIn' });
     } else {
       const slash = this.add.graphics().setDepth(3);
       slash.lineStyle(6, 0xffd77b, 0.95);
@@ -145,10 +181,7 @@ export class Arena extends Phaser.Scene {
       slash.lineStyle(2, 0xfff3c6, 1);
       slash.beginPath(); slash.arc(targetX - direction * 20, 305, 48, -1.1, 1.1); slash.strokePath();
       this.tweens.add({ targets: slash, alpha: 0, duration: 230, onComplete: () => slash.destroy() });
-    }
-    for (let i = 0; i < 5; i++) {
-      const spark = this.add.rectangle(targetX, 302, 3, 3, magical ? 0xe1b1ff : 0xffdc93).setDepth(4);
-      this.tweens.add({ targets: spark, x: targetX + Phaser.Math.Between(-30, 30), y: 302 + Phaser.Math.Between(-40, 10), alpha: 0, duration: 320, onComplete: () => spark.destroy() });
+      sparks();
     }
     const label = event.damage === 0 && event.absorbed ? 'ЩИТ' : `−${event.damage}${event.critical ? ' КРИТ!' : event.heavy ? '!' : ''}`;
     const textY = 248 - ((event.comboIndex ?? 1) - 1) * 27;

@@ -20,10 +20,10 @@ function training(r) {
   return r;
 }
 test('Семь новых врагов открываются строго с 31/51/71, боссов не заменяют',()=>{
-  assert.equal(fresh.length,7);assert.equal(ENEMIES.length,19);
+  assert.equal(fresh.length,7);assert.equal(ENEMIES.length,23);
   for(const e of fresh){assert.ok(!enemiesForFloor(e.minFloor-1).includes(e));assert.ok(enemiesForFloor(e.minFloor).includes(e));}
-  assert.equal(enemiesForFloor(30).length,12);assert.equal(enemiesForFloor(31).length,15);
-  assert.equal(enemiesForFloor(51).length,17);assert.equal(enemiesForFloor(71).length,19);
+  assert.equal(enemiesForFloor(30).length,16);assert.equal(enemiesForFloor(31).length,19);
+  assert.equal(enemiesForFloor(51).length,21);assert.equal(enemiesForFloor(71).length,23);
   for(const floor of [30,40,50,60,70,100,650]){const r=new Run('mage');r.cleared=floor-1;r.startFloor();assert.equal(r.enemyId,bossForFloor(floor).id);}
 });
 test('С 31-го редкие враги не идут подряд; второй шанс сохраняет того же врага',()=>{

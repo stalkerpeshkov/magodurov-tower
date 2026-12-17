@@ -218,7 +218,7 @@ test('0.5.0: consent gates code collection; no replay after revocation',()=>{
   assert.deepEqual(all().map(x=>x.type),['run_started']);
 });
 
-for(const version of ['0.5.0','0.5.1'])test(version+': every spell produces valid start and finish including chosen items',()=>{
+for(const version of ['0.5.0','0.5.1','0.5.2'])test(version+': every spell produces valid start and finish including chosen items',()=>{
   const {context}=receiver();
   for(const code of codes) {
     const {t,r,all}=codedSession(true,version);

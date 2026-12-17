@@ -11,3 +11,11 @@ export function fitSprite(sprite, width, height = width) {
   sprite.setScale(scale);
   return sprite;
 }
+
+// Normalized on the unflipped source image; Phaser stores the origin in texture pixels.
+export function spriteAnchor(sprite, u, v) {
+  return sprite.getWorldTransformMatrix().transformPoint(
+    sprite.width * (sprite.flipX ? 1 - u : u) - sprite.displayOriginX,
+    sprite.height * (sprite.flipY ? 1 - v : v) - sprite.displayOriginY
+  );
+}

@@ -86,7 +86,7 @@
 ## 0.5.0: run modes (schema 2)
 
 Deploy Code.gs and Catalog.gs together and run setupTelemetry() before enabling the 0.5.0 client.
-Events retains the existing columns. The JSON snapshot for every 0.5.0 or 0.5.1 event has run_mode
+Events retains the existing columns. The JSON snapshot for every 0.5.0–0.5.2 event has run_mode
 (normal or cheat), cheat_code_active (boolean), cheat_code_id (internal ID), cheat_code_rarity
 (rank 0–4), and cheat_code_source (found or entered). The last three are null for normal runs.
 The existing run_started snapshot includes initial hero stats and items after all starter choices;

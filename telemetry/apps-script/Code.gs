@@ -85,7 +85,7 @@ function validateMode_(x) {
 }
 function validate_(x, now) {
   var c = TELEMETRY_CATALOG;
-  var v2=x.schema_version===2, modes=['0.5.0','0.5.1'].indexOf(x.game_version)>=0;
+  var v2=x.schema_version===2, modes=['0.5.0','0.5.1','0.5.2'].indexOf(x.game_version)>=0;
   var modeKeys=modes?['run_mode','cheat_code_id','cheat_code_rarity','cheat_code_source','cheat_code_active']:[];
   if(modes && x.type==='secret_code_discovered')modeKeys.push('discovery');
   exact_(x, ['schema_version','event_id','run_id','seq','type','game_version','started_at','occurred_at','duration_ms','active_ms','simulation_ms','hero_id','cleared','floor','state','enemy_id','location_id','hero','equipment','items','consumables','consumables_used','counters','enemies','finish_reason'].concat(v2?['random_event','effects']:[],modeKeys));

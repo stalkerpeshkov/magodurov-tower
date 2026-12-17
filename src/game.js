@@ -214,7 +214,22 @@ export class Run {
     this.enemy.damageMultiplier = this.hero.enemyDamageMultiplier;
     this.enemy.weakened = this.items.includes('bowel-curse');
     scaleEnemy(this.enemy, this.floor, this.isBoss, BALANCE);
-    this.location = this.isBoss ? ALL_FLOORS.find(floor => floor.texture === this.boss.arena) : pick(FLOORS, this.rng);
+    if (this.isBoss) {
+      this.location = ALL_FLOORS.find(floor => floor.texture === this.boss.arena);
+    } else {
+      // Preserve the combat RNG draw count even when the location doesn't change.
+      const roll = this.rng();
+      const block = Math.floor((this.floor - 1) / 10);
+      if (this.arenaBlock !== block) {
+        if (!this.arenaBag?.length) this.arenaBag = [...FLOORS];
+        const eligible = this.arenaBag.filter(arena => arena !== this.blockArena);
+        const pool = eligible.length ? eligible : this.arenaBag;
+        this.blockArena = pool[Math.floor(roll * pool.length)];
+        this.arenaBag = this.arenaBag.filter(arena => arena !== this.blockArena);
+        this.arenaBlock = block;
+      }
+      this.location = this.blockArena;
+    }
     this.enemyStart = { ...this.enemy };
     this.resetCombat();
     this.emit('floor_started');

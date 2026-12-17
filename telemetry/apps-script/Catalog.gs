@@ -131,6 +131,10 @@ var TELEMETRY_CATALOG = {
     "sarcastic-kim",
     "lady-pronhabl",
     "irkutsk-seal",
+    "madame-kandibober",
+    "omsk-bird",
+    "stump-tollkeeper",
+    "district-duo",
     "boss-false-king",
     "boss-fungal-pope",
     "boss-necro-auditor",
@@ -168,7 +172,10 @@ var TELEMETRY_CATALOG = {
     "arena-miyad-zaki",
     "arena-black-abyss",
     "arena-todd",
-    "arena-keeper"
+    "arena-keeper",
+    "arena-mushroom-greenhouse",
+    "arena-clockwork",
+    "arena-flooded-archive"
   ],
   "equipment": {
     "barbarian": [
@@ -200,7 +207,8 @@ var TELEMETRY_CATALOG = {
     "0.4.6",
     "0.4.7",
     "0.5.0",
-    "0.5.1"
+    "0.5.1",
+    "0.5.2"
   ],
   "heroFields": [
     "hp",
