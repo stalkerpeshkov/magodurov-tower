@@ -1,0 +1,25 @@
+.leaderboard.personal{display:flex;flex-direction:column;align-items:stretch;justify-content:center;width:100%;gap:7px;font:600 11px Rubik,Arial;color:#532740;text-transform:none}
+.personal .best-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 9px;font-size:10px}
+.best-grid span,.run-totals span{display:flex;justify-content:space-between}
+.best-grid b{color:#922649}
+.personal strong{align-self:center;padding:5px 13px;border-radius:10px;background:#542640;color:#ffe5a1}
+.archive,.archive.recap{position:absolute;inset:0;z-index:99;background:linear-gradient(#301c40f7,#21182bfa);display:flex;flex-direction:column;gap:7px;padding:23px 16px 17px;text-align:center;color:#ffe3a3;font:13px Rubik,Arial}
+.archive h2,.archive h3{margin:0;color:#ffda85}
+.archive h2{font-size:22px}
+.archive small{color:#efcde9;font-size:11px}
+.archive .secondary{flex:none;height:44px}
+.archive .result{flex:none;height:131px;padding:24px 15px 16px;margin:0}
+.archive .result>strong{font-size:42px}
+.archive .result p{font-size:10px}
+.history-scroll{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#b178a5 #24172f}
+.history-scroll *{touch-action:pan-y}
+.history-scroll article,.score-table,.run-totals{border:1px solid #885d87;background:#462e50;color:#f7def0;border-radius:9px;text-align:left;padding:10px;margin-bottom:6px;line-height:1.45}
+.history-scroll .earned{border-color:#ffcc72;color:#ffe6a2;background:#653952}
+.score-table{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;text-align:right}
+.score-table :nth-child(3n+1){text-align:left}
+.score-table b,.run-totals b{color:#ffd57f}
+.run-totals,.loot-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;font-size:11px}
+.loot-grid{gap:6px;padding-top:7px;color:#fbe4ea}
+.loot-grid span{display:flex;align-items:center;gap:5px;text-align:left;background:#412a4b;border-radius:7px;padding:4px}
+.loot-grid .item-art{width:31px;height:31px;flex:none;object-fit:contain}
+.loot-grid b{color:#ffd173}

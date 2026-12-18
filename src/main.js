@@ -1,3 +1,7 @@
+import {createBook,summary} from './records.js';
+import './records.css';
+const journal=createBook();
+let recap=journal.track();
 import { portraitStyle } from './portraits.js';
 import appPackage from '../package.json';
 import './style.css';
@@ -74,7 +78,7 @@ function render() {
   const scene = arena();
   if (scene?.background) { scene.show(screen, run); scene.setBattleSpeed(screen === 'battle' ? battleSpeed : 1); }
   if (screen === 'menu') {
-    root.innerHTML = `${gear}<button class="spell-open" data-action="secrets">✧ Секреты${armed?" ✓":""}</button><button class="square fullscreen-button" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">⛶</button><button class="square blog" data-action="blog" aria-label="Открыть Telegram-блог">➤</button>${logo}<div class="menu-copy">У башни нет конца.<br>У твоей самоуверенности — есть.</div><div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button><section class="leaderboard"><div class="eyebrow">♛ &nbsp; ЛИДЕРЫ ЗА 24 ЧАСА</div><span class="trophy">${itemIcon('crown')}</span><p>В будущем тут будет<br>доска лидеров</p></section><button class="statistics-link" data-action="privacy">Игровая статистика</button>${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}${import.meta.env.VITE_ELEMENT_TEST_BUILD === '1' ? '<b class="element-test-version"> · ТЕСТ СТИХИЙ</b>' : ''}</span></div></div>`;
+    root.innerHTML = `${gear}<button class="spell-open" data-action="secrets">✧ Секреты${armed?" ✓":""}</button><button class="square fullscreen-button" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">⛶</button><button class="square blog" data-action="blog" aria-label="Открыть Telegram-блог">➤</button>${logo}<div class="menu-copy">У башни нет конца.<br>У твоей самоуверенности — есть.</div><div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button>${journal.menu()}<button class="statistics-link" data-action="privacy">Игровая статистика</button>${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}${import.meta.env.VITE_ELEMENT_TEST_BUILD === '1' ? '<b class="element-test-version"> · ТЕСТ СТИХИЙ</b>' : ''}</span></div></div>`;
   } else if (screen === 'intro') {
     root.innerHTML = introduction();
   } else if (screen === 'ascent') {
@@ -92,7 +96,7 @@ function render() {
   } else if (screen === 'second-chance') {
     root.innerHTML = secondChanceScreen(run, icon);
   } else if (screen === 'defeat') {
-    root.innerHTML = `<div class="overlay-page defeat"><span class="medallion">☠</span><span class="eyebrow">ВЕЛИЧИЕ ОТМЕНЯЕТСЯ</span><h1>Башня оказалась выше.</h1><p class="subheading">${run.magic?'Забег с запретной магией':'Но ты хотя бы выглядел вызывающе.'}</p><div class="result"><span>ПРОЙДЕНО ЭТАЖЕЙ</span><strong>${run.cleared}</strong><p>${HEROES[run.heroId].name} · ${run.items.length} улучшений</p></div><button class="gold" data-action="retry">↻ &nbsp; ЕЩЁ ЗАБЕГ</button><button class="secondary" data-action="menu">В ГЛАВНОЕ МЕНЮ</button><p class="footnote">Результат не сохраняется. Позор — тоже.</p></div>`;
+    root.innerHTML = summary(run,recap,itemIcon,journal.note());
   }
   if (screen === 'battle' && inventoryOpen) {
     root.insertAdjacentHTML('beforeend', inventoryScreen(run, itemIcon));
@@ -235,7 +239,8 @@ function launch(){
 }
 function start(code=null){
  if(run)telemetry.finish(run,'restarted');
- run=new Run(chosenHero,rng,telemetry.observe);
+ recap=journal.track();
+ run=new Run(chosenHero,rng,(...args)=>{ telemetry.observe(...args); recap.observe(...args); });
  armed=null;
  if(code){
    const entry=book.known.get(code.id);
@@ -311,6 +316,8 @@ root.addEventListener('click', event => {
     case 'event-skip': if(run?.randomEvents.skip()){audio.duck(1);nextFloor(true);}break;
     case 'event-continue': if(run?.randomEvents.continue()){audio.duck(1);nextFloor(true);}break;
     case 'event-sound': audio.toggle();syncEventSound();break;
+    case 'records': root.innerHTML=journal.panel(); break;
+    case 'records-close': render(); break;
     case 'privacy': if (screen === 'battle') { paused = true; render(); } if (!root.querySelector('.privacy-overlay')) { root.insertAdjacentHTML('beforeend', statisticsSettings(telemetry)); root.querySelector('.privacy-panel button')?.focus(); } break;
     case 'privacy-close': root.querySelector('.privacy-overlay')?.remove(); root.querySelector('[data-action=privacy]')?.focus(); break;
     case 'telemetry-on': case 'telemetry-off': telemetry.setPreference(target.dataset.action === 'telemetry-on' ? 'enabled' : 'disabled'); render(); notify(target.dataset.action === 'telemetry-on' ? 'Статистика включена со следующего забега.' : 'Статистика отключена. Местная очередь удалена.'); break;
@@ -370,12 +377,13 @@ root.addEventListener('click', event => {
       break;
     case 'menu': if (run) telemetry.finish(run, 'menu_exit'); screen = 'menu'; run = null; transition = false; render(); break;
     case 'pause': paused = !paused; render(); break;
-    case 'retreat': if(run.modifiers) run.finishCombatStats('retreat'); else run.finishStars('retreat'); telemetry.finish(run, 'retreat'); run.state = 'defeat'; screen = 'defeat'; render(); break;
+    case 'retreat': recap.observe('retreat',{},run); if(run.modifiers) run.finishCombatStats('retreat'); else run.finishStars('retreat'); telemetry.finish(run, 'retreat'); run.state = 'defeat'; screen = 'defeat'; render(); break;
   }
 });
 game.events.on('arena-ready', () => { if (!root.querySelector('.spells')) render(); });
 game.events.on('game-step', delta => {
   if (screen !== 'battle' || paused || document.hidden || transition || inventoryOpen) return;
+  recap.seconds+=Math.min(delta,0.1);
   telemetry.frame(run, Math.min(delta, 0.1), Math.min(delta, 0.1) * battleSpeed);
   const events = run.tick(Math.min(delta, 0.1) * battleSpeed);
   for (const event of events) {

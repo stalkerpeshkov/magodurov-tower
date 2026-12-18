@@ -47,4 +47,4 @@
 
 <p align="center"><strong>4 героя · 35 предметов · 23 противника · 10 боссов · 8 локаций + 2 арены боссов</strong></p>
 
-<p align="center"><a href="https://t.me/MagodurovTowerBot?startapp"><strong>▶ Начать забег</strong></a> &nbsp; · &nbsp; <a href="CHANGELOG.md">0.5.2 — Мемы, фиксы та задники, история обновлений</a></p>
+<p align="center"><a href="https://t.me/MagodurovTowerBot?startapp"><strong>▶ Начать забег</strong></a> &nbsp; · &nbsp; <a href="CHANGELOG.md">0.6.0 — Есть чем похвастаться, история обновлений</a></p>

@@ -1,0 +1,84 @@
+import { HEROES } from './data.js'
+import { inventoryStacks } from './inventory.js'
+
+const key = 'magodurov.records.v1'
+const awards = [
+  ['first','Первый блин','Погибни до 10-го этажа.', (r,s)=>s.dead && r.floor<10],
+  ['solo','Я сам','Пройди 50 этажей без второго шанса.', r=>r.cleared>=50 && !r.secondChanceUsed],
+  ['sober','Трезвенник','Пройди 30 этажей без фласки.', (r,s)=>r.cleared>=30 && !s.flasks],
+  ['loot','Синдром Плюшкина','Собери 20 разных наград.', r=>new Set(r.items).size>=20],
+  ['platinum','Платина','Победи Вайтрана Тартаровича.', r=>r.defeatedBosses.has('boss-vaitran')],
+  ['edition','Ещё одно переиздание','Победи Тодда Говардовича.', r=>r.defeatedBosses.has('boss-todd')],
+  ['patch','Это не баг','Победи Хранителя запретного патча.', r=>r.defeatedBosses.has('boss-patch-keeper')],
+  ['outside','650 причин выйти на улицу','Доберись до 650-го этажа.', r=>r.floor>=650]
+]
+export function createBook(storage=()=>localStorage){
+  let data={}, temporary=false
+  try { data=JSON.parse(storage().getItem(key)) || {} } catch { temporary=true }
+  const scores = {}
+  for(const mode of ['plain','magic']){
+    scores[mode]={}
+    for(const id of Object.keys(HEROES)){
+      const value=data[mode]?.[id]
+      scores[mode][id]=Number.isSafeInteger(value)&&value>0?value:0
+    }
+  }
+  const unlocked=new Set(awards.map(a=>a[0]).filter(id=>Array.isArray(data.awards)&&data.awards.includes(id)))
+  function save(){
+    try { storage().setItem(key,JSON.stringify({...scores,awards:[...unlocked]})); temporary=false }
+    catch { temporary=true }
+  }
+  function track(){
+    const s={dealt:0,taken:0,healed:0,bosses:0,skips:0,flasks:0,seconds:0,newAwards:[]}
+    function update(r){
+      const board=scores[r.magic?'magic':'plain']
+      let changed=false
+      if(r.cleared>board[r.heroId]){
+        board[r.heroId]=r.cleared
+        s.record=changed=true
+      }
+      if(!r.magic) for(const [id,name,,test] of awards){
+        if(!unlocked.has(id)&&test(r,s)){
+          unlocked.add(id)
+          s.newAwards.push(name)
+          changed=true
+        }
+      }
+      if(changed)save()
+    }
+    s.observe=(type,d,r)=>{
+      if(type==='hit') s[d.from==='hero'?'dealt':'taken']+=d.damage
+      if(type==='healing'||type==='revived'){
+        s.healed+=d.amount
+        if(d.source==='flask')s.flasks++
+      }
+      if(type==='floor_cleared'&&r.isBoss) s[d.skipped?'skips':'bosses']++
+      if(type==='defeat')s.dead=true
+      if(['floor_started','floor_cleared','defeat','retreat'].includes(type))update(r)
+    }
+    return s
+  }
+  const note=()=>temporary?'Хранилище недоступно · только до закрытия игры':'Сохранено на этом устройстве'
+  function menu(){
+    return `<button class="leaderboard personal" data-action="records"><span class="eyebrow">♛ ЛИЧНЫЕ РЕКОРДЫ</span><span class="best-grid">${Object.entries(HEROES).map(([id,h])=>`<span>${h.name} <b>${scores.plain[id]||'—'}</b></span>`).join('')}</span><strong>Достижения · ${unlocked.size} / ${awards.length} ›</strong></button>`
+  }
+  function panel(){
+    return `<div class="archive" role="dialog" aria-label="Личные рекорды"><h2>♛ Личные рекорды</h2><small>Пройдено этажей · ${note()}</small><div class="score-table"><b>Герой</b><b>Обычно</b><b>С кодом</b>${Object.entries(HEROES).map(([id,h])=>`<span>${h.name}</span><b>${scores.plain[id]||'—'}</b><b>${scores.magic[id]||'—'}</b>`).join('')}</div>
+    <h3>Достижения · ${unlocked.size} / ${awards.length}</h3><small>Открываются в забегах без кодов</small>
+    <div class="history-scroll">${awards.map(([id,name,hint])=>`<article class="${unlocked.has(id)?'earned':''}"><b>${unlocked.has(id)?'★':'☆'} ${name}</b><br>${hint}</article>`).join('')}</div><button class="secondary" data-action="records-close">НАЗАД</button></div>`
+  }
+  return {menu,panel,track,note}
+}
+
+export function summary(r,s,icon,note){
+  const clock=Math.floor(s.seconds/60)+':'+String(Math.floor(s.seconds%60)).padStart(2,'0')
+  const stats=[['Время в бою',clock],['Побед над боссами',s.bosses],['Урон нанесён',s.dealt],['Урон получен',s.taken],['Восстановлено HP',s.healed],['Выпито фласок',s.flasks],['Боссов пропущено',s.skips],['Второй шанс',r.secondChanceUsed?'Да':'Нет']]
+  return `<div class="archive defeat recap"><h2>${s.dead?'Башня оказалась выше.':'Забег завершён'}</h2>
+  <small>${s.dead?'☠ '+r.enemyName+' · этаж '+r.floor:'Ты ушёл на своих двоих · этаж '+r.floor}</small>
+  <div class="result"><span>${s.record?'♛ НОВЫЙ РЕКОРД ГЕРОЯ':'ПРОЙДЕНО ЭТАЖЕЙ'}</span><strong>${r.cleared}</strong><p>${HEROES[r.heroId].name} · ${r.magic?'Забег с запретной магией':'Обычный забег'}</p></div>
+  <div class="history-scroll">
+  ${s.newAwards.length?`<article class="earned">★ ${s.newAwards.join(' · ')}</article>`:''}
+  <div class="run-totals">${stats.map(([label,value])=>`<span>${label} <b>${Math.round(value)||value}</b></span>`).join('')}</div>
+  <h3>Моя сборка · ${r.items.length}</h3><div class="loot-grid">${inventoryStacks(r.items).map(({item,count})=>`<span>${icon(item.id)}<b>×${count}</b>${item.name}</span>`).join('')||'Без наград'}</div></div>
+  <small>${note}</small><button class="gold" data-action="retry">↻ ЕЩЁ ЗАБЕГ</button><button class="secondary" data-action="menu">В ГЛАВНОЕ МЕНЮ</button></div>`
+}

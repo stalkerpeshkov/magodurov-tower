@@ -36,6 +36,11 @@ if (await page.locator('.result>strong').textContent() !== '1') throw new Error(
 await page.getByRole('button', { name: 'ЕЩЁ ЗАБЕГ', exact: false }).click();
 await page.getByRole('heading', { name: 'ЭТАЖ 1' }).waitFor();
 await page.reload();
+await page.click('.personal');
+if (!(await page.locator('.score-table').innerText()).includes('1')) throw Error('Missing local record');
+await page.click('[data-action=records-close]');
+await page.waitForTimeout(600);
+await page.screenshot({path:'work/screenshots/records-menu.png'});
 await page.getByRole('button', { name: 'ИГРАТЬ', exact: false }).click();
 await page.getByRole('button', { name: 'Следующий герой' }).click();
 await page.getByRole('button', { name: 'НАЧАТЬ ЗАБЕГ', exact: false }).click();
