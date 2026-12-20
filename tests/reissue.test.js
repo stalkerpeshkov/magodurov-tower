@@ -25,7 +25,7 @@ test('Reissue requires a real Todd victory and cannot stack',()=>{
     }
   }
 });
-test('Reissue copies all eleven commons once, never other rarities',()=>{
+test('Reissue copies stackable commons once, never unique items or other rarities',()=>{
   for(const item of [...REWARDS,...SPECIAL_REWARDS]){
     const r=new Run(item.heroId || 'barbarian',seededRandom(42));
     r.applyReward(scroll);
@@ -33,7 +33,7 @@ test('Reissue copies all eleven commons once, never other rarities',()=>{
     if(!rewardEligible(item,r.heroId,r.items,81,r.consumables,r.defeatedBosses))continue;
     r.rng=()=>0;
     choose(r,item);
-    const common=REWARDS.includes(item)&&[undefined,'common'].includes(item.tier)&&!item.rarity;
+    const common=!item.unique&&REWARDS.includes(item)&&[undefined,'common'].includes(item.tier)&&!item.rarity;
     assert.equal(r.items.filter(x=>x===item.id).length,common?2:1,item.id);
   }
 });

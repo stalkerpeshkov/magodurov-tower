@@ -1,3 +1,4 @@
+import { newEffects, onDamage, pulse } from './builds.js';
 import { LINKS, countElements, linkAvailable } from './elements.js';
 import {scaleEnemy} from './scaling.js';
 import {beginModifiers,checkEditions,finishModifiers,installPatch} from './boss-modifiers.js';
@@ -49,6 +50,7 @@ export function rewardCopyLimit(item, heroId) {
 }
 
 export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, consumables = {}, defeatedBosses) {
+  if (item.requiresItem && !ownedItems.includes(item.requiresItem)) return false;
   if (item.requiresBoss && !defeatedBosses?.has(item.requiresBoss)) return false;
   const copies = ownedItems.filter(id => id === item.id).length;
   const multiclass = ownedItems.includes('safety-textbook') && !ownedItems.some(id => {
@@ -253,6 +255,7 @@ export class Run {
     this.scheduledHeroAttacks = 0;
     this.clampEventHp();
     this.time = 0;
+    this.status = newEffects(this.items);
     this.wantedLevel = 0;
     this.starBonus = 0;
     this.hasStar = this.items.includes('sixth_star');
@@ -315,6 +318,13 @@ export class Run {
       const patchAt=this.modifiers?.next ?? Infinity;
       const attackAt=Math.min(this.nextHero,this.nextEnemy);
       const epsilon=this.modifiers?.next ? 1e-10 : 0;
+      if (this.status.next <= Math.min(target,attackAt,patchAt)) {
+        this.time=this.status.next;
+        this.updateStars(this.time,events);
+        pulse(this,events);
+        if (!this.enemy.hp){ this.completeFloor(); events.push({type:this.state}); }
+        continue;
+      }
       if (patchAt<=attackAt+epsilon && patchAt<=target+epsilon) {
         this.time=patchAt;
         installPatch(this,events);
@@ -373,11 +383,15 @@ export class Run {
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
     if (heavy) hit = Math.max(1, Math.round(hit * 1.6));
     if (fromHero && this.enemy.mirrorGuard) hit = Math.max(1, Math.round(hit * ability.damageScale));
+    if(this.time>this.status.expires) this.status.fire=0;
+    if (fromHero && this.status.fire && this.status.owned.has('reverse-extinguisher')) hit=Math.round(hit*1.2);
+    if (!fromHero && this.status.poison>=5 && this.status.owned.has('toxic-cloud')) hit=Math.max(1,Math.round(hit*.85));
     if (dodged || masked) hit = 0;
     if (!fromHero) hit = this.guardHit(hit);
     const absorbed = fromHero ? Math.min(this.enemy.shield, hit) : 0;
     if (fromHero) this.enemy.shield -= absorbed;
-    const hpDamage = hit - absorbed;
+    let hpDamage = hit - absorbed;
+    if (fromHero && hpDamage>0 && this.enemyRarity==='common' && this.status.owned.has('last-argument') && defender.hp-hpDamage<defender.maxHp*.15) hpDamage=defender.hp;
     const actualDamage = Math.min(defender.hp, hpDamage);
     defender.hp = Math.max(0, defender.hp - hpDamage);
     if(!fromHero)this.hero.hp=defender.hp;
@@ -405,6 +419,7 @@ export class Run {
     }
     if(fromHero&&actualDamage>0&&this.effects.param('boomerang'))this.eventDamage(this.hero,actualDamage*this.effects.param('boomerang'),events);
     if(!fromHero){this.afterHeroDamage(this.hero.hp+actualDamage,events);if(actualDamage>0&&this.effects.param('reflection'))this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);}
+    if (this.state==='battle' && actualDamage>0 && this.enemy.hp>0 && this.hero.hp>0) onDamage(this,events,fromHero,actualDamage);
     if (this.hero.hp === 0) { this.finishHeroDefeat(events); return; }
     if (this.enemy.hp === 0) {
       this.completeFloor();
@@ -507,7 +522,7 @@ export class Run {
     }
   }
   get healingMultiplier() {
-    return (this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing')*(this.modifiers?.active==='healing' ? .5 : 1);
+    return (this.items.includes('odd-bandage') ? 1.1 : 1)*(this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing')*(this.modifiers?.active==='healing' ? .5 : 1);
   }
   get lifeStealBlocked() {
     return this.effects.has('dry_law') || (this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state));
@@ -615,7 +630,7 @@ export class Run {
     const eventReward=this.state==='event-reward',beforeEventReward={...this.combatHero};
     this.applyReward(reward);
     if ((reward.rarity ?? reward.tier ?? 'common') === 'common' &&
-        this.items.includes('reissue-scroll') && this.rng() < 0.25) {
+        !reward.unique && this.items.includes('reissue-scroll') && this.rng() < 0.25) {
       this.applyReward(reward);
     }
     if (!eventReward && this.rewardLock) {

@@ -1,0 +1,94 @@
+// One copy per run. Upgrades enter the pool only after their source.
+const common = [
+  ['rust-grater','Ржавая тёрка','Каждое 5-е попадание вызывает кровотечение на 100% атаки','Натри врага по вкусу.'],
+  ['kid-matches','Спички детям','20% на поджог за попадание. 25% атаки в секунду на 4 с, до 3 огней','Взрослых поблизости нет.'],
+  ['bad-yogurt','Просроченный йогурт','Яд за попадание: 0,6% макс. HP в секунду, боссам 0,2%. До 5 доз','Живых бактерий всё больше.'],
+  ['spike-sweater','Колючий свитер','Отражает 8% урона от прямых ударов','Бабушка вязала из арматуры.'],
+  ['odd-bandage','Сомнительный бинт','+10% к эффективности лечения','Почти чистой стороной внутрь.']
+]
+const rare = [
+  ['surgeon','Диплом хирурга','Кровотечение каждые 4 попадания вместо 5','Зачёт автоматом.','rust-grater'],
+  ['fuel-can','Канистра веселья','+50% к урону горения','У праздника есть октановое число.','kid-matches'],
+  ['culture','Закваска','Максимум 8 доз яда вместо 5','Теперь он разговаривает.','bad-yogurt'],
+  ['nervous-tic','Нервный тик','20% после прямого урона ответить на 75% атаки','Рефлекс условно законный.'],
+  ['wire','Колючая подкладка','Свитер отражает 20% урона вместо 8%','Теперь обнимемся.','spike-sweater'],
+  ['hot-sauce','Острый соус','Кровотечение гарантированно поджигает цель','Остро будет дважды.','rust-grater']
+]
+const legendary = [
+  ['blood-type','Группа крови','Кровотечение лечит на 15% нанесённого им урона','На рукаве и на полу.','rust-grater'],
+  ['reverse-extinguisher','Огнетушитель наоборот','Горящая цель получает на 20% больше прямого урона от героя','Пломбу сорвать. Отойти.','kid-matches'],
+  ['toxic-cloud','Токсичный чат','При 5 дозах яда враг бьёт на 15% слабее','Админ вышел.','bad-yogurt'],
+  ['last-argument','Последний аргумент','Прямой удар добивает обычного врага с остатком менее 15% HP','Дискуссия закрыта.']
+]
+function make([id,name,effect,joke,requiresItem],quality){
+  const rarity=quality==='legendary'?{rarity:quality,weight:.5}:
+    quality==='rare'?{tier:quality,weight:requiresItem? .45:.17}:{weight:.58}
+  const defense=['spike-sweater','odd-bandage','bad-yogurt','wire','culture'].includes(id)
+  const effects=quality==='legendary'?[]:[{stat:defense?'defense':'attack',add:1}]
+  const prefix=effects.length?(defense?'+1 защиты. ':'+1 атаки. '):''
+  return {id,name,effect:prefix+effect,joke,requiresItem,...rarity,build:true,unique:true,maxCopies:1,
+    minFloor:quality==='common'?4:6,effects}
+}
+export const builds=[...common.map(x=>make(x,'common')),...rare.map(x=>make(x,'rare'))]
+export const finishers=legendary.map(x=>make(x,'legendary'))
+
+export function newEffects(items){
+  return {owned:new Set(items),blood:0,fire:0,expires:0,poison:0,fireAt:Infinity,poisonAt:Infinity, get next(){return Math.min(this.fireAt,this.poisonAt)}}
+}
+
+// Secondary damage never rolls another hit, leech, dodge or retaliation.
+function extra(r,events,kind,power){
+  const damage=Math.min(r.enemy.hp,Math.round(power))
+  if(damage<=0)return 0
+  r.enemy.hp-=damage
+  const hit={type:'hit',from:'hero',damage,absorbed:0,comboIndex:0,reflected:true,status:kind}
+  events.push(hit)
+  r.emit('hit',hit)
+  r.recoverEnemy(events)
+  return damage
+}
+function ignite(r){
+  const s=r.status
+  s.fire=Math.min(3,s.fire+1)
+  s.expires=r.time+4
+  if(s.fireAt===Infinity)s.fireAt=r.time+1
+}
+export function onDamage(r,events,hero,received){
+  const s=r.status
+  const has=id=>s.owned.has(id)
+  if(!hero){
+    if(has('spike-sweater'))extra(r,events,'thorns',received*(has('wire')? .2:.08))
+    if(r.enemy.hp && has('nervous-tic') && r.rng()<.2)extra(r,events,'counter',r.combatHero.attack*.75)
+    return
+  }
+  if(has('bad-yogurt')){
+    s.poison=Math.min(has('culture')?8:5,s.poison+1)
+    if(s.poisonAt===Infinity)s.poisonAt=r.time+1
+  }
+  if(has('kid-matches') && r.rng()<.2)ignite(r)
+  if(has('rust-grater') && ++s.blood>=(has('surgeon')?4:5)){
+    s.blood=0
+    const dealt=extra(r,events,'blood',r.combatHero.attack)
+    if(has('hot-sauce'))ignite(r)
+    if(has('blood-type')&&!r.lifeStealBlocked){
+      const amount=Math.min(r.combatHero.maxHp-r.hero.hp,Math.round(dealt*.15*r.healingMultiplier))
+      if(amount>0){
+        r.hero.hp+=amount
+        events.push({type:'heal',amount,maxHpGrowth:0})
+        r.emit('healing',{amount,source:'life_steal'})
+      }
+    }
+  }
+}
+export function pulse(r,events){
+  const s=r.status
+  if(r.time===s.fireAt){
+    extra(r,events,'fire',r.combatHero.attack*.25*s.fire*(s.owned.has('fuel-can')?1.5:1))
+    s.fireAt+=1
+    if(s.fireAt>s.expires+1e-9)s.fireAt=Infinity
+  }
+  if(r.time===s.poisonAt){
+    extra(r,events,'poison',Math.max(1,r.enemy.maxHp*(r.isBoss? .002:.006)*s.poison))
+    s.poisonAt+=1
+  }
+}

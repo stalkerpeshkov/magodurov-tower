@@ -114,6 +114,15 @@ export class Arena extends Phaser.Scene {
     const target = heroAttack ? this.enemySprite : this.heroSprite;
     const attacker = heroAttack ? this.heroSprite : this.enemySprite;
     const direction = heroAttack ? 1 : -1;
+    if(event.status){
+      const [color,mark,offset]={
+        fire:['#ffad38','♨',-34],poison:['#b9ff49','☠',30],blood:['#ff5676','♦',0],
+        thorns:['#83edff','✦',-26],counter:['#ffde72','↩',26]
+      }[event.status];
+      const text=this.add.text(target.x+offset,300,mark+' −'+event.damage,{fontFamily:'Arial',fontSize:'16px',fontStyle:'bold',color,stroke:'#24102c',strokeThickness:4}).setOrigin(.5).setDepth(6);
+      this.tweens.add({targets:text,y:268,alpha:0,duration:720,onComplete:()=>text.destroy()});
+      return;
+    }
     const startX = attacker.x;
     const targetX = target.x;
     const ranged = attacker.texture.key === 'archer';

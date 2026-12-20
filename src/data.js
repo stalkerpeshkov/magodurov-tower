@@ -1,3 +1,4 @@
+import { builds, finishers } from './builds.js';
 // Временный баланс первого прототипа. Стартовая экипировка уже учтена в stats.
 export const HEROES = {
   barbarian: { id: 'barbarian', passiveName: 'А вот теперь обидно', passiveDescription: 'При здоровье ниже 35% урон увеличивается на 20%.', passiveJoke: 'Джекилу больно. Теперь очередь Хайда!', damageLabel: 'ВАРВАР · ФИЗИЧЕСКИЙ УРОН', equipmentIcons: ['axe', 'armor'], name: 'Борис Бей', role: 'Сила есть. Магия подождёт.', color: '#ffab57', stats: { maxHp: 160, attack: 19, defense: 5, speed: 0.9 }, equipment: ['Ржавый топор', 'Потёртый нагрудник'] },
@@ -121,7 +122,7 @@ export const REWARDS = [
 export const SPECIAL_REWARDS = [
   { id: 'reissue-scroll', art: 'reissue-scroll', rarity: 'legendary', unique: true, maxCopies: 1,
     requiresBoss: 'boss-todd', name: 'Свиток переиздания',
-    effect: 'При выборе обычного предмета с шансом 25% получаешь вторую копию бесплатно',
+    effect: '25% на вторую копию обычного предмета, если он не уникальный',
     joke: 'Вы уже покупали это. Но теперь с улучшенными текстурами.', effects: [] },
   { id: 'sixth_star', art: 'sixth_star', rarity: 'legendary', unique: true, maxCopies: 1,
     requiresBoss: 'boss-vice-city-duo', name: 'Шестая звезда',
@@ -145,6 +146,8 @@ export const SPECIAL_REWARDS = [
   { id: 'debtor-boots', art: 'debtor-boots', rarity: 'cursed', name: 'Сапоги взаймы у смерти', effect: '+0,5 атаки в секунду', cost: '−15% максимума HP до конца забега', joke: 'Быстрые ноги. Мелкий шрифт.', effects: [{ stat: 'speed', add: 0.5 }, { stat: 'maxHp', multiply: 0.85, round: true }] },
   { id: 'coward-armor', art: 'coward-armor', rarity: 'cursed', name: 'Доспех трусливого демона', effect: '+8 к защите', cost: '−15% текущей атаки до конца забега', joke: 'Не больно. Но как-то неубедительно.', effects: [{ stat: 'defense', add: 8 }, { stat: 'attack', multiply: 0.85 }] },
 ];
+REWARDS.push(...builds);
+SPECIAL_REWARDS.push(...finishers);
 export const ALL_REWARDS = [...REWARDS, ...SPECIAL_REWARDS];
 export const REWARD_BY_ID = Object.fromEntries(ALL_REWARDS.map(reward => [reward.id, reward]));
 

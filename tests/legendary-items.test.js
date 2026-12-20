@@ -13,11 +13,11 @@ function training(run) {
   run.hero.attack = 10; run.hero.speed = 1; run.nextHero = 1; run.nextEnemy = 100;
 }
 
-test('из 13 легендарных предметов на 20-м этаже доступны 10', () => {
-  assert.equal(SPECIAL_REWARDS.filter(item => item.rarity === 'legendary').length, 13);
+test('из 17 легендарных предметов на 20-м этаже без сборки доступны 11', () => {
+  assert.equal(SPECIAL_REWARDS.filter(item => item.rarity === 'legendary').length, 17);
   const ids = new Set();
   for (let seed = 0; seed < 1500; seed++) for (const item of rewardOffers(20, seededRandom(seed))) if (item.rarity === 'legendary') ids.add(item.id);
-  assert.equal(ids.size, 10);
+  assert.equal(ids.size, 11);
 });
 
 test('Подарок Графа накапливает 10% лечения без округления каждого малого удара', () => {

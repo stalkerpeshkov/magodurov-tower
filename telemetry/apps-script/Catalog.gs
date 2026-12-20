@@ -116,7 +116,22 @@ var TELEMETRY_CATALOG = {
     "third-gen-relic",
     "favorite-toy",
     "sixth_star",
-    "reissue-scroll"
+    "reissue-scroll",
+    "rust-grater",
+    "kid-matches",
+    "bad-yogurt",
+    "spike-sweater",
+    "odd-bandage",
+    "surgeon",
+    "fuel-can",
+    "culture",
+    "nervous-tic",
+    "wire",
+    "hot-sauce",
+    "blood-type",
+    "reverse-extinguisher",
+    "toxic-cloud",
+    "last-argument"
   ],
   "enemies": [
     "mushroom",
@@ -209,7 +224,8 @@ var TELEMETRY_CATALOG = {
     "0.5.0",
     "0.5.1",
     "0.5.2",
-    "0.6.0"
+    "0.6.0",
+    "0.7.0"
   ],
   "heroFields": [
     "hp",

@@ -14,6 +14,7 @@ const number = value => Number(value.toFixed(2)).toLocaleString('ru');
 const labels = { attack: 'Атака', defense: 'Защита', maxHp: 'Максимум HP', speed: 'Атак/сек', damageMultiplier: 'Наносимый урон', damageTakenMultiplier: 'Получаемый урон' };
 
 export function stackDescription(item, count, healed, innateLifeSteal = 0) {
+  if (item.build) return [item.effect];
   if (item.skipFloor) return [`Использовано свитков: ${count}. Пропущено этажей без боя: ${count}. Награды за них получены обычным выбором.`];
   if (item.id === 'cat-in-bag') return ['Неизвестный эффект'];
   if (item.id === 'safety-textbook' || item.id === 'favorite-toy') return [item.effect];
