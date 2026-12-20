@@ -1,3 +1,5 @@
+import {createGuide} from './guide.js';
+import './guide.css';
 import {chooseCover} from './menu-cover.js';
 import {synergyHint} from './synergies.js';
 import {applyTrial,trialMenu} from './trials.js';
@@ -75,6 +77,10 @@ const itemIcon = id => {
   if (item?.art) return `<img class="item-art item-unique" src="${artUrl(item.art)}" alt="" aria-hidden="true"/>`;
   return `<span class="item-art item-${item?.art ?? id}" aria-hidden="true"></span>`;
 };
+const navigateGuide=createGuide(root,itemIcon,book=>{
+  root.innerHTML=towerMenu(armed);
+  root.querySelector('[data-guide="'+book+'"]').focus({preventScroll:true});
+});
 function notify(message) { toast.textContent = message; toast.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('visible'), 3000); }
 function resize() { const scale = gameScale(); document.querySelector('#app').style.transform = `scale(${scale})`; arena()?.resizeResolution(); }
 window.addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); window.addEventListener('game-viewport-change', resize); resize(); setupTelegram();
@@ -180,6 +186,7 @@ root.addEventListener('pointerup', event => {
 root.addEventListener('pointercancel', () => { swipe = null; });
 root.addEventListener('keydown', event => {
   if(root.querySelector('.event-effect-dialog')&&['Escape','Tab'].includes(event.key)){event.preventDefault();if(event.key==='Escape')closeEffectInfo();else root.querySelector('[data-action=effect-close]')?.focus();return;}
+  if(event.key==='Escape' && root.querySelector('.guide')){event.preventDefault();root.querySelector('[data-guide=back]').click();return;}
   if(event.key==='Escape' && root.querySelector('.tower-panel') && !root.querySelector('.privacy-overlay')){event.preventDefault();root.querySelector('[data-action=tools-close]').click();return;}
   if (root.querySelector('.privacy-overlay')) {
     if (event.key === 'Escape') { event.preventDefault(); root.querySelector('.privacy-overlay').remove(); root.querySelector('[data-action=privacy]')?.focus(); }
@@ -304,6 +311,7 @@ root.addEventListener('click', event => {
   const target = event.target.closest('button');
   if (!target) return;
   audio.unlock();
+  if(target.dataset.guide){audio.play('click');navigateGuide(target);return;}
   if(secretAction(target.dataset.action,target.dataset.spell))return;
   if(target.dataset.action==='sound'){audio.play('click');openSound(root);return;}
   if(target.dataset.action==='sound-close'){audio.play('click');closeSound(root);return;}

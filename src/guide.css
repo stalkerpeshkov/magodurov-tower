@@ -1,0 +1,36 @@
+.guide{position:absolute;inset:0;display:flex;flex-direction:column;padding:14px 10px 8px;background:linear-gradient(#341939f2,#1b122bf7);text-align:center}
+.guide header,.guide-art{display:grid;grid-template-columns:44px 1fr 44px;place-items:center}
+.guide h2,.guide article h3{margin:0;font:900 23px/1.15 'Roboto Slab',Georgia,serif;color:#ffe1a0;text-shadow:0 3px #1e0c26}
+.guide header small{font-size:12px;color:#ebc8db}
+.guide nav,.guide-stats{display:flex;gap:5px;margin:13px 2px 7px}
+.guide nav button{flex:1;padding:0 4px;min-height:38px;background:#422b50;border:1px solid #91688f;border-radius:10px;color:#efdaf0;font-size:13px;font-weight:700}
+.guide nav [aria-pressed=true]{color:#461f37;background:linear-gradient(#ffebae,#ffbb57);border-color:#ffeb92;box-shadow:0 2px #915137}
+.guide-scroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ad83a7 transparent}
+.guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:7px 5px 15px}
+.guide-grid button{display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:11px;padding:6px 2px 8px;border:1px solid var(--edge);box-shadow:0 2px #11081b;background:radial-gradient(ellipse at 50% 30%,#795085,#3c2749 68%);font:600 11px/1.16 Rubik,Arial;overflow-wrap:anywhere}
+.guide-grid button:hover{background:#663b68;border-color:#ffe69e}
+.guide-grid button>img{width:94px;height:91px;object-fit:contain}
+.guide-items button .item-art{width:55px;height:55px}
+.guide-grid button>span:last-child{display:grid;place-items:center;flex:1}
+.guide-grid h3{grid-column:1/-1;font-size:13px;margin:6px 0 1px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:1px}
+.guide-grid h3:before,.guide-grid h3:after{content:'';flex:1;background:currentColor;height:1px;opacity:.45}
+.guide article{margin:12px 3px 5px;padding:9px 10px 17px;border-radius:17px;border:2px solid #c79a83;background:radial-gradient(ellipse at top,#69416c,#322040 68%);font-size:14px;line-height:1.38}
+.guide-art{margin-bottom:8px}
+.guide-art img,.guide-art .item-art{width:180px;height:165px;object-fit:contain;filter:drop-shadow(0 4px 3px #180a24)}
+.guide-art .item-art{width:118px;height:118px;margin:10px 0}
+.guide article small{display:block;font-weight:600;color:#e5c9e2}
+.guide article h3{font-size:21px;margin:6px 0 12px}
+.guide-stats{margin-bottom:6px}
+.guide-stats span{flex:1;color:#e6c4de;background:#291832;border-radius:8px;padding:6px 0;font-size:11px}
+.guide article b{display:block;color:#ffdb90;font-size:15px}
+.guide article p{margin:9px 0;border-radius:10px;background:#24132dbf;padding:10px;text-align:left}
+.guide article strong{color:#ff98ae}
+.guide article i{font-size:13px;color:#eac4db}
+
+.guide-grid[data-tab="Герои"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.guide-grid[data-tab="Герои"] button{font-size:14px;padding:14px 4px}
+.guide-grid[data-tab="Герои"] img{width:144px;height:164px}
+.guide-grid[data-tab="Эволюции"]{grid-template-columns:1fr}
+.guide-grid[data-tab="Эволюции"] button{flex-direction:row;text-align:left;gap:14px;padding:11px;font-size:14px}
+.guide-grid[data-tab="Эволюции"] span:last-child{display:block}
+.guide-grid[data-tab="Эволюции"] b{display:block;margin-top:5px;font-size:12px;color:#ffda88}

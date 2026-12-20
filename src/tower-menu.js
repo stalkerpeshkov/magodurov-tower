@@ -14,15 +14,15 @@ export const soundButton=button('sound','sound','Настройки звука')
 export const menuControls=button('fullscreen','fullscreen','Полный экран')+soundButton+button('tools','tools','Меню башни');
 
 export function towerMenu(armed){
-  const row=(name,art,action)=>`<button class="tower-row" ${action?'data-action="'+action+'"':'disabled'}>
+  const row=(name,art,action,guide=false)=>`<button class="tower-row" data-${guide?"guide":"action"}="${action}">
     ${art?`<img src="./art/${art}.png" alt="">`:svg('privacy')}
-    <span>${name}</span>${action?'<b aria-hidden="true">›</b>':'<small>Скоро</small>'}
+    <span>${name}</span><b aria-hidden="true">›</b>
   </button>`;
   return `<div class="tower-shade"><section class="tower-panel" role="dialog" aria-labelledby="tower-title">
     <header><h2 id="tower-title">Меню башни</h2>${button('tools-close','close','Закрыть меню')}</header>
     ${row('Секреты'+(armed?' ✓':''),'fate-scroll','secrets')}
     ${row('Игровая статистика',null,'privacy')}
-    ${row('Бестиарий','mimic-discount')}
-    ${row('Энциклопедия','safety-textbook')}
+    ${row('Бестиарий','mimic-discount','bestiary',true)}
+    ${row('Энциклопедия','safety-textbook','encyclopedia',true)}
   </section></div>`;
 }

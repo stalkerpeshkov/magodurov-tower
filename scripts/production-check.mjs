@@ -83,7 +83,28 @@ try {
     }));
     assert.deepEqual(controls,[true,true,true]);
     await page.locator('[data-action=tools]').click();
-    assert.equal(await page.locator('.tower-row:disabled').count(),2);
+    if (mode==='browser') {
+      const openGuide = id => page.locator('[data-guide="'+id+'"]').click();
+      const entry = id => page.locator('[data-guide=entry][data-id="'+id+'"]').click();
+      const back = () => page.keyboard.press('Escape');
+      await openGuide('bestiary');
+      await page.getByRole('button',{name:'Боссы',exact:true}).click();
+      await entry('boss-folika');
+      assert.match(await page.locator('.guide article').innerText(),/100-й этаж/);
+      await openGuide('prev');
+      assert.match(await page.locator('.guide article').innerText(),/Хранитель/);
+      await back();
+      await back();
+      await openGuide('encyclopedia');
+      await entry('cat-in-bag');
+      assert.match(await page.locator('.guide article').innerText(),/Неизвестный эффект/);
+      await back();
+      assert.ok(await page.locator('.guide-grid').evaluate(el=>el.scrollTop>0));
+      await entry('hungry-axe');
+      assert.match(await page.locator('.guide article').innerText(),/Цена/);
+      await back();
+      await back();
+    }
     await page.keyboard.press('Escape');
     assert.equal(await portrait.getAttribute('src'),cover);
     await page.locator('[data-action=tools]').click();

@@ -14,6 +14,3 @@
 .tower-row svg{width:28px;color:#ffd276}
 .tower-row b{font:28px/1 Arial;color:#ffda8b}
 .tower-row:enabled:hover{border-color:#ffd27b}
-.tower-row:disabled{background:#2b2037;color:#c3a9c8;border-color:#705272;cursor:default;transform:none}
-.tower-row:disabled img{filter:saturate(.5);opacity:.8}
-.tower-row small{color:#edcee6;background:#503750;border-radius:6px;font-size:11px;padding:4px 7px}
