@@ -21,7 +21,8 @@ test('All 15 build rewards have art, prerequisites and one copy',()=>{
  const items=ALL_REWARDS.filter(x=>x.build)
  assert.equal(items.length,15)
  for(const i of items){
-  assert.ok(existsSync('public/art/'+i.id+'.svg'))
+  assert.equal(i.art,i.id)
+  assert.ok(existsSync('public/art/'+i.art+'.png'))
   assert.equal(rewardEligible(i,'mage',[]),!i.requiresItem)
   assert.ok(rewardEligible(i,'mage',[i.requiresItem]))
   assert.ok(!rewardEligible(i,'mage',[i.requiresItem,i.id]))

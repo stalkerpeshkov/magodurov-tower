@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs><linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#fff9ed"/><stop offset=".42" stop-color="#debaf5"/><stop offset="1" stop-color="#8168bb"/></linearGradient></defs>
-
-<g transform="rotate(-12 32 32) translate(2 2) scale(.94)" stroke="#280f32" stroke-width="2.5" stroke-linejoin="round"><path fill="#ffdc94" d="M9 8H51V54H9Z"/><path stroke="#a35846" d="M17 19h25M17 26h25M17 33h14"/><path fill="#fa3049" d="M36 41L33 60L43 55L53 60L50 41"/><circle fill="#ffc437" cx="43" cy="42" r="10"/></g>
-<path fill="#fff4ad" d="M8 4L10 10L15 11L10 13L8 19L6 13L1 11L6 10ZM53 42L55 48L61 50L55 52L53 58L51 52L45 50L51 48Z"/></svg>

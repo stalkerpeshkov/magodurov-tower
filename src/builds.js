@@ -26,7 +26,7 @@ function make([id,name,effect,joke,requiresItem],quality){
   const defense=['spike-sweater','odd-bandage','bad-yogurt','wire','culture'].includes(id)
   const effects=quality==='legendary'?[]:[{stat:defense?'defense':'attack',add:1}]
   const prefix=effects.length?(defense?'+1 защиты. ':'+1 атаки. '):''
-  return {id,name,effect:prefix+effect,joke,requiresItem,...rarity,build:true,unique:true,maxCopies:1,
+  return {id,art:id,name,effect:prefix+effect,joke,requiresItem,...rarity,build:true,unique:true,maxCopies:1,
     minFloor:quality==='common'?4:6,effects}
 }
 export const builds=[...common.map(x=>make(x,'common')),...rare.map(x=>make(x,'rare'))]
