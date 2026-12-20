@@ -1,3 +1,4 @@
+import { inventoryMarkup } from '../src/inventory.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Run,seededRandom } from '../src/game.js';
@@ -13,6 +14,13 @@ for(const id of Object.keys(HEROES))for(const trial of trials){
     assert.ok(applyTrial(run,trial.id));
     assert.equal(applyTrial(run,trial.id),false);
     assert.deepEqual(run.items,trial.items);
+    const base=HEROES[id].stats;
+    assert.equal(run.hero.attack,base.attack);
+    assert.equal(run.hero.defense,base.defense+({blood:0,fire:0,poison:.5,thorns:2})[trial.id]);
+    const html=inventoryMarkup(run.items,()=>'',{},id,run.trial);
+    assert.doesNotMatch(html,/\+1 атаки/);
+    if(trial.id==='poison')assert.equal(html.match(/\+0,25 защиты/g)?.length,2);
+    if(trial.id==='thorns')assert.equal(html.match(/\+1 защиты/g)?.length,2);
     applyCode(run,codes.find(c=>c.enabled),'entered');
     assert.ok(!run.magic);
     assert.ok(run.startFloor());
@@ -66,4 +74,18 @@ test('trial does not enter regular telemetry and next normal run still does',()=
   assert.equal(t.queue.entries[0].event.type,'run_started');
   normal.startFloor();
   assert.equal(applyTrial(normal,'blood'),false);
+});
+
+test('Стартовые ограничения не меняют обычную добычу и награды других испытаний',()=>{
+  for(const trial of trials){
+    const normal=new Run('mage');
+    const other=new Run('mage');
+    applyTrial(other,trial.id==='fire'?'poison':'fire');
+    const stat=['fire','blood'].includes(trial.id)?'attack':'defense';
+    for(const run of [normal,other]){
+      const before=run.hero[stat];
+      for(const id of trial.items)run.applyReward(REWARD_BY_ID[id]);
+      assert.equal(run.hero[stat],before+2);
+    }
+  }
 });

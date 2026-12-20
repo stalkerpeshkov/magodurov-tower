@@ -161,6 +161,10 @@ try {
     });
     await page.locator('[data-action=play]').click();
     if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
+    await page.locator('[data-action=trials]').click();
+    const poison=page.locator('[data-trial=poison]');
+    assert.match(await poison.innerText(),/0,5 защиты/);
+    await page.locator('[data-action=trial-back]').click();
     await page.locator('[data-action=hero-next]').click();
     // Короткий первый бой не должен закончиться, пока CI переключает скорости.
     await page.clock.install();

@@ -26,6 +26,7 @@ function pick(r,policy,random){
 function simulate([hero,mode,policy]){
   const floors=[],death={},damage={},seen={},picked={},sets={},pairs={},evolutions={};
   const count=(obj,k,v=1)=>obj[k]=(obj[k]??0)+v;
+  const early={choices:0,low:0,heal:0,lowHeal:0,lowEmpty:0,lowEmptyHeal:0,at20:0,weak20:0}, late={};
   let slowed=0,attempts=0,revives=0,flasks=0;
   for(let seed=1;seed<=n;seed++){
     const r=new Run(hero,seededRandom(seed)), random=seededRandom(seed+123456);
@@ -33,15 +34,21 @@ function simulate([hero,mode,policy]){
       assert.ok(applyTrial(r,mode));
       if(['noBonus','oneBonus','halfBonus'].includes(variant)){
         const stat=['blood','fire'].includes(mode)?'attack':'defense';
-        r.hero[stat]-=({oneBonus:1,halfBonus:1.5,noBonus:2})[variant];
+        r.hero[stat]=HEROES[hero].stats[stat]+({oneBonus:1,halfBonus:.5,noBonus:0})[variant];
       }
     }
     while(r.cleared<cap && r.state!=='defeat'){
+      const retry=r.state==='second-chance';
       if(r.state==='ready')r.startFloor();
       if(r.state==='second-chance'){assert.ok(r.revive());revives++;}
       if(r.state==='boss-intro')r.beginBossFight();
       if(r.state==='battle'){
         attempts++;
+        if(r.floor===20 && !retry){early.at20++;if(r.hero.hp<.45*r.hero.maxHp)early.weak20++;}
+        const bucket=r.isBoss?'boss':'enemy';
+        const band=r.floor<=100?'51-100':r.floor<=150?'101-150':'151+';
+        const stats=late[bucket+band]??={n:0,time:0,attacks:0,noAttack:0,lost:0};
+        let lost=0;
         while(r.state==='battle'){
           assert.ok(r.time<600);
           if(r.hero.hp<=r.combatHero.maxHp*.32 && r.useConsumable('sturdy-flask'))flasks++;
@@ -51,8 +58,14 @@ function simulate([hero,mode,policy]){
             r.enemy.shield=Math.min(r.enemy.shield,Math.ceil(.07*r.enemy.maxHp));
           for(const e of events){
             if(e.type==='hit'&&e.from==='hero')count(damage,e.status??'direct',e.damage);
+            if(e.type==='hit' && e.from==='enemy')lost+=e.damage;
             if(e.slowed)slowed++;
           }
+        }
+        if(r.floor>50){
+          stats.n++;stats.time+=r.time;stats.attacks+=r.enemy.attacks;
+          stats.noAttack+=Number(r.enemy.attacks===0);
+          stats.lost+=lost/r.combatHero.maxHp;
         }
         continue;
       }
@@ -60,6 +73,14 @@ function simulate([hero,mode,policy]){
       if(policy!=='random' && r.availableRerolls && (r.cleared%10===0 || r.hero.hp/r.hero.maxHp<.35)
         && !r.offers.some(x=>['counts-gift','laser-designator','offensive-shield','strange-device','folya-blessing','elven-bread','second-heart','archmage-boots','titan-axe','bowel-curse'].includes(x.id)
         || (r.hero.hp/r.hero.maxHp<.45 && ['potion','feast','suspicious-broth'].includes(x.id))))r.rerollRewards();
+      if(r.cleared>=11 && r.cleared<=19){
+        const heal=Number(r.offers.some(i=>['feast','suspicious-broth','potion','elven-bread','second-heart'].includes(i.id)));
+        early.choices++;early.heal+=heal;
+        if(r.hero.hp<r.hero.maxHp*.45){
+          early.low++;early.lowHeal+=heal;
+          if(!r.consumables['sturdy-flask']){early.lowEmpty++;early.lowEmptyHeal+=heal;}
+        }
+      }
       for(const id of new Set(r.offers.map(x=>x.id)))count(seen,id);
       const id=pick(r,policy,random);
       count(picked,id);
@@ -72,7 +93,7 @@ function simulate([hero,mode,policy]){
     for(const s of synergies(r.items))count(pairs,s.name);
     for(const s of r.evolved)count(evolutions,s);
   }
-  return {hero,mode,policy,floors,death,damage,seen,picked,sets,pairs,evolutions,slowed,attempts,revives,flasks};
+  return {early,late,hero,mode,policy,floors,death,damage,seen,picked,sets,pairs,evolutions,slowed,attempts,revives,flasks};
 }
 if(isMainThread){
   assert.ok(Number.isInteger(n)&&n>0&&Number.isInteger(cap)&&cap>0);
