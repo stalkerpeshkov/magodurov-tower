@@ -258,3 +258,27 @@ test('new encounters round-trip and reject mismatched instance IDs',()=>{
   }
  }
 });
+
+test('0.7.0: build damage stays inside total damage, snapshots and receiver',()=>{
+  const {post}=receiver();
+  const t=createTelemetry({version:'0.7.0',enabled:true,schedule:()=>1,cancel:()=>{}});
+  t.setPreference('enabled');
+  const r=new Run('mage',()=>.1,t.observe);
+  t.begin(r);r.startFloor();
+  for(const id of ['spike-sweater','kid-matches','bad-yogurt','nervous-tic'])r.applyReward(REWARD_BY_ID[id]);
+  r.status.owned=new Set(r.items);
+  r.status.poison=3;r.status.fire=1;r.status.expires=3;
+  r.enemy.attack=30;
+  r.strike(false,[]);
+  t.finish(r,'retreat');
+  const events=t.queue.entries.map(e=>structuredClone(e.event));
+  const end=events.at(-1),stats=end.build_stats;
+  assert.deepEqual(events[0].build_stats,{});
+  assert.equal(stats.roast_procs,1);
+  assert.equal(stats.venom_procs,1);
+  assert.equal(stats.thorns+stats.counter,end.counters.damage_dealt);
+  assert.equal(end.counters.hero_attacks,0);
+  for(const invalid of [{counter:-1},{bad:1},{thorns:1e9},{venom_procs:1},{fire:'=1+2'}])
+    assert.equal(post({...end,build_stats:invalid}).status,'rejected');
+  assert.equal(post(end).status,'accepted');
+});

@@ -87,6 +87,17 @@ function validate_(x, now) {
   var c = TELEMETRY_CATALOG;
   var v2=x.schema_version===2, modes=['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0'].indexOf(x.game_version)>=0;
   var modeKeys=modes?['run_mode','cheat_code_id','cheat_code_rarity','cheat_code_source','cheat_code_active']:[];
+  if(x.game_version==='0.7.0' && x.build_stats!==undefined){
+    modeKeys.push('build_stats');
+    var sources=['fire','poison','blood','blast','thorns','counter'];
+    var procs=['blast_procs','slow_procs','roast_procs','venom_procs','dressing_procs'];
+    countMap_(x.build_stats,sources.concat(procs),1e12);
+    var subtotal=sources.reduce(function(sum,key){return sum+(x.build_stats[key]||0);},0);
+    assert_(subtotal<=x.counters.damage_dealt);
+    ['blast','blood','thorns','counter','thorns'].forEach(function(source,i){
+      assert_((x.build_stats[procs[i]]||0)<=(x.build_stats[source]||0));
+    });
+  }
   if(modes && x.type==='secret_code_discovered')modeKeys.push('discovery');
   exact_(x, ['schema_version','event_id','run_id','seq','type','game_version','started_at','occurred_at','duration_ms','active_ms','simulation_ms','hero_id','cleared','floor','state','enemy_id','location_id','hero','equipment','items','consumables','consumables_used','counters','enemies','finish_reason'].concat(v2?['random_event','effects']:[],modeKeys));
   assert_([1,2].indexOf(x.schema_version)>=0 && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x.run_id));

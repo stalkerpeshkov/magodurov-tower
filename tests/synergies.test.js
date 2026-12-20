@@ -105,3 +105,39 @@ test('only newly activated synergies appear on cards',()=>{
   assert.equal(synergyHint('hot-sauce',[...cut,'kid-matches']),'');
   assert.equal(synergyHint('rust-grater',fire),'✦ Замедление');
 });
+
+test('Return bonuses stack only while burning and below 35%, and stop on death',()=>{
+  const r=fight(['spike-sweater','wire','odd-bandage','kid-matches','nervous-tic']);
+  const hit=(hp,time)=>{
+    r.hero.hp=hp;r.time=time;
+    r.enemy.attack=50;r.hero.defense=0;
+    r.status.fire=1;r.status.expires=3;
+    const events=[];r.strike(false,events);
+    return events;
+  };
+  const spike=events=>events.find(e=>e.status==='thorns');
+  assert.equal(spike(hit(106,2)).damage,15);
+  const both=spike(hit(105,2));
+  assert.equal(both.damage,19);
+  assert.deepEqual(both.synergies,['roast','dressing']);
+  assert.equal(spike(hit(105,4)).damage,14);
+  r.enemy.hp=2;
+  assert.equal(hit(105,5).filter(e=>e.status).length,1);
+  assert.equal(r.cleared,1);
+});
+
+test('Toxic counter needs three doses and still rolls the normal chance',()=>{
+  const r=fight(['bad-yogurt','nervous-tic']);
+  const counter=(poison,roll)=>{
+    r.status.poison=poison;r.rng=()=>roll;
+    const events=[];r.strike(false,events);
+    return events.find(e=>e.status==='counter');
+  };
+  assert.equal(counter(2,.1).damage,15);
+  assert.equal(counter(3,.2),undefined);
+  const proc=counter(3,.1);
+  assert.equal(proc.damage,20);
+  assert.deepEqual(proc.synergies,['venom']);
+  assert.equal(r.status.poison,3);
+  assert.equal(synergies(['hot-sauce','rust-grater','spike-sweater']).length,1);
+});

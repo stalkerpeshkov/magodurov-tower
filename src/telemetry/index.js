@@ -36,6 +36,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
     const hero=run.combatHero??run.hero;
     return {
       ...session.mode,
+      ...(version==='0.7.0'?{build_stats:{...session.buildStats}}:{}),
       schema_version:schemaVersion, run_id:session.id, game_version:version,
       started_at:new Date(session.started).toISOString(), occurred_at:new Date(now()).toISOString(),
       duration_ms:Math.max(0, Math.round(now() - session.started)), active_ms:Math.round(session.active), simulation_ms:Math.round(session.simulation),
@@ -94,7 +95,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
         ? {id:code.id, source} : null;
     }),
     begin:safe(run => {
-      session = {id:makeId(), started:now(), active:0, simulation:0, seq:0, counters:zero(COUNTERS), enemies:{}, sent:new Set(), tracked:allowed() && !run.trial, finished:false};
+      session = {buildStats:{},id:makeId(), started:now(), active:0, simulation:0, seq:0, counters:zero(COUNTERS), enemies:{}, sent:new Set(), tracked:allowed() && !run.trial, finished:false};
       const pending = activation;
       activation = null;
       if (supportsCodes && session.tracked) {
@@ -147,6 +148,14 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
       if (type === 'floor_started') enemy().encounters++;
       if (type === 'hit') {
         const hero = detail.from === 'hero', side = hero ? 'hero' : 'enemy';
+        if (hero && detail.status && version==='0.7.0') {
+          const totals=session.buildStats;
+          const add=(key,n)=>{totals[key]=(totals[key]??0)+n;};
+          add(detail.status,detail.damage);
+          if(detail.slowed)add('slow_procs',1);
+          for(const id of detail.synergies??[])add(id+'_procs',1);
+          if(detail.status==='blast')add('blast_procs',1);
+        }
         if (!detail.status) { c[`${side}_hits`]++; enemy()[`${side}_hits`]++; }
         if (detail.comboIndex === 1 && !detail.reflected) c[`${side}_attacks`]++;
         c[hero ? 'damage_dealt' : 'damage_taken'] += detail.damage;

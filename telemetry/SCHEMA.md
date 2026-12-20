@@ -98,3 +98,13 @@ qualifying boss victory. The discovery floor is the boss floor, even if the rewa
 Runs and Summary project normal and historical runs only. CheatRuns and CheatSummary use the
 same columns for cheat runs only. For any custom query over Events, filter by snapshot run_mode
 (missing on historical records means normal). As before, client snapshots are not proof of fair play.
+
+## 0.7.0 · урон сборок
+
+Перед выпуском клиента обновить Code.gs и Catalog.gs в существующем развёртывании. Старый приёмник отклоняет неизвестные поля. Новый приёмник допускает старые снимки без build_stats. Столбцы Sheets не меняются.
+
+В snapshot_json поле build_stats содержит накопительные целые числа за один забег. Отсутствующий ключ внутри объекта означает ноль. Если отсутствует весь объект, измерений нет. Для итога использовать только последнюю запись одного run_id, предпочтительно run_finished. Для интервала брать разность двух снимков одного забега.
+
+- blood, fire, poison, blast, thorns, counter — фактически нанесённый урон по источникам. Уже входит в counters.damage_dealt.
+- blast_procs, slow_procs, roast_procs, venom_procs, dressing_procs — число взрывов, замедлений, горячих объятий, токсичных ответов и срабатываний первой колючей помощи. Один удар шипами может активировать два бонуса. Урон шипов учитывается один раз.
+- Стартовые испытания по-прежнему исключены из отправки. Для обычных забегов учитывать run_mode. Настройки согласия и состав персональных данных не менялись.

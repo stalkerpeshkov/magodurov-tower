@@ -1,6 +1,6 @@
 import {trials} from './trials.js';
 import {sets} from './sets.js'
-import {evolutions} from './evolutions.js';
+import {evolutions,evolvedItems} from './evolutions.js';
 import { HEROES } from './data.js'
 import { inventoryStacks } from './inventory.js'
 
@@ -13,6 +13,10 @@ const awards = [
   ['platinum','Платина','Победи Вайтрана Тартаровича.', r=>r.defeatedBosses.has('boss-vaitran')],
   ['edition','Ещё одно переиздание','Победи Тодда Говардовича.', r=>r.defeatedBosses.has('boss-todd')],
   ['patch','Это не баг','Победи Хранителя запретного патча.', r=>r.defeatedBosses.has('boss-patch-keeper')],
+  ['outfit','По феншую','Собери тайный комплект.',r=>r.activeSets?.size>0],
+  ['evolution','Третий не лишний','Активируй эволюцию предмета.',r=>evolvedItems(r.items).size>0],
+  ['chemist','Всё по рецепту','Вызови взрыв «Гремучей смеси».',(r,s)=>s.blast],
+  ['return','Сдачи не надо','Усиль отражение или контратаку синергией.',(r,s)=>s.returned],
   ['outside','650 причин выйти на улицу','Доберись до 650-го этажа.', r=>r.floor>=650]
 ]
 export function createBook(storage=()=>localStorage){
@@ -55,6 +59,8 @@ export function createBook(storage=()=>localStorage){
         known.add(d.id)
         save()
       }
+      if(type==='hit' && d.status==='blast')s.blast=true
+      if(type==='hit' && d.synergies?.length)s.returned=true
       if(type==='hit') s[d.from==='hero'?'dealt':'taken']+=d.damage
       if(type==='healing'||type==='revived'){
         s.healed+=d.amount

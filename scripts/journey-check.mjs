@@ -64,9 +64,13 @@ try {
     if (hero === 'barbarian') await page.locator('#app').screenshot({ path: 'outputs/previews/floor-ascent.png' });
     assert.equal(await page.evaluate(() => window.__journeyRun.time), 0, 'Combat advanced during climb');
     if (boss) await page.evaluate(() => window.dispatchEvent(new Event('game-background')));
-    await page.clock.runFor(350);
+    // The frame at exactly 600 ms may run after the timer switches to battle.
+    await page.clock.runFor(349);
+    assert.equal(await page.locator('#ui').getAttribute('data-screen'), 'ascent');
+    assert.equal(await page.evaluate(() => window.__journeyRun.time), 0, 'Combat advanced before the end of ascent');
+    await page.clock.runFor(1);
     assert.equal(await page.locator('#ui').getAttribute('data-screen'), boss ? 'boss-intro' : 'battle');
-    assert.equal(await page.evaluate(() => window.__journeyRun.time), 0);
+    if (boss) assert.equal(await page.evaluate(() => window.__journeyRun.time), 0);
     if (boss) assert.equal(await page.locator('[data-action=boss-fight]').count(), 1);
     if (priorFloor === 58) { assert.match(await page.locator('.boss-intro').textContent(), /Малыш Вольф/); assert.match(await page.locator('.boss-brief').textContent(), /Вампиризм не работает/); }
     if (priorFloor === 98) { assert.match(await page.locator('.boss-intro').textContent(), /Верховная жрица Фолика/); assert.match(await page.locator('.boss-brief').textContent(), /65%/); }

@@ -50,3 +50,5 @@
 .synergy-info.explosive{--accent:#ffd470}
 .synergy-info.slowing{--accent:#ffa2b4}
 .synergy-info b{display:block;color:var(--accent);font-size:12px;margin-bottom:2px}
+
+.synergy-info.reactive{--accent:#92ecfd}

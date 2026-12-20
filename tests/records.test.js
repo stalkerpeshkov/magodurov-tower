@@ -45,3 +45,22 @@ test('skips, death and actual damage are tracked without storage',()=>{
   assert.equal(s.skips,1)
   assert.match(b.note(),/недоступно/)
 })
+
+test('Build achievements persist once, only in regular runs',()=>{
+  let value;
+  const book=createBook(()=>({getItem:()=>value,setItem:(_,v)=>{value=v}}));
+  for(const mode of ['magic','trial','plain','plain']){
+    const expected=mode==='plain'&&!value?4:0;
+    const s=book.track();
+    const r=new Run('mage',Math.random,s.observe);
+    if(mode==='magic')r.magic={};
+    if(mode==='trial')r.trial={id:'fire'};
+    r.activeSets.add('hug');
+    r.items=['armor','armor','armor'];
+    r.emit('hit',{damage:1,from:'hero',status:'blast'});
+    r.emit('hit',{damage:1,from:'hero',status:'thorns',synergies:['roast']});
+    r.emit('floor_cleared',{});
+    assert.equal(s.newAwards.length,expected);
+  }
+  assert.equal(JSON.parse(value).awards.length,4);
+});

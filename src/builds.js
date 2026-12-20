@@ -1,4 +1,4 @@
-import {blast,slowEnemy,expireSlow} from './synergies.js';
+import {blast,roast,venom,dressing,slowEnemy,expireSlow} from './synergies.js';
 // One copy per run. Upgrades enter the pool only after their source.
 const common = [
   ['rust-grater','Ржавая тёрка','Каждое 5-е попадание вызывает кровотечение на 100% атаки','Натри врага по вкусу.'],
@@ -38,7 +38,7 @@ export function newEffects(items){
 }
 
 // Secondary damage never rolls another hit, leech, dodge or retaliation.
-function extra(r,events,kind,power,poisoned=false){
+function extra(r,events,kind,power,poisoned=false,synergies=[]){
   const damage=Math.min(r.enemy.hp,Math.round(power))
   if(damage<=0)return 0
   r.enemy.hp-=damage
@@ -47,6 +47,7 @@ function extra(r,events,kind,power,poisoned=false){
     slowEnemy(r)
     hit.slowed=true
   }
+  if(synergies.length)hit.synergies=synergies
   events.push(hit)
   r.emit('hit',hit)
   r.recoverEnemy(events)
@@ -62,8 +63,20 @@ export function onDamage(r,events,hero,received){
   const s=r.status
   const has=id=>s.owned.has(id)
   if(!hero){
-    if(has('spike-sweater'))extra(r,events,'thorns',received*(r.activeSets.has('hug') ? .30 : has('wire') ? .20 : .08))
-    if(r.enemy.hp && has('nervous-tic') && r.rng()<.2)extra(r,events,'counter',r.combatHero.attack*.75)
+    if(has('spike-sweater')){
+      let rate=r.activeSets.has('hug') ? .30 : has('wire') ? .20 : .08
+      const triggers=[]
+      if(s.fire && r.time<=s.expires){rate+=roast.bonus;triggers.push('roast')}
+      if(has('odd-bandage') && r.hero.hp<r.combatHero.maxHp*dressing.threshold){
+        rate+=dressing.bonus
+        triggers.push('dressing')
+      }
+      extra(r,events,'thorns',received*rate,false,triggers)
+    }
+    if(r.enemy.hp && has('nervous-tic') && r.rng()<.2){
+      const empowered=s.poison>=venom.doses
+      extra(r,events,'counter',r.combatHero.attack*(empowered?venom.power:.75),false,empowered?['venom']:[])
+    }
     return
   }
   const poisoned=s.poison>0
