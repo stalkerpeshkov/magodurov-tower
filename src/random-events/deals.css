@@ -1,0 +1,16 @@
+.archive.deal{overflow-y:auto;justify-content:safe center;gap:7px;background:radial-gradient(ellipse at 50% 25%,#6b346f,#26162f 66%);padding:14px}
+.deal>*{flex:none}
+.deal .deal-art{margin:0 auto;width:156px;height:156px;background-size:200% 200%}
+.deal .market{background-position:right top;width:126px;height:126px}
+.deal .altar{background-position:left bottom}
+.deal .loan{background-position:right bottom}
+.deal p{margin:4px 0;color:#fff1dd;line-height:1.3;font-size:14px}
+.deal em{color:#feb3d8}
+.deal .deal-card{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:#462c50;color:#ffe7d8;border:2px solid #b987ac;text-align:left;font:12px/1.2 Rubik,Arial}
+.deal div.deal-card{border-color:#ffcd56;background:#341f30}
+.deal-card strong,.deal-card small{display:block;color:#ffe196;font-size:14px}
+.deal-card small{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#ffb5dd}
+.deal-card .item-art{display:block;width:40px;height:40px}
+.deal button.deal-card:active{background:#733e66}
+.deal .secondary{margin-top:5px;min-height:42px}
+body:has(.archive.deal) .slot-dev-toggle{display:none}

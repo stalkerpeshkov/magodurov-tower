@@ -62,8 +62,8 @@ export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, 
   return (!item.consumable || (consumables[item.id] ?? 0) < item.consumable.capacity) && floor >= (item.minFloor ?? 1) && (multiclass || !item.heroes || item.heroes.includes(heroId)) && (!item.unique || copies === 0) && (!rewardCopyLimit(item, heroId) || copies < rewardCopyLimit(item, heroId));
 }
 
-export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null, consumables = {}, defeatedBosses, lock = null) {
-  const pool = REWARDS.filter(item => rewardEligible(item, heroId, ownedItems, cleared, consumables, defeatedBosses));
+export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null, consumables = {}, defeatedBosses, lock = null, banned = new Set()) {
+  const pool = REWARDS.filter(item => !banned.has(item.id) && rewardEligible(item, heroId, ownedItems, cleared, consumables, defeatedBosses));
   const milestone = cleared > 0 && cleared % 5 === 0;
   // Reserve precisely one ordinary slot, only if still legal in the new pool.
   const position = lock ? pool.findIndex(item => item.id === lock.id) : -1;
@@ -98,6 +98,8 @@ export class Run {
     this.rng = rng;
     this.cleared = 0;
     this.items = [];
+    this.banned = new Set();
+    this.loanDebt = 0;
     this.activeSets = new Set();
     this.itemHealing = {};
     this.consumables = Object.fromEntries(REWARDS.filter(item => item.consumable).map(item => [item.id, item.consumable.startCount ?? 0]));
@@ -597,11 +599,12 @@ export class Run {
     this.effects.advance('floors');
     this.state = 'reward';
     this.rewardVersion++;
-    const debt = !this.isBoss && this.effects.has('magic_debt');
+    const loan = !this.isBoss && this.loanDebt > 0;
+    const debt = loan || (!this.isBoss && this.effects.has('magic_debt'));
     this.fortuneReward = !this.isBoss && this.effects.has('fortune_smile') && !debt;
     // Debt skips this choice. Fortune replaces all slots. Neither uses up a carried card.
     const lock = !debt && !this.fortuneReward ? this.pendingFreeze : null;
-    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, null, this.consumables, this.defeatedBosses, lock);
+    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, null, this.consumables, this.defeatedBosses, lock, this.banned);
     if (lock) {
       this.pendingFreeze = null;
       if (this.offers[lock.index]?.id === lock.id) this.rewardLock = lock;
@@ -609,15 +612,22 @@ export class Run {
     if(this.fortuneReward)this.offers=this.drawEventOffers('enhanced');
     this.rewardRarity = this.offers.find(item => item.rarity)?.rarity ?? null;
     this.emit('floor_cleared', { skipped });
-    if(debt){this.effects.use('magic_debt');this.consumeOrdinaryReward();this.offers=[];this.state='ready';this.emit('reward_skipped',{source:'magic_debt'});}
+    if (debt) {
+      if (loan) this.loanDebt--;
+      else this.effects.use('magic_debt');
+      this.consumeOrdinaryReward();
+      this.offers = [];
+      this.state = 'ready';
+      this.emit('reward_skipped',{source:loan ? 'loan' : 'magic_debt'});
+    }
   }
   rerollRewards(version = this.rewardVersion) {
     if (this.state !== 'reward' || this.availableRerolls <= 0 || version !== this.rewardVersion) return false;
     const previous = new Set(this.offers.map(item => item.id));
-    const next = this.fortuneReward?this.drawEventOffers('enhanced'):rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity, this.consumables, this.defeatedBosses, this.rewardLock);
+    const next = this.fortuneReward?this.drawEventOffers('enhanced'):rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.rewardRarity, this.consumables, this.defeatedBosses, this.rewardLock, this.banned);
     // A fixed or unlucky RNG must still produce a different set, without a retry loop.
     if (next.every(item => previous.has(item.id))) {
-      const replacements = (this.fortuneReward?this.eventItemPool('enhanced'):REWARDS).filter(item => rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables, this.defeatedBosses) && !previous.has(item.id) && !next.some(other => other.id === item.id));
+      const replacements = (this.fortuneReward?this.eventItemPool('enhanced'):REWARDS).filter(item => !this.banned.has(item.id) && rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables, this.defeatedBosses) && !previous.has(item.id) && !next.some(other => other.id === item.id));
       if (!replacements.length) return false;
       const slot = next.findIndex(item => !item.rarity && item.id !== this.frozenId);
       if (slot < 0 && !this.fortuneReward) return false;
@@ -630,6 +640,26 @@ export class Run {
     return true;
   }
   consumeOrdinaryReward(){if(this.effects.has('random_hates_you'))this.effects.use('random_hates_you');}
+  removeGear(item) {
+    const index = this.items.lastIndexOf(item.id);
+    if (index < 0) return;
+    // Preserve all later percentage modifiers and non-item stat bonuses.
+    const contribution = () => {
+      let value = 0;
+      const seen = new Set();
+      for (const id of this.items) {
+        for (const effect of rewardEffects(REWARD_BY_ID[id])) {
+          if (effect.stat === item.stat) value = rewardStatValue(effect,value,!seen.has(id));
+        }
+        seen.add(id);
+      }
+      return value;
+    };
+    const before = contribution();
+    this.items.splice(index,1);
+    this.hero[item.stat] -= before - contribution();
+    this.resolveLink();
+  }
   applyReward(reward){const id=reward.id;
     if (reward.consumable) this.consumables[id] = (this.consumables[id] ?? 0) + 1;
     const effects = rewardEffects(reward);

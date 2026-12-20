@@ -251,7 +251,7 @@ function validateEventExtension_(x){
  var ids={};x.effects.forEach(function(e){exact_(e,['id','instanceId','remaining','unit','spawnFloor','sloganId','source']);assert_(c.effectIds.indexOf(e.id)>=0&&!ids[e.id]);ids[e.id]=true;assert_(e.source==='goblin_slot_machine'&&/^goblin_slot_machine-\d+-\d+$/.test(e.instanceId)&&units.indexOf(e.unit)>=0&&c.sloganIds.indexOf(e.sloganId)>=0);number_(e.remaining,true,100);number_(e.spawnFloor,true,1000000);});
  var event=eventTypes_().indexOf(x.type)>=0;assert_(event?plain_(x.random_event):x.random_event===null);if(!event)return;
  var e=x.random_event;exact_(e,['eventId','instanceId','floor','sloganId','status','category','effectId','itemId','duration','before','after','triggered']);
- assert_(c.eventIds.indexOf(e.eventId)>=0&&/^goblin_slot_machine-\d+-\d+$/.test(e.instanceId));number_(e.floor,true,1000000);assert_(e.floor>=10&&e.floor<=x.cleared);
+ assert_(c.eventIds.indexOf(e.eventId)>=0&&e.instanceId.indexOf(e.eventId+'-')===0&&/^[a-z_]+-\d+-\d+$/.test(e.instanceId));number_(e.floor,true,1000000);assert_(e.floor>=10&&e.floor<=x.cleared);
  assert_(e.sloganId===null||c.sloganIds.indexOf(e.sloganId)>=0);assert_(['offered','spinning','result','skipped','completed'].indexOf(e.status)>=0);
  assert_(e.category===null||c.categoryIds.indexOf(e.category)>=0);assert_(e.effectId===null||e.effectId==='jackpot'||c.effectIds.indexOf(e.effectId)>=0);assert_(e.itemId===null||c.items.indexOf(e.itemId)>=0);assert_(typeof e.triggered==='boolean');
  if(e.duration!==null){exact_(e.duration,['unit','remaining']);assert_(units.indexOf(e.duration.unit)>=0);number_(e.duration.remaining,true,100);}

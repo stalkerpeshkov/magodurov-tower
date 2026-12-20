@@ -1,3 +1,4 @@
+import {REWARD_BY_ID} from '../src/data.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -233,4 +234,27 @@ for(const version of ['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0'])test(version+': e
     assert.equal(all().at(-1).type,'run_finished');
     for(const e of all())context.validate_(e,Date.now());
   }
+});
+
+test('new encounters round-trip and reject mismatched instance IDs',()=>{
+ for(const n of [0,.26,.51,.9]){
+  const {post}=receiver();
+  const t=createTelemetry({version:'0.7.0',enabled:true,schedule:()=>1,cancel:()=>{}});
+  t.setPreference('enabled');
+  const r=new Run('barbarian',()=>0,t.observe);
+  t.begin(r);
+  r.cleared=r.floor=17;
+  r.applyReward(REWARD_BY_ID.axe);
+  const rolls=[.08,n];
+  r.randomEvents.rng=()=>rolls.shift()??0;
+  assert.ok(r.randomEvents.offer());
+  assert.ok(r.randomEvents.choose(0));
+  const events=t.queue.entries.map(x=>structuredClone(x.event)).filter(x=>x.random_event);
+  assert.equal(events.length,3);
+  for(const event of events){
+    assert.equal(post(event).status,'accepted',event.type);
+    event.random_event.instanceId='wrong-1-17';
+    assert.equal(post(event).status,'rejected');
+  }
+ }
 });
