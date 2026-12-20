@@ -1,7 +1,6 @@
 import {audio} from './audio.js';
 import './sound-settings.css';
 
-export const gear = '<button class="square sound-gear" data-action="sound" aria-label="Настройки звука" title="Настройки звука"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9 1h6l.6 3 1.5.8 3-1 2.8 5-2.4 2v2.4l2.4 2-2.8 5-3-1-1.5.8-.6 3H9l-.6-3-1.5-.8-3 1-2.8-5 2.4-2v-2.4l-2.4-2 2.8-5 3 1L8.4 4ZM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/></svg></button>';
 
 function channel(id,title,symbol) {
   const percent=Math.round(audio.settings[id]*100);

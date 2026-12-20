@@ -64,6 +64,16 @@ try {
     await page.locator('[data-action=sound-close]').click();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('magodurov.audio.v1')).effectsOn),false);
     // Must exist even when the endpoint or Telegram SDK is unavailable.
+    assert.equal(await page.locator('.menu-copy,[data-action=blog],[data-action=secrets],.statistics-link').count(),0);
+    const controls=await page.locator('.tower-icon').evaluateAll(buttons=>buttons.map(b=>{
+      const a=b.getBoundingClientRect(), i=b.querySelector('svg').getBoundingClientRect();
+      return Math.abs(a.left+a.right-i.left-i.right)<1 && Math.abs(a.top+a.bottom-i.top-i.bottom)<1;
+    }));
+    assert.deepEqual(controls,[true,true,true]);
+    await page.locator('[data-action=tools]').click();
+    assert.equal(await page.locator('.tower-row:disabled').count(),2);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-action=tools]').click();
     await page.getByRole('button',{name:'Игровая статистика',exact:true}).click();
     await page.getByRole('dialog',{name:'Игровая статистика',exact:true}).waitFor();
     await page.getByRole('button',{name:'Отключить статистику',exact:true}).click();

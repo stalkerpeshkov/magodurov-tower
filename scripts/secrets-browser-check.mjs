@@ -36,7 +36,7 @@ try {
     };
     if(telegram)assert.equal(await page.locator('html').getAttribute('data-telegram'),'true');
     await snap('menu');
-    await click('secrets');
+    await click('tools');await click('secrets');
     await enter('not-a-code');
     assert.ok(await page.locator('.spells output').textContent());
     assert.equal(await page.locator('.spell-card').count(),0);
@@ -55,7 +55,7 @@ try {
     await snap('battle');await click('magic-info');await click('exit-magic');
     await click('pause');await click('retreat');
     assert.match(await page.locator('.defeat').textContent(),/с запретной магией/);
-    await click('menu');await click('secrets');await click('arm-code');await click('close-library');
+    await click('menu');await click('tools');await click('secrets');await click('arm-code');await click('close-library');
     await click('play');await click('start');await click('plain');
     assert.equal(await page.evaluate(()=>window.secretDebug.run().mode),'normal');
     await click('pause');await click('retreat');await click('menu');
@@ -68,7 +68,7 @@ try {
       assert.equal(await page.evaluate(()=>window.secretDebug.run().cleared),floor);
     }
     await page.reload();await page.locator('#loading').waitFor({state:'detached'});
-    await click('secrets');
+    await click('tools');await click('secrets');
     assert.equal(await page.locator('.spell-card').count(),3);
     assert.deepEqual(errors,[]);
     console.log(telegram?'Telegram stub 320x568':'Web 1280x800','passed');

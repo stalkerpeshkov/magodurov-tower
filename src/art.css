@@ -13,8 +13,8 @@
 #app{background:#1b1030}
 #app:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;border:3px solid #65476b;box-shadow:inset 0 0 0 1px #c19aaf66,inset 0 0 35px #10071b70}
 .game-logo{position:absolute;width:292px;height:195px;object-fit:contain;top:14px;left:34px;filter:drop-shadow(0 5px 3px #190a2b99)}
-.blog{z-index:3;right:12px;top:13px;width:32px;height:34px;font-size:20px;border-radius:7px}
-.menu-copy{top:207px;left:30px;width:300px;padding:7px 10px;color:#fff1d5;font-weight:600;text-shadow:0 1px 2px #100719;font-size:10px;line-height:1.4;background:#1a1029ed;border:1px solid #a47c9866;border-radius:9px;box-shadow:0 3px 10px #10071966}
+
+
 .menu-bottom{left:13px;right:13px;bottom:14px}
 .gold{background:transparent url('/art/ui-gold-button.png') center/100% 100% no-repeat;border:0;box-shadow:none;border-radius:0;min-height:68px;padding:22px 15px 21px;filter:drop-shadow(0 4px 3px #170c2190);color:#381b21;font-weight:900;text-shadow:0 1px #ffeab0}
 .gold:hover{filter:drop-shadow(0 0 7px #fbc94070) brightness(1.06)}

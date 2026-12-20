@@ -72,6 +72,7 @@ try{
   await page.setContent(html,{waitUntil:'domcontentloaded'});
   await page.evaluate(art=>{window.__offlineArt=art;const m=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}});},art);
   await page.addScriptTag({content:bundle.outputFiles[0].text});await page.locator('#loading').waitFor({state:'detached'});
+  await page.locator('[data-action=tools]').click();
   await page.getByRole('button',{name:'Игровая статистика',exact:true}).click();
   await page.getByRole('dialog',{name:'Игровая статистика'}).waitFor();
   assert.match(await page.locator('.privacy-panel').textContent(),/Сбор пока не подключён/);

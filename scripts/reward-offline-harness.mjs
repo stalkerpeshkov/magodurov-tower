@@ -10,7 +10,7 @@ for(const file of await readdir('public/art')) {
   art[file.replace(/\.[^.]+$/, '')] = `data:${type};base64,${(await readFile('public/art/'+file)).toString('base64')}`;
 }
 let css='';
-for(const file of ['style','art','carousel','boss','second-chance','inventory','battle-speed','mobile','journey','reroll','succubus','enemy-details','telemetry/privacy','random-events/event','elements','battle-hud']) {
+for(const file of ['style','art','carousel','boss','second-chance','inventory','battle-speed','mobile','journey','reroll','succubus','enemy-details','telemetry/privacy','random-events/event','elements','battle-hud','tower-menu']) {
   let s=await readFile(`src/${file}.css`,'utf8');
   s=s.replace(/@import url\([^;]+;/g,'');
   s=s.replace(/url\(['"]?\/art\/([^)'"?]+)(?:\?[^)'" ]*)?['"]?\)/g,(_,file)=>`url("${art[file.replace(/\.[^.]+$/, '')]}")`);
