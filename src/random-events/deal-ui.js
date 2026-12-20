@@ -1,4 +1,30 @@
 import { REWARD_BY_ID } from '../data.js';
+import { copies, evolutions } from '../evolutions.js';
+import { LINKS, countElements, linkAvailable } from '../elements.js';
+import { sets } from '../sets.js';
+
+export function tradeNotes(run, event, id, known = new Set()) {
+  const count = copies(run.items,id);
+  const notes = [];
+  const forging = event.id === 'forge';
+  if (event.id === 'altar') {
+    if (evolutions[id] && count > 0 && count < 3) notes.push('Эволюция '+count+'/3 · карта исчезнет');
+    if (!count && sets.some(s=>known.has(s.id) && s.items.includes(id) &&
+        s.items.every(x=>x===id || run.items.includes(x)))) notes.push('Последняя деталь комплекта');
+  }
+  if (forging || event.id === 'market') {
+    if (count === 2 && forging) notes.push('Успех → '+evolutions[id][0]);
+    if (count === 3) notes.push((forging?'Провал → ':'')+'потеря эволюции');
+    if (count === 1 && run.activeLink) {
+      const link = LINKS.find(x=>x.id===run.activeLink);
+      const remaining = run.items.filter(x=>x!==id);
+      if (event.reward) remaining.push(event.reward);
+      if (link && !linkAvailable(link,countElements(remaining)))
+        notes.push((forging?'Провал → ':'')+'пропадёт «'+link.name+'»');
+    }
+  }
+  return notes;
+}
 
 const deals = {
   forge:['Кузнец-самоучка','Диплом ещё куется.','75% — получишь ещё одну копию. 25% — потеряешь одну.','Ковать'],
@@ -7,14 +33,16 @@ const deals = {
   loan:['МФО «Быстрые этажи»','Одобряем даже мёртвым.','Легендарный предмет сейчас в обмен на три следующие награды за этажи без босса.','Взять в долг']
 };
 
-export function dealScreen(e,icon){
+export function dealScreen(e,icon,run,known){
   const [title,joke,terms,action]=deals[e.id];
   const card=(id,i)=>{
     const item=REWARD_BY_ID[id];
+    const notes=i===undefined ? [] : tradeNotes(run,e,id,known);
+    const stock=i!==undefined && ['market','forge'].includes(e.id) ? ' · в сумке ×'+copies(run.items,id) : '';
     const tag=i===undefined?'div':'button';
     return `<${tag} class="deal-card" ${i===undefined?'':'data-action="deal" data-index="'+i+'"'}>
-      <span>${icon(id)}</span><span><small>${i===undefined?'Получишь':action}</small>
-      <strong>${item.name}</strong>${item.effect}</span></${tag}>`;
+      <span>${icon(id)}</span><span><small>${i===undefined?'Получишь':action+stock}</small>
+      <strong>${item.name}</strong>${item.effect}${notes.map(text=>`<b class="trade-note">${text}</b>`).join("")}</span></${tag}>`;
   };
   return `<section class="archive deal">
     <div class="eyebrow">МЕЖДУ ЭТАЖАМИ · ${e.floor} ↑ ${e.floor+1}</div>

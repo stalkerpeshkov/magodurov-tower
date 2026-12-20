@@ -1,3 +1,4 @@
+import {tradeNotes} from '../src/random-events/deal-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Run} from '../src/game.js';
@@ -81,4 +82,27 @@ test('active set protects the final axe and altar cannot ban a carried card',()=
   assert.ok(r.randomEvents.offer());
   assert.equal(r.randomEvents.current.id,'altar');
   assert.ok(!r.randomEvents.current.choices.includes('axe'));
+});
+
+test('trade preview warns only when losing the third copy or an active link',()=>{
+  const run=new Run('barbarian');
+  const market={id:'market',reward:'sturdy-flask'};
+  for(const id of ['axe','axe','armor','potion'])run.applyReward(REWARD_BY_ID[id]);
+  assert.match(tradeNotes(run,{id:'forge'},'axe')[0],/Успех/);
+  assert.deepEqual(tradeNotes(run,market,'axe'),[]);
+  run.applyReward(REWARD_BY_ID.axe);
+  assert.match(tradeNotes(run,market,'axe')[0],/потеря эволюции/);
+  run.applyReward(REWARD_BY_ID.axe);
+  assert.deepEqual(tradeNotes(run,market,'axe'),[]);
+  assert.match(tradeNotes(run,market,'armor')[0],/Живой щит/);
+  run.applyReward(REWARD_BY_ID.armor);
+  assert.deepEqual(tradeNotes(run,market,'armor'),[]);
+});
+
+test('altar protects recipe secrecy until discovery',()=>{
+  const run=new Run('barbarian');
+  for(const id of ['kid-matches','fuel-can'])run.applyReward(REWARD_BY_ID[id]);
+  const altar={id:'altar'};
+  assert.deepEqual(tradeNotes(run,altar,'argument-fork'),[]);
+  assert.match(tradeNotes(run,altar,'argument-fork',new Set(['grill']))[0],/комплекта/);
 });

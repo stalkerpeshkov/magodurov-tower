@@ -14,3 +14,5 @@
 .deal button.deal-card:active{background:#733e66}
 .deal .secondary{margin-top:5px;min-height:42px}
 body:has(.archive.deal) .slot-dev-toggle{display:none}
+.deal .trade-note{display:block;color:#ffb5cd;font-size:12px;margin-top:2px}
+.deal:has(.trade-note) .market{width:96px;height:96px}
