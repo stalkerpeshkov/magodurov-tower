@@ -32,5 +32,5 @@
 .guide-grid[data-tab="Герои"] img{width:144px;height:164px}
 .guide-grid[data-tab="Эволюции"]{grid-template-columns:1fr}
 .guide-grid[data-tab="Эволюции"] button{flex-direction:row;text-align:left;gap:14px;padding:11px;font-size:14px}
-.guide-grid[data-tab="Эволюции"] span:last-child{display:block}
-.guide-grid[data-tab="Эволюции"] b{display:block;margin-top:5px;font-size:12px;color:#ffda88}
+.guide-grid[data-tab="Эволюции"] button>span:last-child{display:flex;flex-direction:column;align-items:stretch;text-align:left}
+.guide-grid[data-tab="Эволюции"] b{display:block;width:100%;text-align:left;margin-top:5px;font-size:12px;color:#ffda88}

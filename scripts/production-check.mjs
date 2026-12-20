@@ -96,6 +96,17 @@ try {
       await back();
       await back();
       await openGuide('encyclopedia');
+      await page.getByRole('button',{name:'Эволюции',exact:true}).click();
+      const offsets = await page.locator('.guide-grid button').evaluateAll(cards => cards.map(card => {
+        const result = card.querySelector('b');
+        const range = document.createRange();
+        range.selectNodeContents(result.parentElement.firstChild);
+        const titleLeft = range.getBoundingClientRect().left;
+        range.selectNodeContents(result);
+        return Math.abs(range.getBoundingClientRect().left - titleLeft);
+      }));
+      assert.ok(offsets.length && offsets.every(px => px < 1), 'Строка ×3 должна начинаться под названием предмета');
+      await page.getByRole('button',{name:'Предметы',exact:true}).click();
       await entry('cat-in-bag');
       assert.match(await page.locator('.guide article').innerText(),/Неизвестный эффект/);
       await back();
