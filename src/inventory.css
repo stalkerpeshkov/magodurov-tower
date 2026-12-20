@@ -41,3 +41,7 @@
 .inventory-footer{padding:10px 12px 13px;border-top:1px solid #876185;flex-shrink:0;background:#24172e}
 .inventory-footer .secondary{margin:0;font-size:11px;padding:11px}
 .inventory-panel .empty-inventory{font-size:11px;text-align:center;line-height:1.6;color:#ccb1ce;padding:15px 4px}
+
+.evolution-note{font-size:11px;line-height:1.35;color:#e1c4ed;margin:4px 0}
+.evolution-note.evolved{color:#ffe088}
+.reward-card .reward-copy small.evolution-hint{color:#65204c;font-size:8.5px;font-weight:700;line-height:1.12}

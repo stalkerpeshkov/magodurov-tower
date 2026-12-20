@@ -1,3 +1,4 @@
+import {evolutions,copies,evolutionLabel} from './evolutions.js';
 import {createBook,summary} from './records.js';
 import './records.css';
 const journal=createBook();
@@ -69,7 +70,7 @@ function resize() { const scale = gameScale(); document.querySelector('#app').st
 window.addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); window.addEventListener('game-viewport-change', resize); resize(); setupTelegram();
 
 function rewardCardBody(item) {
-  return `<span class="reward-symbol"><span class="reward-icon">${itemIcon(item.id)}</span>${itemTag(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">Цена: ${item.cost}</span>` : ''}<small>${item.joke}</small></span><span class="reward-arrow">›</span>`;
+  return `<span class="reward-symbol"><span class="reward-icon">${itemIcon(item.id)}</span>${itemTag(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">Цена: ${item.cost}</span>` : ''}<small class="${evolutions[item.id]?'evolution-hint':''}">${evolutionLabel(item,run.items)}</small></span><span class="reward-arrow">›</span>`;
 }
 function render() {
   audio.scene(screen,run,paused || inventoryOpen);
@@ -295,7 +296,10 @@ root.addEventListener('click', event => {
   if(!target.dataset.reward && !['hero-next','hero-prev','revive','use-flask','reroll','event-spin','event-sound'].includes(target.dataset.action)) audio.play('click');
   if(target.dataset.effect){const wasPaused=paused;paused=true;audio.scene(screen,run,true);root.insertAdjacentHTML('beforeend',effectDialog(run,target.dataset.effect));const b=root.querySelector('[data-action=effect-close]');if(b){b.dataset.wasPaused=String(wasPaused);b.focus();}return;}
   if (target.dataset.reward && ['reward','event-reward'].includes(screen)) {
+    const id=target.dataset.reward;
+    const before=copies(run.items,id);
     if (run.chooseReward(target.dataset.reward, Number(target.dataset.rewardVersion))) {
+      if(evolutions[id] && before<3 && copies(run.items,id)>=3) notify('★ '+evolutions[id][0]+' · '+evolutions[id][1]);
       found=discover(run,book,import.meta.env.DEV?window.forceSpell:undefined);
       if(found){
         const {code,fresh}=found;
@@ -303,7 +307,7 @@ root.addEventListener('click', event => {
         panel('ОБНАРУЖЕН ЗАПРЕТНЫЙ КОД','<b>'+(fresh?'Новый код!':'Уже известный код')+'</b>'+spellCard(code)+'<p>Для следующего забега</p>'+spellButton('resume-climb','Продолжить восхождение'),code.rank===4);
         return;
       }
-      const rarity=REWARD_BY_ID[target.dataset.reward]?.rarity;
+      const rarity=REWARD_BY_ID[id]?.rarity;
       audio.play(['legendary','cursed'].includes(rarity)?rarity:'click');
       if (run.state === 'reward') { transition = false; render(); }
       else nextFloor(true);

@@ -1,3 +1,4 @@
+import {evolutions} from './evolutions.js';
 import { HEROES } from './data.js'
 import { inventoryStacks } from './inventory.js'
 
@@ -79,6 +80,6 @@ export function summary(r,s,icon,note){
   <div class="history-scroll">
   ${s.newAwards.length?`<article class="earned">★ ${s.newAwards.join(' · ')}</article>`:''}
   <div class="run-totals">${stats.map(([label,value])=>`<span>${label} <b>${Math.round(value)||value}</b></span>`).join('')}</div>
-  <h3>Моя сборка · ${r.items.length}</h3><div class="loot-grid">${inventoryStacks(r.items).map(({item,count})=>`<span>${icon(item.id)}<b>×${count}</b>${item.name}</span>`).join('')||'Без наград'}</div></div>
+  <h3>Моя сборка · ${r.items.length}</h3><div class="loot-grid">${inventoryStacks(r.items).map(({item,count})=>`<span>${icon(item.id)}<b>${count>=3 && evolutions[item.id]?"★":""}×${count}</b>${item.name}</span>`).join('')||'Без наград'}</div></div>
   <small>${note}</small><button class="gold" data-action="retry">↻ ЕЩЁ ЗАБЕГ</button><button class="secondary" data-action="menu">В ГЛАВНОЕ МЕНЮ</button></div>`
 }

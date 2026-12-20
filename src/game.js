@@ -1,3 +1,4 @@
+import { evolvedItems } from './evolutions.js';
 import { newEffects, onDamage, pulse } from './builds.js';
 import { LINKS, countElements, linkAvailable } from './elements.js';
 import {scaleEnemy} from './scaling.js';
@@ -256,6 +257,8 @@ export class Run {
     this.clampEventHp();
     this.time = 0;
     this.status = newEffects(this.items);
+    this.evolved = evolvedItems(this.items);
+    this.armorReady = this.evolved.has('armor');
     this.wantedLevel = 0;
     this.starBonus = 0;
     this.hasStar = this.items.includes('sixth_star');
@@ -337,7 +340,8 @@ export class Run {
       if (fromHero) {this.nextHero += 1 / this.combatHero.speed;this.scheduledHeroAttacks++;if(this.effects.param('skipEvery')&&this.scheduledHeroAttacks%this.effects.param('skipEvery')===0){events.push({type:'attack-skipped'});continue;}}
       else this.nextEnemy += 1 / this.enemy.speed;
       const doubleBlessing = !fromHero && this.boss?.skill === 'double-blessing' && (this.enemy.attacks + 1) % 2 === 0;
-      const hits = fromHero ? this.hero.hitsPerAttack + (this.magic?.multi && this.rng()<this.magic.multi ? 1 : 0) : doubleBlessing ? 2 : 1;
+      const extraStrike = fromHero && this.evolved.has('hustle-socks') && (this.enemy.heroAttackCycles+1)%10===0;
+      const hits = fromHero ? Number(extraStrike) + this.hero.hitsPerAttack + (this.magic?.multi && this.rng()<this.magic.multi ? 1 : 0) : doubleBlessing ? 2 : 1;
       for (let index = 0; index < hits && this.state === 'battle'; index++) this.strike(fromHero, events, index + 1, hits);
     }
     if (this.state === 'battle') this.updateStars(target, events);
@@ -368,17 +372,19 @@ export class Run {
     const dodged = fromHero && this.boss?.skill === 'fifth-dodge' && this.enemy.incomingAttacks % 5 === 0;
     const masked = !fromHero && this.hero.evadeEvery > 0 && this.hero.incomingAttacks % this.hero.evadeEvery === 0;
     const guaranteed = fromHero && this.hero.criticalEvery > 0 && this.enemy.incomingAttacks % this.hero.criticalEvery === 0;
-    const critical = guaranteed || Boolean(fromHero && this.magic?.crit && this.rng()<this.magic.crit);
+    const critical = guaranteed || Boolean(fromHero && this.magic?.crit && this.rng()<this.magic.crit)
+      || (fromHero && this.evolved.has('argument-fork') && this.rng()<.05);
     const blessing = !fromHero && this.boss?.skill === 'double-blessing';
     const scale = blessing && this.enemy.attacks % 2 === 0 ? this.boss.doubleHitScale : 1;
     const effectiveAttacker = blessing ? { ...attacker, attack: (attacker.attack + this.enemy.heroMaxHpAtStart * this.boss.heroHpRate) * scale } : attacker;
     const piercing = fromHero && this.heroId === 'mage' && this.enemy.heroAttackCycles % 3 === 0;
     const bonus = fromHero ? this.starBonus / 100 : this.wantedLevel / 10;
     const direct = bonus ? {...effectiveAttacker, damageMultiplier: (effectiveAttacker.damageMultiplier ?? 1) * (1 + bonus)} : effectiveAttacker;
-    let hit = damage(direct, piercing ? {...defender, defense: 0} : defender);
+    const armorScale = piercing ? 0 : fromHero && this.evolved.has('axe') ? .9 : 1;
+    let hit = damage(direct, {...defender, defense:defender.defense*armorScale});
     if (fromHero && this.heroId === 'barbarian' && attacker.hp < attacker.maxHp * .35) hit = Math.round(hit * 1.2);
     if (critical) hit = Math.max(1,Math.round(hit*(guaranteed?this.combatHero.criticalMultiplier:2*this.effects.multiplier('critical'))));
-    const bonusHit = this.magic?.multi && cycleHits > this.hero.hitsPerAttack && comboIndex === cycleHits;
+    const bonusHit = comboIndex > this.hero.hitsPerAttack && comboIndex <= cycleHits;
     if (fromHero && comboIndex > 1 && !bonusHit) hit = Math.max(1, Math.round(hit * this.hero.secondHitScale));
     const heavy = !fromHero && this.boss?.skill === 'heavy-strike' && this.enemy.attacks % 3 === 0;
     if (heavy) hit = Math.max(1, Math.round(hit * 1.6));
@@ -387,7 +393,8 @@ export class Run {
     if (fromHero && this.status.fire && this.status.owned.has('reverse-extinguisher')) hit=Math.round(hit*1.2);
     if (!fromHero && this.status.poison>=5 && this.status.owned.has('toxic-cloud')) hit=Math.max(1,Math.round(hit*.85));
     if (dodged || masked) hit = 0;
-    if (!fromHero) hit = this.guardHit(hit);
+    const evaded = !fromHero && this.evadeHit(hit);
+    if (!fromHero) hit = evaded ? 0 : this.guardHit(hit);
     const absorbed = fromHero ? Math.min(this.enemy.shield, hit) : 0;
     if (fromHero) this.enemy.shield -= absorbed;
     let hpDamage = hit - absorbed;
@@ -395,7 +402,7 @@ export class Run {
     const actualDamage = Math.min(defender.hp, hpDamage);
     defender.hp = Math.max(0, defender.hp - hpDamage);
     if(!fromHero)this.hero.hp=defender.hp;
-    events.push({ type: 'hit', from: fromHero ? 'hero' : 'enemy', damage: actualDamage, piercing, absorbed, heavy, critical, dodged, masked, comboIndex });
+    events.push({ type: 'hit', from: fromHero ? 'hero' : 'enemy', damage: actualDamage, piercing, absorbed, heavy, critical, dodged: dodged || evaded, masked, comboIndex });
     this.emit('hit', events.at(-1));
     if (fromHero) {
       this.recoverEnemy(events);
@@ -467,7 +474,14 @@ export class Run {
     events.push({ type: this.state });
     if (this.state === 'defeat') this.emit('defeat', { reason: 'death' });
   }
+  evadeHit(hit) {
+    return hit > 0 && this.evolved.has('boots') && this.rng()<.05;
+  }
   guardHit(hit) {
+    if (hit > 0 && this.armorReady) {
+      this.armorReady=false;
+      hit=Math.ceil(hit*.8);
+    }
     if (hit <= 0 || this.guardSpent || !(this.battleLink === 'stone' || this.shieldArmed)) return hit;
     this.guardSpent = true;
     return Math.max(1, Math.round(hit * (this.battleLink === 'stone' ? .75 : .65)));
@@ -496,10 +510,11 @@ export class Run {
     if (!reflected) this.enemy.attacks++;
     const masked = this.hero.evadeEvery > 0 && this.hero.incomingAttacks % this.hero.evadeEvery === 0;
     let hit = masked ? 0 : damage({attack:power, damageMultiplier:this.enemy.damageMultiplier}, this.combatHero);
-    if (!reflected) hit = this.guardHit(hit);
+    const evaded = !reflected && this.evadeHit(hit);
+    if (!reflected) hit = evaded ? 0 : this.guardHit(hit);
     const actualDamage = Math.min(this.hero.hp, hit);
     this.hero.hp = Math.max(0, this.hero.hp - hit);
-    const event = {type:'hit', from:'enemy', damage:actualDamage, absorbed:0, heavy:false, critical:false, dodged:false, masked, comboIndex:1, reflected, counter:!reflected};
+    const event = {type:'hit', from:'enemy', damage:actualDamage, absorbed:0, heavy:false, critical:false, dodged:evaded, masked, comboIndex:1, reflected, counter:!reflected};
     events.push(event); this.emit('hit', event);this.afterHeroDamage(this.hero.hp+actualDamage,events);
     if(!reflected&&actualDamage>0&&this.effects.param('reflection')){this.eventDamage(this.enemy,actualDamage*this.effects.param('reflection'),events);if(this.hero.hp>0&&this.enemy.hp===0){this.completeFloor();events.push({type:this.state});}}
   }
