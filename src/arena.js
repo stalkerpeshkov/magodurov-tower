@@ -115,12 +115,22 @@ export class Arena extends Phaser.Scene {
     const attacker = heroAttack ? this.heroSprite : this.enemySprite;
     const direction = heroAttack ? 1 : -1;
     if(event.status){
+      if(event.status==='blast' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const y=target.y-target.displayHeight*.5;
+        for(let i=0;i<12;i++){
+          const angle=i*Math.PI/6;
+          const spark=this.add.rectangle(target.x,y,8,4,i%2?0xff923a:0xedff68).setRotation(angle).setDepth(4);
+          const radius=i%2?33:50;
+          this.tweens.add({targets:spark,x:target.x+radius*Math.cos(angle),y:y+radius*Math.sin(angle),
+            alpha:0,scale:.4,duration:320,ease:'Quad.easeOut',onComplete:()=>spark.destroy()});
+        }
+      }
       const [color,mark,offset]={
-        fire:['#ffad38','♨',-34],poison:['#b9ff49','☠',30],blood:['#ff5676','♦',0],
+        blast:['#ffe87a','✹',0],fire:['#ffad38','♨',-34],poison:['#b9ff49','☠',30],blood:['#ff5676',event.slowed?'♦↓':'♦',0],
         thorns:['#83edff','✦',-26],counter:['#ffde72','↩',26]
       }[event.status];
-      const text=this.add.text(target.x+offset,300,mark+' −'+event.damage,{fontFamily:'Arial',fontSize:'16px',fontStyle:'bold',color,stroke:'#24102c',strokeThickness:4}).setOrigin(.5).setDepth(6);
-      this.tweens.add({targets:text,y:268,alpha:0,duration:720,onComplete:()=>text.destroy()});
+      const text=this.add.text(target.x+offset,event.status==='blast'?250:300,mark+' −'+event.damage,{fontFamily:'Arial',fontSize:'16px',fontStyle:'bold',color,stroke:'#24102c',strokeThickness:4}).setOrigin(.5).setDepth(6);
+      this.tweens.add({targets:text,y:text.y-32,alpha:0,duration:720,onComplete:()=>text.destroy()});
       return;
     }
     const startX = attacker.x;

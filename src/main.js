@@ -1,3 +1,4 @@
+import {synergyHint} from './synergies.js';
 import {applyTrial,trialMenu} from './trials.js';
 import './trials.css';
 import {dealScreen} from './random-events/deal-ui.js';
@@ -75,7 +76,7 @@ function resize() { const scale = gameScale(); document.querySelector('#app').st
 window.addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); window.addEventListener('game-viewport-change', resize); resize(); setupTelegram();
 
 function rewardCardBody(item) {
-  return `<span class="reward-symbol"><span class="reward-icon">${itemIcon(item.id)}</span>${itemTag(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">Цена: ${item.cost}</span>` : ''}<small class="${evolutions[item.id]?'evolution-hint':''}">${evolutionLabel(item,run.items)}</small></span><span class="reward-arrow">›</span>`;
+  return `<span class="reward-symbol"><span class="reward-icon">${itemIcon(item.id)}</span>${itemTag(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">Цена: ${item.cost}</span>` : ''}<small class="${evolutions[item.id]?'evolution-hint':''}">${synergyHint(item.id,run.items)||evolutionLabel(item,run.items)}</small></span><span class="reward-arrow">›</span>`;
 }
 function render() {
   audio.scene(screen,run,paused || inventoryOpen);

@@ -1,3 +1,4 @@
+import {synergyHint} from '../synergies.js';
 import { REWARD_BY_ID } from '../data.js';
 import { copies, evolutions } from '../evolutions.js';
 import { LINKS, countElements, linkAvailable } from '../elements.js';
@@ -37,7 +38,7 @@ export function dealScreen(e,icon,run,known){
   const [title,joke,terms,action]=deals[e.id];
   const card=(id,i)=>{
     const item=REWARD_BY_ID[id];
-    const notes=i===undefined ? [] : tradeNotes(run,e,id,known);
+    const notes=i===undefined || e.id==='loan' ? [synergyHint(id,run.items)].filter(Boolean) : tradeNotes(run,e,id,known);
     const stock=i!==undefined && ['market','forge'].includes(e.id) ? ' · в сумке ×'+copies(run.items,id) : '';
     const tag=i===undefined?'div':'button';
     return `<${tag} class="deal-card" ${i===undefined?'':'data-action="deal" data-index="'+i+'"'}>

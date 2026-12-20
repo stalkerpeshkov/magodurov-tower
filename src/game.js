@@ -347,7 +347,7 @@ export class Run {
       this.time = fromHero ? this.nextHero : this.nextEnemy;
       this.updateStars(this.time, events);
       if (fromHero) {this.nextHero += 1 / this.combatHero.speed;this.scheduledHeroAttacks++;if(this.effects.param('skipEvery')&&this.scheduledHeroAttacks%this.effects.param('skipEvery')===0){events.push({type:'attack-skipped'});continue;}}
-      else this.nextEnemy += 1 / this.enemy.speed;
+      else this.nextEnemy += 1 / (this.enemy.speed * this.status.rate);
       const doubleBlessing = !fromHero && this.boss?.skill === 'double-blessing' && (this.enemy.attacks + 1) % 2 === 0;
       const tenth = fromHero && (this.enemy.heroAttackCycles+1)%10===0;
       const extraStrike = tenth ? Number(this.evolved.has('hustle-socks')) + Number(this.activeSets.has('coder')) : 0;
@@ -462,7 +462,7 @@ export class Run {
         this.enemy.pendingCounter = false; this.enemy.mirrorGuard = false;
         this.enemyReaction(power, events);
         // The counter replaces the nearest ordinary enemy attack.
-        this.nextEnemy = this.time + 1 / this.enemy.speed;
+        this.nextEnemy = this.time + 1 / (this.enemy.speed * this.status.rate);
         if (this.hero.hp === 0) this.finishHeroDefeat(events);
       }
     }

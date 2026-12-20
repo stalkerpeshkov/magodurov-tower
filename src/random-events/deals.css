@@ -13,6 +13,6 @@
 .deal-card .item-art{display:block;width:40px;height:40px}
 .deal button.deal-card:active{background:#733e66}
 .deal .secondary{margin-top:5px;min-height:42px}
-body:has(.archive.deal) .slot-dev-toggle{display:none}
+body:has(.archive.deal,.inventory-overlay) .slot-dev-toggle{display:none}
 .deal .trade-note{display:block;color:#ffb5cd;font-size:12px;margin-top:2px}
 .deal:has(.trade-note) .market{width:96px;height:96px}

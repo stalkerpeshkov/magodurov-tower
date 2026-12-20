@@ -45,3 +45,8 @@
 .evolution-note{font-size:11px;line-height:1.35;color:#e1c4ed;margin:4px 0}
 .evolution-note.evolved{color:#ffe088}
 .reward-card .reward-copy small.evolution-hint{color:#65204c;font-size:8.5px;font-weight:700;line-height:1.12}
+
+.synergy-info{margin:0 0 7px;padding:7px 9px;border-left:3px solid var(--accent);background:#24142e;border-radius:5px;color:#f8e8ff;font:11px/1.35 Rubik,Arial}
+.synergy-info.explosive{--accent:#ffd470}
+.synergy-info.slowing{--accent:#ffa2b4}
+.synergy-info b{display:block;color:var(--accent);font-size:12px;margin-bottom:2px}

@@ -1,3 +1,4 @@
+import {blast,slowEnemy,expireSlow} from './synergies.js';
 // One copy per run. Upgrades enter the pool only after their source.
 const common = [
   ['rust-grater','Ржавая тёрка','Каждое 5-е попадание вызывает кровотечение на 100% атаки','Натри врага по вкусу.'],
@@ -33,15 +34,19 @@ export const builds=[...common.map(x=>make(x,'common')),...rare.map(x=>make(x,'r
 export const finishers=legendary.map(x=>make(x,'legendary'))
 
 export function newEffects(items){
-  return {owned:new Set(items),blood:0,fire:0,expires:0,poison:0,fireAt:Infinity,poisonAt:Infinity, get next(){return Math.min(this.fireAt,this.poisonAt)}}
+  return {owned:new Set(items),blood:0,fire:0,expires:0,poison:0,blastReady:0,rate:1,slowUntil:Infinity,fireAt:Infinity,poisonAt:Infinity, get next(){return Math.min(this.fireAt,this.poisonAt,this.slowUntil)}}
 }
 
 // Secondary damage never rolls another hit, leech, dodge or retaliation.
-function extra(r,events,kind,power){
+function extra(r,events,kind,power,poisoned=false){
   const damage=Math.min(r.enemy.hp,Math.round(power))
   if(damage<=0)return 0
   r.enemy.hp-=damage
   const hit={type:'hit',from:'hero',damage,absorbed:0,comboIndex:0,reflected:true,status:kind}
+  if(kind==='blood' && poisoned && r.enemy.hp>0){
+    slowEnemy(r)
+    hit.slowed=true
+  }
   events.push(hit)
   r.emit('hit',hit)
   r.recoverEnemy(events)
@@ -61,15 +66,17 @@ export function onDamage(r,events,hero,received){
     if(r.enemy.hp && has('nervous-tic') && r.rng()<.2)extra(r,events,'counter',r.combatHero.attack*.75)
     return
   }
+  const poisoned=s.poison>0
+  let ignited=false
   if(has('bad-yogurt')){
     s.poison=Math.min(has('culture')?8:5,s.poison+1)
     if(s.poisonAt===Infinity)s.poisonAt=r.time+1
   }
-  if(has('kid-matches') && r.rng()<.2)ignite(r)
+  if(has('kid-matches') && r.rng()<.2){ignite(r);ignited=true}
   if(has('rust-grater') && ++s.blood>=(has('surgeon')?4:5)){
     s.blood=0
-    const dealt=extra(r,events,'blood',r.combatHero.attack+(r.activeSets.has('mince')?r.combatHero.defense/2:0))
-    if(has('hot-sauce'))ignite(r)
+    const dealt=extra(r,events,'blood',r.combatHero.attack+(r.activeSets.has('mince')?r.combatHero.defense/2:0),poisoned)
+    if(has('hot-sauce')){ignite(r);ignited=true}
     if(has('blood-type')&&!r.lifeStealBlocked){
       const amount=Math.min(r.combatHero.maxHp-r.hero.hp,Math.round(dealt*.15*r.healingMultiplier))
       if(amount>0){
@@ -79,9 +86,15 @@ export function onDamage(r,events,hero,received){
       }
     }
   }
+  // Matches and sauce can ignite on the same hit. Resolve a single blast after bleeding.
+  if(ignited && poisoned && r.enemy.hp>0 && r.time+1e-9>=s.blastReady){
+    s.blastReady=r.time+blast.cooldown
+    extra(r,events,'blast',r.combatHero.attack*blast.power)
+  }
 }
 export function pulse(r,events){
   const s=r.status
+  if(r.time===s.slowUntil)expireSlow(r)
   if(r.time===s.fireAt){
     extra(r,events,'fire',r.combatHero.attack*.25*s.fire*(s.owned.has('fuel-can')?1.5:1))
     s.fireAt+=1
