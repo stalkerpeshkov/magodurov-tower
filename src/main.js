@@ -1,3 +1,4 @@
+import {setJournal} from './sets-ui.js';
 import {evolutions,copies,evolutionLabel} from './evolutions.js';
 import {createBook,summary} from './records.js';
 import './records.css';
@@ -100,7 +101,7 @@ function render() {
     root.innerHTML = summary(run,recap,itemIcon,journal.note());
   }
   if (screen === 'battle' && inventoryOpen) {
-    root.insertAdjacentHTML('beforeend', inventoryScreen(run, itemIcon));
+    root.insertAdjacentHTML('beforeend', inventoryScreen(run, itemIcon, journal.known));
     root.querySelector('[data-action=close-inventory]')?.focus({ preventScroll: true });
   }
 }
@@ -241,7 +242,7 @@ function launch(){
 function start(code=null){
  if(run)telemetry.finish(run,'restarted');
  recap=journal.track();
- run=new Run(chosenHero,rng,(...args)=>{ telemetry.observe(...args); recap.observe(...args); });
+ run=new Run(chosenHero,rng,(...args)=>{ telemetry.observe(...args); recap.observe(...args); if(args[0]==='set_completed') notify('✦ Комплект «'+args[1].name+'» собран!'); });
  armed=null;
  if(code){
    const entry=book.known.get(code.id);
@@ -320,6 +321,7 @@ root.addEventListener('click', event => {
     case 'event-skip': if(run?.randomEvents.skip()){audio.duck(1);nextFloor(true);}break;
     case 'event-continue': if(run?.randomEvents.continue()){audio.duck(1);nextFloor(true);}break;
     case 'event-sound': audio.toggle();syncEventSound();break;
+    case 'sets': root.innerHTML=setJournal(journal.known,itemIcon); break;
     case 'records': root.innerHTML=journal.panel(); break;
     case 'records-close': render(); break;
     case 'privacy': if (screen === 'battle') { paused = true; render(); } if (!root.querySelector('.privacy-overlay')) { root.insertAdjacentHTML('beforeend', statisticsSettings(telemetry)); root.querySelector('.privacy-panel button')?.focus(); } break;

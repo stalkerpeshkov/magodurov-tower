@@ -1,3 +1,4 @@
+import {sets} from './sets.js'
 import {evolutions} from './evolutions.js';
 import { HEROES } from './data.js'
 import { inventoryStacks } from './inventory.js'
@@ -25,8 +26,9 @@ export function createBook(storage=()=>localStorage){
     }
   }
   const unlocked=new Set(awards.map(a=>a[0]).filter(id=>Array.isArray(data.awards)&&data.awards.includes(id)))
+  const known=new Set(sets.filter(set=>Array.isArray(data.sets)&&data.sets.includes(set.id)).map(set=>set.id))
   function save(){
-    try { storage().setItem(key,JSON.stringify({...scores,awards:[...unlocked]})); temporary=false }
+    try { storage().setItem(key,JSON.stringify({...scores,sets:[...known],awards:[...unlocked]})); temporary=false }
     catch { temporary=true }
   }
   function track(){
@@ -48,6 +50,10 @@ export function createBook(storage=()=>localStorage){
       if(changed)save()
     }
     s.observe=(type,d,r)=>{
+      if(type==='set_completed'&&!r.magic&&!known.has(d.id)){
+        known.add(d.id)
+        save()
+      }
       if(type==='hit') s[d.from==='hero'?'dealt':'taken']+=d.damage
       if(type==='healing'||type==='revived'){
         s.healed+=d.amount
@@ -65,10 +71,10 @@ export function createBook(storage=()=>localStorage){
   }
   function panel(){
     return `<div class="archive" role="dialog" aria-label="Личные рекорды"><h2>♛ Личные рекорды</h2><small>Пройдено этажей · ${note()}</small><div class="score-table"><b>Герой</b><b>Обычно</b><b>С кодом</b>${Object.entries(HEROES).map(([id,h])=>`<span>${h.name}</span><b>${scores.plain[id]||'—'}</b><b>${scores.magic[id]||'—'}</b>`).join('')}</div>
-    <h3>Достижения · ${unlocked.size} / ${awards.length}</h3><small>Открываются в забегах без кодов</small>
+    <button class="set-library" data-action="sets">✦ Комплекты · ${known.size} / ${sets.length} ›</button><h3>Достижения · ${unlocked.size} / ${awards.length}</h3><small>Открываются в забегах без кодов</small>
     <div class="history-scroll">${awards.map(([id,name,hint])=>`<article class="${unlocked.has(id)?'earned':''}"><b>${unlocked.has(id)?'★':'☆'} ${name}</b><br>${hint}</article>`).join('')}</div><button class="secondary" data-action="records-close">НАЗАД</button></div>`
   }
-  return {menu,panel,track,note}
+  return {menu,panel,track,note,known}
 }
 
 export function summary(r,s,icon,note){
@@ -79,6 +85,7 @@ export function summary(r,s,icon,note){
   <div class="result"><span>${s.record?'♛ НОВЫЙ РЕКОРД ГЕРОЯ':'ПРОЙДЕНО ЭТАЖЕЙ'}</span><strong>${r.cleared}</strong><p>${HEROES[r.heroId].name} · ${r.magic?'Забег с запретной магией':'Обычный забег'}</p></div>
   <div class="history-scroll">
   ${s.newAwards.length?`<article class="earned">★ ${s.newAwards.join(' · ')}</article>`:''}
+  ${sets.filter(set=>r.activeSets?.has(set.id)).map(set=>`<article class="earned">✦ ${set.name}</article>`).join('')}
   <div class="run-totals">${stats.map(([label,value])=>`<span>${label} <b>${Math.round(value)||value}</b></span>`).join('')}</div>
   <h3>Моя сборка · ${r.items.length}</h3><div class="loot-grid">${inventoryStacks(r.items).map(({item,count})=>`<span>${icon(item.id)}<b>${count>=3 && evolutions[item.id]?"★":""}×${count}</b>${item.name}</span>`).join('')||'Без наград'}</div></div>
   <small>${note}</small><button class="gold" data-action="retry">↻ ЕЩЁ ЗАБЕГ</button><button class="secondary" data-action="menu">В ГЛАВНОЕ МЕНЮ</button></div>`

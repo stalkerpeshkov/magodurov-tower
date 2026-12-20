@@ -23,3 +23,12 @@
 .loot-grid span{display:flex;align-items:center;gap:5px;text-align:left;background:#412a4b;border-radius:7px;padding:4px}
 .loot-grid .item-art{width:31px;height:31px;flex:none;object-fit:contain}
 .loot-grid b{color:#ffd173}
+
+.set-library,.set-card{padding:9px;border-radius:10px;border:1px solid #e9ab5e;background:#553052;color:#ffdb8b;font:bold 13px Rubik,Arial}
+.set-library{min-height:40px}
+.set-card{font-size:12px;margin:6px 0 10px;text-align:left;line-height:1.4}
+.recipe{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}
+.recipe>div{background:#261a35;border-radius:7px;text-align:center;color:#ffedcd;font:11px Rubik,Arial;padding:5px 2px}
+.recipe .item-art{width:39px;height:39px;display:block;margin:auto;object-fit:contain}
+.recipe .missing{outline:1px dashed #ffabce;color:#ffabce}
+.recipe .missing .item-art{opacity:.5}

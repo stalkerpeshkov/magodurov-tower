@@ -49,7 +49,7 @@ function extra(r,events,kind,power){
 }
 function ignite(r){
   const s=r.status
-  s.fire=Math.min(3,s.fire+1)
+  s.fire=Math.min(r.activeSets.has('grill')?4:3,s.fire+1)
   s.expires=r.time+4
   if(s.fireAt===Infinity)s.fireAt=r.time+1
 }
@@ -57,7 +57,7 @@ export function onDamage(r,events,hero,received){
   const s=r.status
   const has=id=>s.owned.has(id)
   if(!hero){
-    if(has('spike-sweater'))extra(r,events,'thorns',received*(has('wire')? .2:.08))
+    if(has('spike-sweater'))extra(r,events,'thorns',received*(r.activeSets.has('hug') ? .30 : has('wire') ? .20 : .08))
     if(r.enemy.hp && has('nervous-tic') && r.rng()<.2)extra(r,events,'counter',r.combatHero.attack*.75)
     return
   }
@@ -68,7 +68,7 @@ export function onDamage(r,events,hero,received){
   if(has('kid-matches') && r.rng()<.2)ignite(r)
   if(has('rust-grater') && ++s.blood>=(has('surgeon')?4:5)){
     s.blood=0
-    const dealt=extra(r,events,'blood',r.combatHero.attack)
+    const dealt=extra(r,events,'blood',r.combatHero.attack+(r.activeSets.has('mince')?r.combatHero.defense/2:0))
     if(has('hot-sauce'))ignite(r)
     if(has('blood-type')&&!r.lifeStealBlocked){
       const amount=Math.min(r.combatHero.maxHp-r.hero.hp,Math.round(dealt*.15*r.healingMultiplier))
@@ -88,7 +88,7 @@ export function pulse(r,events){
     if(s.fireAt>s.expires+1e-9)s.fireAt=Infinity
   }
   if(r.time===s.poisonAt){
-    extra(r,events,'poison',Math.max(1,r.enemy.maxHp*(r.isBoss? .002:.006)*s.poison))
+    extra(r,events,'poison',Math.max(1,r.enemy.maxHp*(r.isBoss? .002:.006)*s.poison*(r.activeSets.has('lab')?1.25:1)))
     s.poisonAt+=1
   }
 }

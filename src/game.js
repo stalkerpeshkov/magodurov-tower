@@ -1,3 +1,4 @@
+import { checkSets } from './sets.js';
 import { evolvedItems } from './evolutions.js';
 import { newEffects, onDamage, pulse } from './builds.js';
 import { LINKS, countElements, linkAvailable } from './elements.js';
@@ -97,6 +98,7 @@ export class Run {
     this.rng = rng;
     this.cleared = 0;
     this.items = [];
+    this.activeSets = new Set();
     this.itemHealing = {};
     this.consumables = Object.fromEntries(REWARDS.filter(item => item.consumable).map(item => [item.id, item.consumable.startCount ?? 0]));
     this.consumablesUsed = {};
@@ -340,8 +342,9 @@ export class Run {
       if (fromHero) {this.nextHero += 1 / this.combatHero.speed;this.scheduledHeroAttacks++;if(this.effects.param('skipEvery')&&this.scheduledHeroAttacks%this.effects.param('skipEvery')===0){events.push({type:'attack-skipped'});continue;}}
       else this.nextEnemy += 1 / this.enemy.speed;
       const doubleBlessing = !fromHero && this.boss?.skill === 'double-blessing' && (this.enemy.attacks + 1) % 2 === 0;
-      const extraStrike = fromHero && this.evolved.has('hustle-socks') && (this.enemy.heroAttackCycles+1)%10===0;
-      const hits = fromHero ? Number(extraStrike) + this.hero.hitsPerAttack + (this.magic?.multi && this.rng()<this.magic.multi ? 1 : 0) : doubleBlessing ? 2 : 1;
+      const tenth = fromHero && (this.enemy.heroAttackCycles+1)%10===0;
+      const extraStrike = tenth ? Number(this.evolved.has('hustle-socks')) + Number(this.activeSets.has('coder')) : 0;
+      const hits = fromHero ? extraStrike + this.hero.hitsPerAttack + (this.magic?.multi && this.rng()<this.magic.multi ? 1 : 0) : doubleBlessing ? 2 : 1;
       for (let index = 0; index < hits && this.state === 'battle'; index++) this.strike(fromHero, events, index + 1, hits);
     }
     if (this.state === 'battle') this.updateStars(target, events);
@@ -581,6 +584,15 @@ export class Run {
     this.hero.hp += this.bossHealing;
     if (this.bossHealing) this.emit('healing', { amount: this.bossHealing, source: 'boss' });
     if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
+    if(!skipped && this.activeSets.has('snack')){
+      const max=this.combatHero.maxHp;
+      const amount=Math.min(max-this.hero.hp,Math.round(max*.03*this.healingMultiplier));
+      if(amount>0){
+        this.hero.hp+=amount;
+        this.emit('healing',{amount,source:'reward'});
+        if(this.hero.hp===max && !this.hero.overhealToMaxHp)this.healingCarry=0;
+      }
+    }
     if(!skipped)this.effects.advance('battles');
     this.effects.advance('floors');
     this.state = 'reward';
@@ -635,6 +647,7 @@ export class Run {
     this.clampEventHp();
     if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
     this.items.push(reward.id);
+    checkSets(this.items,this.activeSets,set=>this.emit('set_completed',set));
     if (!this.activeLink) this.resolveLink();
   }
   chooseReward(id, version = this.rewardVersion) {
