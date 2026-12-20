@@ -66,7 +66,7 @@ export class Arena extends Phaser.Scene {
   }
   show(mode, run) {
     this.mode = mode;
-    const menu = mode === 'menu';
+
     const fight = ['boss-intro', 'battle', 'reward', 'event-reward', 'second-chance', 'defeat'].includes(mode);
     this.background.setVisible(!fight);
     this.battleBackground.setVisible(fight);
@@ -79,17 +79,17 @@ export class Arena extends Phaser.Scene {
       if (backdrop) this.overlayFloor.setTexture(texture, 'ground');
     }
     this.overlayFloorShade.setVisible(backdrop);
-    this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
-    this.enemySprite.setTexture(menu ? 'mage' : run?.enemyId ?? 'mushroom').setVisible(!['select', 'intro', 'ascent','random-event'].includes(mode));
-    // Герои нарисованы вправо, враги — влево. Маг в меню смотрит на Варвара.
-    this.enemySprite.setFlipX(menu || this.enemySprite.texture.key === 'madame-kandibober');
-    fitSprite(this.heroSprite, menu ? 242 : 211);
-    const enemySize = menu ? 230 : run?.enemyPresentation?.size ?? (run?.isBoss ? 215 : 191);
+    this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(fight);
+    this.enemySprite.setTexture(run?.enemyId ?? 'mushroom').setVisible(fight);
+    // Герои нарисованы вправо, враги — влево.
+    this.enemySprite.setFlipX(this.enemySprite.texture.key === 'madame-kandibober');
+    fitSprite(this.heroSprite, 211);
+    const enemySize = run?.enemyPresentation?.size ?? (run?.isBoss ? 215 : 191);
     fitSprite(this.enemySprite, enemySize);
-    const heroX = menu ? 77 : run?.heroId === 'archer' ? 100 : 88;
+    const heroX = run?.heroId === 'archer' ? 100 : 88;
     this.heroSprite.setX(heroX).setAngle(0).setAlpha(['second-chance', 'defeat'].includes(run?.state) ? 0.35 : 1);
     this.shadow1?.setX(heroX);
-    const enemyX = menu ? 284 : run?.enemyPresentation?.x ?? (run?.isBoss ? 254 : 274);
+    const enemyX = run?.enemyPresentation?.x ?? (run?.isBoss ? 254 : 274);
     this.enemySprite.setX(enemyX).setAngle(0).setAlpha(mode === 'reward' ? 0.2 : 1);
     this.shadow2?.setX(enemyX);
     this.shadow1?.setVisible(fight); this.shadow2?.setVisible(fight);

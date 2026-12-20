@@ -8,7 +8,7 @@ import { chromium } from '@playwright/test';
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 const dist = path.resolve('dist');
 const prefix = '/test-owner/magodurov/';
-const mime = {'.mp3':'audio/mpeg','.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'};
+const mime = {'.webp':'image/webp','.mp3':'audio/mpeg','.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'};
 const html = await readFile(path.join(dist, 'index.html'), 'utf8');
 assert.ok(html.includes('https://telegram.org/js/telegram-web-app.js'));
 assert.ok(!/src="\/(?:assets|art)\//.test(html));
@@ -56,6 +56,18 @@ try {
       throw error;
     });
     await page.locator('[data-action=play]').waitFor();
+    const portrait=page.locator('.menu-cover');
+    await portrait.evaluate(img=>img.decode());
+    const cover=await portrait.getAttribute('src');
+    if (mode === 'browser') {
+      await page.evaluate(async () => {
+        for (const id of ['boris', 'lady', 'mage-v2', 'archer', 'peshik']) {
+          const image = new Image();
+          image.src = './art/menu-' + id + '.webp';
+          await image.decode();
+        }
+      });
+    }
     assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('.mp3'))),false);
     await page.evaluate(()=>{window.musicStarts=[];window.addEventListener('game-audio',e=>{if(e.detail.name==='music')window.musicStarts.push(e.detail.track);});});
     await page.locator('[data-action=sound]').click();
@@ -73,6 +85,7 @@ try {
     await page.locator('[data-action=tools]').click();
     assert.equal(await page.locator('.tower-row:disabled').count(),2);
     await page.keyboard.press('Escape');
+    assert.equal(await portrait.getAttribute('src'),cover);
     await page.locator('[data-action=tools]').click();
     await page.getByRole('button',{name:'Игровая статистика',exact:true}).click();
     await page.getByRole('dialog',{name:'Игровая статистика',exact:true}).waitFor();

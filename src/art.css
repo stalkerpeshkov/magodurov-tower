@@ -12,7 +12,9 @@
 :root{color:#fff0ce}
 #app{background:#1b1030}
 #app:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;border:3px solid #65476b;box-shadow:inset 0 0 0 1px #c19aaf66,inset 0 0 35px #10071b70}
-.game-logo{position:absolute;width:292px;height:195px;object-fit:contain;top:14px;left:34px;filter:drop-shadow(0 5px 3px #190a2b99)}
+.menu-cover{position:absolute;top:171px;left:0;width:360px;height:auto;pointer-events:none;mask-image:linear-gradient(black 78%,transparent 98%);filter:drop-shadow(0 3px 3px #16051c)}
+.menu-cover.peshik{width:324px;left:18px;top:165px;mask-image:linear-gradient(black 90%,transparent 100%)}
+.game-logo{position:absolute;width:270px;height:180px;object-fit:contain;top:8px;left:45px;filter:drop-shadow(0 5px 3px #190a2b99)}
 
 
 .menu-bottom{left:13px;right:13px;bottom:14px}

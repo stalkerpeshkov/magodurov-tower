@@ -1,3 +1,4 @@
+import {chooseCover} from './menu-cover.js';
 import {synergyHint} from './synergies.js';
 import {applyTrial,trialMenu} from './trials.js';
 import './trials.css';
@@ -63,6 +64,8 @@ const rng = params.has('seed') ? seededRandom(Number(params.get('seed'))) : Math
 document.documentElement.dataset.cleanSprites = String(!CHARACTER_EFFECTS);
 const game = createArena();
 const arena = () => game.scene.getScene('Arena');
+const coverId=chooseCover();
+const cover=`<img class="menu-cover ${coverId}" src="${artUrl('menu-' + coverId, 'webp')}" alt="${coverId==="peshik"?"Пешик пожимает плечами и разводит руками":""}">`;
 const logo = `<img class="game-logo" src="${artUrl('game-logo')}" alt="Боевая башня магодуров"/>`;
 const back = `<button class="square back" data-action="menu" aria-label="В главное меню">←</button>`;
 const icon = id => `<img src="${spriteUrl(id)}" class="pixel-character" alt="" draggable="false"/>`;
@@ -86,7 +89,7 @@ function render() {
   const scene = arena();
   if (scene?.background) { scene.show(screen, run); scene.setBattleSpeed(screen === 'battle' ? battleSpeed : 1); }
   if (screen === 'menu') {
-    root.innerHTML = `${menuControls}${logo}<div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button>${journal.menu()}${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}${import.meta.env.VITE_ELEMENT_TEST_BUILD === '1' ? '<b class="element-test-version"> · ТЕСТ СТИХИЙ</b>' : ''}</span></div></div>`;
+    root.innerHTML = `${menuControls}${cover}${logo}<div class="menu-bottom"><button class="gold play" data-action="play">▶ &nbsp; ИГРАТЬ</button>${journal.menu()}${statisticsNotice(telemetry)}<div class="version">АВТОБОЙ · ПРЕДМЕТЫ · СОМНИТЕЛЬНАЯ СЛАВА <span>${appPackage.version}${import.meta.env.VITE_ELEMENT_TEST_BUILD === '1' ? '<b class="element-test-version"> · ТЕСТ СТИХИЙ</b>' : ''}</span></div></div>`;
   } else if (screen === 'intro') {
     root.innerHTML = introduction();
   } else if (screen === 'ascent') {
