@@ -4,7 +4,7 @@ export function heroAtOffset(heroIds, current, offset) {
   return heroIds[((index + offset) % heroIds.length + heroIds.length) % heroIds.length];
 }
 
-export function heroSelection({ heroes, selected, back, icon, itemIcon }) {
+export function heroSelection({ heroes, selected, back, icon, itemIcon, trialsEnabled=false }) {
   const ids = Object.keys(heroes);
   const hero = heroes[selected] ?? heroes[ids[0]];
   const index = ids.indexOf(hero.id);
@@ -33,7 +33,7 @@ export function heroSelection({ heroes, selected, back, icon, itemIcon }) {
       <div class="carousel-position" role="status" aria-live="polite" aria-atomic="true" aria-label="${hero.name}, герой ${index + 1} из ${ids.length}"><span class="carousel-dots" aria-hidden="true">${ids.map(id => `<i class="${id === hero.id ? 'active' : ''}"></i>`).join('')}</span></div>
     </section>
     <button class="gold start" data-action="start">▶ &nbsp; НАЧАТЬ ЗАБЕГ</button>
-    <p class="footnote">${navigation ? 'Свайпни или нажми стрелку, чтобы сменить героя' : 'Бои идут сами. Твоя сила — в выборе наград.'}</p>`;
+    ${trialsEnabled ? '<button class="trial-open" data-action="trials">✦ ИСПЫТАНИЯ ›</button>' : `<p class="footnote">${navigation ? 'Свайпни или нажми стрелку, чтобы сменить героя' : 'Бои идут сами. Твоя сила — в выборе наград.'}</p>`}`;
 }
 
 export function heroDetails(hero) {

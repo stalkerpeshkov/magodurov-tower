@@ -56,7 +56,7 @@ export function collection(storage=()=>globalThis.localStorage){
  return {known,note,find,clear(){known.clear();try{storage().removeItem(key)}catch{}}};
 }
 export function applyCode(run,code,source){
- if(run.mode==='cheat'||run.floor||run.cleared||run.state!=='ready'||!code?.enabled)return;
+ if(run.trial||run.mode==='cheat'||run.floor||run.cleared||run.state!=='ready'||!code?.enabled)return;
  run.mode='cheat';
  run.magic={id:code.id,rank:code.rank,source,...code.effects};
  const m=run.magic,h=run.hero;

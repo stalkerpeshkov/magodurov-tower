@@ -94,7 +94,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
         ? {id:code.id, source} : null;
     }),
     begin:safe(run => {
-      session = {id:makeId(), started:now(), active:0, simulation:0, seq:0, counters:zero(COUNTERS), enemies:{}, sent:new Set(), tracked:allowed(), finished:false};
+      session = {id:makeId(), started:now(), active:0, simulation:0, seq:0, counters:zero(COUNTERS), enemies:{}, sent:new Set(), tracked:allowed() && !run.trial, finished:false};
       const pending = activation;
       activation = null;
       if (supportsCodes && session.tracked) {

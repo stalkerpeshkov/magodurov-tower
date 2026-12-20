@@ -89,7 +89,7 @@ try {
     await page.setViewportSize({width:390,height:844});
     if(mode==='browser') {
       await page.locator('[data-action=fullscreen]').click();
-      assert.ok(await page.evaluate(()=>!!document.fullscreenElement));
+      await page.waitForFunction(()=>!!document.fullscreenElement);
       await page.locator('[data-action=fullscreen]').click();
       await page.waitForFunction(()=>!document.fullscreenElement);
     }

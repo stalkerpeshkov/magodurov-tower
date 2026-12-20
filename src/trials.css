@@ -1,0 +1,14 @@
+#ui[data-screen=select] .trial-open{position:absolute;bottom:4px;left:50px;width:260px;height:35px;border:1px solid #d59cbd;border-radius:10px;background:#37203ef5;color:#ffe0a0;font:700 13px Rubik,Arial;letter-spacing:1px}
+.archive.trials{padding:15px;gap:8px;overflow-y:auto;background:radial-gradient(ellipse at top,#582f63,#22162e);justify-content:safe center}
+.trials>*{flex:none}
+.trials>div,.trials>small{line-height:1.3;color:#f3d9ea}
+.trial-card{display:flex;align-items:center;gap:9px;padding:9px 7px;background:linear-gradient(110deg,#512b54,#33203e);border:2px solid #a97a9e;border-radius:13px;color:#fff0d7;text-align:left;font:12px/1.35 Rubik,Arial}
+.trial-card:is(:hover,:focus-visible){border-color:#ffdb73;background:#65355a}
+.trial-card strong,.trial-card em,.trial-card small{display:block}
+.trial-card strong{color:#ffdf8f;font-size:15px}
+.trial-card em{color:#ffa6bc;font-style:normal}
+.trial-card small{color:#d9b5dc;margin-top:3px}
+.trial-art{display:flex;flex:none;width:64px}
+.trial-art .item-art{display:block;width:39px;height:39px;object-fit:contain;margin-bottom:18px}
+.trial-art .item-art+ .item-art{margin:18px 0 0 -14px}
+.trials .secondary{min-height:40px}

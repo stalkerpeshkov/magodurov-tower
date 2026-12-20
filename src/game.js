@@ -165,6 +165,11 @@ export class Run {
     h.damageMultiplier*=this.magic?.damage??1;
     h.speed=Math.max(0.01,h.speed*this.effects.multiplier('speed'));if(this.heroId==='archer' && this.enemy?.heroAttackCycles>=10) h.speed*=1.1;
     h.speed*=this.magic?.speed??1;
+    if(this.trial){
+      h.speed*=this.trial.speed??1;
+      h.damageMultiplier*=this.trial.outgoing??1;
+      h.damageTakenMultiplier*=this.trial.incoming??1;
+    }
     if(this.modifiers?.active==='speed') h.speed*=.75;
     if(this.modifiers?.active==='damage') h.damageMultiplier*=.75;
     h.damageMultiplier*=this.effects.multiplier('outgoing');h.damageTakenMultiplier*=this.effects.multiplier('incoming');h.criticalMultiplier*=this.effects.multiplier('critical');return h;
@@ -542,7 +547,7 @@ export class Run {
     }
   }
   get healingMultiplier() {
-    return (this.items.includes('odd-bandage') ? 1.1 : 1)*(this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing')*(this.modifiers?.active==='healing' ? .5 : 1);
+    return (this.trial?.healing??1)*(this.items.includes('odd-bandage') ? 1.1 : 1)*(this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing')*(this.modifiers?.active==='healing' ? .5 : 1);
   }
   get lifeStealBlocked() {
     return this.effects.has('dry_law') || (this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state));

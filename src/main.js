@@ -1,3 +1,5 @@
+import {applyTrial,trialMenu} from './trials.js';
+import './trials.css';
 import {dealScreen} from './random-events/deal-ui.js';
 import './random-events/deals.css';
 import {setJournal} from './sets-ui.js';
@@ -88,7 +90,7 @@ function render() {
   } else if (screen === 'ascent') {
     root.innerHTML = floorTransition(run);
   } else if (screen === 'select') {
-    root.innerHTML = heroSelection({ heroes: HEROES, selected: chosenHero, back, icon, itemIcon });
+    root.innerHTML = heroSelection({ heroes: HEROES, selected: chosenHero, back, icon, itemIcon, trialsEnabled: !armed });
   } else if (screen === 'boss-intro') {
     root.innerHTML = bossIntroduction(run, icon);
   } else if (screen === 'battle') {
@@ -242,11 +244,12 @@ function launch(){
  if(run.magic)audio.play('magicStart');
  nextFloor();
 }
-function start(code=null){
+function start(code=null,trial=null){
  if(run)telemetry.finish(run,'restarted');
  recap=journal.track();
  run=new Run(chosenHero,rng,(...args)=>{ telemetry.observe(...args); recap.observe(...args); if(args[0]==='set_completed') notify('✦ Комплект «'+args[1].name+'» собран!'); });
  armed=null;
+ if(trial)applyTrial(run,trial);
  if(code){
    const entry=book.known.get(code.id);
    applyCode(run,code,entry.found?'found':'entered');
@@ -381,7 +384,16 @@ root.addEventListener('click', event => {
     case 'blog': openBlog(notify); break;
     case 'play': requestImmersive({ browser: false }); screen = hasSeenIntro() ? 'select' : 'intro'; run = null; render(); break;
     case 'intro-continue': if (screen === 'intro') { rememberIntro(); screen = 'select'; render(); root.querySelector('[data-action=start]')?.focus({ preventScroll: true }); } break;
+    case 'trials':
+      if(screen==='select'&&!armed){
+        root.innerHTML=trialMenu(chosenHero,itemIcon,journal.best);
+        root.querySelector('.trial-card').focus({preventScroll:true});
+      }
+      break;
+    case 'trial-back': render(); root.querySelector('.trial-open')?.focus(); break;
+    case 'trial-run': if(screen==='select'&&!armed)start(null,target.dataset.trial); break;
     case 'start': case 'retry':
+      if(target.dataset.action==='retry'&&run?.trial){ start(null,run.trial.id); break; }
       if(armed)panel('ЗАПРЕТНАЯ МАГИЯ',spellCard(armed)+'<p>Этот забег не учитывается в обычном рейтинге башни.</p>'+spellButton('coded','Начать с кодом')+spellButton('plain','Начать обычный забег'));
       else start();
       break;

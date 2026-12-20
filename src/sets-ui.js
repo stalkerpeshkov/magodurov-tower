@@ -13,7 +13,7 @@ export function setJournal(known,icon){
     `<article class="earned"><b>★ ${set.name}</b>${recipe(set,icon)}${set.effect}</article>`:
     `<article><b>✧ Тайный комплект №${index+1}</b><br>${set.hint}</article>`).join('')
   return `<div class="archive" role="dialog" aria-label="Комплекты"><h2>Комплекты · ${known.size} / ${sets.length}</h2>
-    <small>Собери три разных предмета за один забег.<br>Рецепты сохраняются, бонусы действуют до конца забега.<br>Для открытия рецепта играй без кодов.</small>
+    <small>Собери три разных предмета за один забег.<br>Рецепты сохраняются, бонусы действуют до конца забега.<br>Рецепты открываются в обычных забегах.</small>
     <div class="history-scroll">${entries}</div>
     <button class="secondary" data-action="records">К РЕКОРДАМ</button></div>`
 }
