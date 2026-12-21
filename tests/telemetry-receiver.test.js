@@ -219,7 +219,7 @@ test('0.5.0: consent gates code collection; no replay after revocation',()=>{
   assert.deepEqual(all().map(x=>x.type),['run_started']);
 });
 
-for(const version of ['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0'])test(version+': every spell produces valid start and finish including chosen items',()=>{
+for(const version of ['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.1'])test(version+': every spell produces valid start and finish including chosen items',()=>{
   const {context}=receiver();
   for(const code of codes) {
     const {t,r,all}=codedSession(true,version);
@@ -259,9 +259,9 @@ test('new encounters round-trip and reject mismatched instance IDs',()=>{
  }
 });
 
-test('0.7.0: build damage stays inside total damage, snapshots and receiver',()=>{
+for(const version of ['0.7.0','0.7.1'])test(version+': build damage stays inside total damage, snapshots and receiver',()=>{
   const {post}=receiver();
-  const t=createTelemetry({version:'0.7.0',enabled:true,schedule:()=>1,cancel:()=>{}});
+  const t=createTelemetry({version,enabled:true,schedule:()=>1,cancel:()=>{}});
   t.setPreference('enabled');
   const r=new Run('mage',()=>.1,t.observe);
   t.begin(r);r.startFloor();

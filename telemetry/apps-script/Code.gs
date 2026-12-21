@@ -85,9 +85,9 @@ function validateMode_(x) {
 }
 function validate_(x, now) {
   var c = TELEMETRY_CATALOG;
-  var v2=x.schema_version===2, modes=['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0'].indexOf(x.game_version)>=0;
+  var v2=x.schema_version===2, modes=['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.1'].indexOf(x.game_version)>=0;
   var modeKeys=modes?['run_mode','cheat_code_id','cheat_code_rarity','cheat_code_source','cheat_code_active']:[];
-  if(x.game_version==='0.7.0' && x.build_stats!==undefined){
+  if(['0.7.0','0.7.1'].indexOf(x.game_version)>=0 && x.build_stats!==undefined){
     modeKeys.push('build_stats');
     var sources=['fire','poison','blood','blast','thorns','counter'];
     var procs=['blast_procs','slow_procs','roast_procs','venom_procs','dressing_procs'];

@@ -31,7 +31,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({headless:true});
 try {
-  for (const mode of ['browser', 'telegram', 'old-telegram']) {
+  for (const mode of ['browser', 'telegram', 'desktop', 'old-telegram']) {
     const page = await browser.newPage({viewport:{width:390,height:844}});
     const errors=[], missing=[];
     page.on('pageerror', e=>errors.push(e.message));
@@ -42,12 +42,12 @@ try {
       return route.fulfill({contentType:'text/javascript',body:`
         window.__calls=[];window.__tgEvents={};
         const methods=['ready','expand','setHeaderColor','setBackgroundColor','setBottomBarColor','requestFullscreen','exitFullscreen','lockOrientation'];
-        const app={platform:'ios',version:'${mode==='telegram'?'8.0':'6.0'}',viewportHeight:844,isFullscreen:false,
+        const app={platform:'${mode==='desktop'?'tdesktop':'ios'}',version:'${mode!=='old-telegram'?'8.0':'6.0'}',viewportHeight:844,isFullscreen:false,
           safeAreaInset:${mode==='telegram'?'{top:24,bottom:16,left:0,right:0}':'{}'},
           contentSafeAreaInset:${mode==='telegram'?'{top:48,bottom:0,left:0,right:0}':'{}'},
           isVersionAtLeast(v){return parseFloat(this.version)>=parseFloat(v)},
           onEvent(name,fn){window.__tgEvents[name]=fn}};
-        for(const method of methods)app[method]=(...args)=>{window.__calls.push([method,...args]);if(method==='requestFullscreen')app.isFullscreen=true;if(method==='exitFullscreen')app.isFullscreen=false};
+        for(const method of methods)app[method]=(...args)=>{window.__calls.push([method,...args]);if(method==='requestFullscreen')app.isFullscreen=true;if(method==='exitFullscreen')app.isFullscreen=false;if(method.endsWith('Fullscreen'))window.__tgEvents.fullscreenChanged()};
         window.Telegram={WebApp:app};`});
     });
     await page.goto(origin+prefix+'?seed=42');
@@ -126,9 +126,21 @@ try {
     if(mode!=='browser') {
       await page.waitForFunction(()=>document.documentElement.dataset.telegram==='true');
       const calls=await page.evaluate(()=>window.__calls.map(c=>c[0]));
-      assert.ok(calls.includes('ready')&&calls.includes('expand'));
-      assert.equal(calls.includes('requestFullscreen'),mode==='telegram');
-      assert.equal(calls.includes('lockOrientation'),mode==='telegram');
+      assert.ok(calls.includes('ready'));
+      assert.equal(calls.includes('expand'),mode!=='desktop');
+      assert.equal(calls.some(c=>c.endsWith('Fullscreen')),false);
+      assert.equal(calls.includes('lockOrientation'),mode!=='old-telegram');
+      const toggle=page.locator('[data-action=fullscreen]');
+      if(mode==='old-telegram') assert.ok(await toggle.isHidden());
+      else {
+        await toggle.click();
+        assert.equal(await toggle.getAttribute('aria-label'),'Выйти из полноэкранного режима');
+        await toggle.click();
+        assert.equal(await toggle.getAttribute('aria-label'),'Полный экран');
+        await page.evaluate(()=>{window.Telegram.WebApp.isFullscreen=true;window.__tgEvents.fullscreenChanged()});
+        assert.equal(await toggle.getAttribute('aria-label'),'Выйти из полноэкранного режима');
+        await toggle.click();
+      }
     }
     for(const [width,height]of [[320,568],[390,844],[844,390]]) {
       await page.setViewportSize({width,height});
@@ -159,7 +171,10 @@ try {
         if (context.getImageData(0, 0, 1, 1).data[3] !== 0) throw new Error(`Opaque item background: ${id}`);
       }
     });
+    const windowCalls=()=>page.evaluate(()=>window.__calls?.filter(([name])=>name.endsWith('Fullscreen')).map(([name])=>name));
+    const beforePlay=await windowCalls();
     await page.locator('[data-action=play]').click();
+    assert.deepEqual(await windowCalls(),beforePlay);
     if (await page.locator('[data-action=intro-continue]').count()) await page.locator('[data-action=intro-continue]').click();
     await page.locator('[data-action=trials]').click();
     const poison=page.locator('[data-trial=poison]');
@@ -195,6 +210,15 @@ try {
     await page.locator('.inventory-panel').waitFor();
     assert.match(await page.locator('[data-consumable=sturdy-flask]').textContent(),/В ЗАПАСЕ: 0 \/ 2/);
     await page.locator('[data-action=close-inventory]').first().click();
+    if(mode==='desktop') {
+      assert.deepEqual(await windowCalls(),['requestFullscreen','exitFullscreen','exitFullscreen']);
+      await page.locator('.battle-top [data-action=pause]').click();
+      const toggle=page.locator('.pause-overlay [data-action=fullscreen]');
+      await toggle.click();
+      await toggle.click();
+      assert.deepEqual((await windowCalls()).slice(-2),['requestFullscreen','exitFullscreen']);
+      await page.locator('.pause-overlay [data-action=pause]').click();
+    }
     if(mode==='telegram') {
       await page.evaluate(()=>window.__tgEvents.deactivated());
       await page.locator('.pause-overlay').waitFor();

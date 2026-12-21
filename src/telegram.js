@@ -34,11 +34,12 @@ export function setupTelegram() {
     call(app, 'setHeaderColor', '#140e26');
     call(app, 'setBackgroundColor', '#140e26');
     if (supports(app, '7.10')) call(app, 'setBottomBarColor', '#140e26');
-    call(app, 'ready'); call(app, 'expand');
+    call(app, 'ready');
+    if (['ios', 'android', 'android_x'].includes(app.platform)) call(app, 'expand');
     for (const event of ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed']) call(app, 'onEvent', event, sync);
     call(app, 'onEvent', 'deactivated', () => window.dispatchEvent(new Event('game-background')));
     call(app, 'onEvent', 'activated', () => {sync(); window.dispatchEvent(new Event('game-foreground'));});
-    sync(); requestImmersive({ browser: false });
+    sync();
   };
   window.addEventListener('resize', sync);
   window.visualViewport?.addEventListener('resize', sync);
@@ -49,17 +50,24 @@ export function setupTelegram() {
   initialize();
 }
 
-export async function requestImmersive({ browser = true } = {}) {
+export function fullscreenState() {
   if (activeApp) {
-    if (supports(activeApp, '8.0')) {
-      if (activeApp.isFullscreen) { if (browser) call(activeApp, 'exitFullscreen'); }
-      else call(activeApp, 'requestFullscreen');
-    }
+    if (!supports(activeApp, '8.0') || !activeApp.requestFullscreen || !activeApp.exitFullscreen) return null;
+    return !!activeApp.isFullscreen;
+  }
+  return document.fullscreenEnabled ? !!document.fullscreenElement : null;
+}
+
+// Only a deliberate click may change the window, including after returning from a battle.
+export async function toggleFullscreen() {
+  const full = fullscreenState();
+  if (full === null) return;
+  if (activeApp) {
+    call(activeApp, full ? 'exitFullscreen' : 'requestFullscreen');
     return;
   }
-  if (!browser) return;
   try {
-    if (document.fullscreenElement) await document.exitFullscreen?.();
+    if (full) await document.exitFullscreen?.();
     else if (document.documentElement.requestFullscreen) {
       await document.documentElement.requestFullscreen();
       await window.screen.orientation?.lock?.('portrait').catch(() => {});

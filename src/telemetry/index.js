@@ -21,8 +21,9 @@ export function productionTelemetryAllowed({production, endpoint, location}) {
 export function createTelemetry({version, enabled = false, endpoint = '', storage, fetcher = globalThis.fetch?.bind(globalThis), now = Date.now, makeId = uuid, schedule, cancel} = {}) {
   let preference = readStored(storage, CONSENT_KEY, 'pending');
   if (!['enabled','disabled'].includes(preference)) preference = 'pending';
-  const schemaVersion=['0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.5','0.4.6','0.4.7','0.5.0','0.5.1','0.5.2','0.6.0','0.7.0'].includes(version)?2:1;
-  const supportsCodes = ['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0'].includes(version);
+  const schemaVersion=['0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.5','0.4.6','0.4.7','0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.1'].includes(version)?2:1;
+  const supportsBuilds = ['0.7.0','0.7.1'].includes(version);
+  const supportsCodes = ['0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.1'].includes(version);
   let activation = null;
   const validSpell = code => typeof code?.id === 'string' && Number.isInteger(code.rank) &&
     telemetryCatalog.spellRanks[code.id] === code.rank;
@@ -36,7 +37,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
     const hero=run.combatHero??run.hero;
     return {
       ...session.mode,
-      ...(version==='0.7.0'?{build_stats:{...session.buildStats}}:{}),
+      ...(supportsBuilds?{build_stats:{...session.buildStats}}:{}),
       schema_version:schemaVersion, run_id:session.id, game_version:version,
       started_at:new Date(session.started).toISOString(), occurred_at:new Date(now()).toISOString(),
       duration_ms:Math.max(0, Math.round(now() - session.started)), active_ms:Math.round(session.active), simulation_ms:Math.round(session.simulation),
@@ -148,7 +149,7 @@ export function createTelemetry({version, enabled = false, endpoint = '', storag
       if (type === 'floor_started') enemy().encounters++;
       if (type === 'hit') {
         const hero = detail.from === 'hero', side = hero ? 'hero' : 'enemy';
-        if (hero && detail.status && version==='0.7.0') {
+        if (hero && detail.status && supportsBuilds) {
           const totals=session.buildStats;
           const add=(key,n)=>{totals[key]=(totals[key]??0)+n;};
           add(detail.status,detail.damage);
