@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {inventoryMarkup,inventoryDetails} from '../src/inventory.js'
 import {Run} from '../src/game.js'
 import {sets} from '../src/sets.js'
 import {REWARD_BY_ID} from '../src/data.js'
@@ -89,4 +90,51 @@ test('recipes persist without carrying bonuses, magic runs cannot reveal recipes
   assert.equal(activeRecipes(next,icon,loaded.known).includes('argument-fork'),!magic)
   assert.equal(setJournal(loaded.known,icon).includes('Шашлычная'),!magic)
  }
+})
+const curseAxe='hungry-axe', boots='debtor-boots', armor='coward-armor'
+function give(r,...items){for(const id of items)r.applyReward(REWARD_BY_ID[id])}
+
+test('contract keeps every bonus in all six orders without healing or clamping on the final boots',()=>{
+  for(const a of ids('contract'))for(const b of ids('contract')){
+    if(a===b)continue
+    const c=ids('contract').find(x=>x!==a&&x!==b)
+    const r=new Run('barbarian')
+    give(r,a,b)
+    assert.equal(r.activeSets.size,0)
+    const hp=r.hero.hp
+    give(r,c)
+    assert.equal(r.hero.attack,33)
+    assert.equal(r.hero.maxHp,160)
+    assert.equal(r.hero.hp,hp)
+    assert.equal(r.hero.speed,1.4)
+    assert.equal(r.hero.defense,13)
+    assert.equal(r.hero.damageTakenMultiplier,1)
+    assert.match(inventoryMarkup(r.items,id=>id),/Штраф снят комплектом/)
+  }
+})
+
+test('contract respects later bonuses, rounding and duplicate penalties before and after completion',()=>{
+  const r=new Run('barbarian')
+  give(r,boots,'heart',boots,armor,'axe',armor)
+  r.hero.hp=42
+  give(r,curseAxe)
+  assert.equal(r.hero.hp,42)
+  assert.equal(r.hero.maxHp,162)
+  assert.ok(Math.abs(r.hero.attack-(23*.85+14))<1e-9)
+  give(r,curseAxe,boots,armor)
+  assert.equal(r.hero.damageTakenMultiplier,1.2)
+  assert.equal(r.hero.maxHp,138)
+  assert.ok(Math.abs(r.hero.attack-((23*.85+28)*.85))<1e-9)
+  assert.match(inventoryDetails(r.items,boots,id=>id),/Первая копия без штрафа/)
+})
+
+test('gear exchanged before or after contract does not leave phantom attack',()=>{
+  for(const early of [true,false]){
+    const r=new Run('barbarian')
+    give(r,'axe',armor,armor)
+    if(early)r.removeGear(REWARD_BY_ID.axe)
+    give(r,boots,curseAxe)
+    if(!early)r.removeGear(REWARD_BY_ID.axe)
+    assert.ok(Math.abs(r.hero.attack-(19*.85+14))<1e-9)
+  }
 })

@@ -142,9 +142,9 @@ export const SPECIAL_REWARDS = [
   { id: 'pretenders-relic', art: 'pretenders-relic', rarity: 'legendary', name: 'Реликвия Самозвана', effect: 'Первая копия: +20% урона; повторы: +5% текущего урона', joke: 'Власть кулака подтверждена печатью.', effects: [{ stat: 'damageMultiplier', firstMultiply: 1.2, multiply: 1.05 }] },
   { id: 'vidocq-mask', art: 'vidocq-mask', rarity: 'legendary', unique: true, name: 'Видок', effect: 'Каждый пятый удар противника не наносит урон', joke: 'В зеркале сегодня кто-то другой.', effects: [{ stat: 'evadeEvery', set: 5 }] },
   { id: 'cat-in-bag', art: 'cat-in-bag', rarity: 'legendary', name: 'Кот в мешке', effect: 'Неизвестный эффект', joke: 'Не развязывать. Он всё контролирует.', effects: [] },
-  { id: 'hungry-axe', art: 'hungry-axe', rarity: 'cursed', name: 'Голодный топор', effect: '+14 к атаке', cost: 'Получаемый урон ×1,2 до конца забега', joke: 'Любит кровь. Твою тоже.', effects: [{ stat: 'attack', add: 14 }, { stat: 'damageTakenMultiplier', multiply: 1.2 }] },
-  { id: 'debtor-boots', art: 'debtor-boots', rarity: 'cursed', name: 'Сапоги взаймы у смерти', effect: '+0,5 атаки в секунду', cost: '−15% максимума HP до конца забега', joke: 'Быстрые ноги. Мелкий шрифт.', effects: [{ stat: 'speed', add: 0.5 }, { stat: 'maxHp', multiply: 0.85, round: true }] },
-  { id: 'coward-armor', art: 'coward-armor', rarity: 'cursed', name: 'Доспех трусливого демона', effect: '+8 к защите', cost: '−15% текущей атаки до конца забега', joke: 'Не больно. Но как-то неубедительно.', effects: [{ stat: 'defense', add: 8 }, { stat: 'attack', multiply: 0.85 }] },
+  { id: 'hungry-axe', art: 'hungry-axe', rarity: 'cursed', name: 'Голодный топор', effect: '+14 к атаке', cost: 'Получаемый урон ×1,2 до конца забега', joke: 'Любит кровь. Твою тоже.', effects: [{ stat: 'attack', add: 14 }, { curse: true, stat: 'damageTakenMultiplier', multiply: 1.2 }] },
+  { id: 'debtor-boots', art: 'debtor-boots', rarity: 'cursed', name: 'Сапоги взаймы у смерти', effect: '+0,5 атаки в секунду', cost: '−15% максимума HP до конца забега', joke: 'Быстрые ноги. Мелкий шрифт.', effects: [{ stat: 'speed', add: 0.5 }, { curse: true, stat: 'maxHp', multiply: 0.85, round: true }] },
+  { id: 'coward-armor', art: 'coward-armor', rarity: 'cursed', name: 'Доспех трусливого демона', effect: '+8 к защите', cost: '−15% текущей атаки до конца забега', joke: 'Не больно. Но как-то неубедительно.', effects: [{ stat: 'defense', add: 8 }, { curse: true, stat: 'attack', multiply: 0.85 }] },
 ];
 REWARDS.push(...builds);
 SPECIAL_REWARDS.push(...finishers);

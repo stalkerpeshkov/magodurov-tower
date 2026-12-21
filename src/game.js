@@ -1,4 +1,4 @@
-import { checkSets } from './sets.js';
+import { checkSets, contract } from './sets.js';
 import { evolvedItems } from './evolutions.js';
 import { newEffects, onDamage, pulse } from './builds.js';
 import { LINKS, countElements, linkAvailable } from './elements.js';
@@ -101,6 +101,7 @@ export class Run {
     this.banned = new Set();
     this.loanDebt = 0;
     this.activeSets = new Set();
+    this.curseRefund = {};
     this.itemHealing = {};
     this.consumables = Object.fromEntries(REWARDS.filter(item => item.consumable).map(item => [item.id, item.consumable.startCount ?? 0]));
     this.consumablesUsed = {};
@@ -649,20 +650,26 @@ export class Run {
     const index = this.items.lastIndexOf(item.id);
     if (index < 0) return;
     // Preserve all later percentage modifiers and non-item stat bonuses.
-    const contribution = () => {
+    const contribution = (waiveFirst) => {
       let value = 0;
       const seen = new Set();
       for (const id of this.items) {
         for (const effect of rewardEffects(REWARD_BY_ID[id])) {
+          if (waiveFirst && effect.curse && !seen.has(id)) continue;
           if (effect.stat === item.stat) value = rewardStatValue(effect,value,!seen.has(id));
         }
         seen.add(id);
       }
       return value;
     };
-    const before = contribution();
+    const waived = this.activeSets.has(contract.id);
+    const pending = item.stat in this.curseRefund;
+    const before = contribution(waived);
+    const beforeWaived = pending ? contribution(true) : 0;
     this.items.splice(index,1);
-    this.hero[item.stat] -= before - contribution();
+    const lost = before - contribution(waived);
+    this.hero[item.stat] -= lost;
+    if (pending) this.curseRefund[item.stat] += lost - (beforeWaived - contribution(true));
     this.resolveLink();
   }
   applyReward(reward){const id=reward.id;
@@ -676,13 +683,32 @@ export class Run {
         if (healed) this.emit('healing', { amount: healed, source: 'reward' });
         continue;
       }
-      this.hero[effect.stat] = rewardStatValue(effect, this.hero[effect.stat], !this.items.includes(reward.id) && !(id === 'counts-gift' && this.hero.overhealToMaxHp));
+      const first = !this.items.includes(id);
+      const stat = effect.stat;
+      const current = this.hero[stat];
+      const firstBonus = first && !(id === 'counts-gift' && this.hero.overhealToMaxHp);
+      const next = rewardStatValue(effect, current, firstBonus);
+      // Track the difference without the first penalty. Later copies still multiply
+      // and round both values, while unrelated additive bonuses keep the same delta.
+      if (first && effect.curse && contract.items.includes(id)) {
+        this.curseRefund[stat] = current - next;
+      } else if (stat in this.curseRefund && effect.multiply !== undefined) {
+        this.curseRefund[stat] = rewardStatValue(effect, current + this.curseRefund[stat], firstBonus) - next;
+      }
+      this.hero[stat] = next;
     }
+    this.items.push(id);
+    checkSets(this.items, this.activeSets, set => {
+      // Restore before clamping HP if the boots are the last piece.
+      if (set.id === contract.id) {
+        for (const [stat, delta] of Object.entries(this.curseRefund)) this.hero[stat] += delta;
+        this.curseRefund = {};
+      }
+      this.emit('set_completed', set);
+    });
     this.hero.maxHp = Math.max(1, this.hero.maxHp);
     this.clampEventHp();
     if (this.hero.hp >= this.combatHero.maxHp && !this.hero.overhealToMaxHp) this.healingCarry = 0;
-    this.items.push(reward.id);
-    checkSets(this.items,this.activeSets,set=>this.emit('set_completed',set));
     if (!this.activeLink) this.resolveLink();
   }
   chooseReward(id, version = this.rewardVersion) {

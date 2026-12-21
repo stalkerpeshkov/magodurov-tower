@@ -1,3 +1,11 @@
+export const contract = {
+  id:'contract', name:'Полный трындец',
+  items:['hungry-axe','debtor-boots','coward-armor'],
+  hint:'Если задолжать всем демонам сразу, они начнут разбираться между собой.',
+  joke:'Поздравляем. Теперь ты сам проклятие.',
+  effect:'Договор мелким шрифтом. Первая копия каждой вещи комплекта теряет штраф. Бонусы остаются, повторы по полной цене.'
+}
+
 export const sets = [
   {
     id:'mince',name:'Полный фарш',items:['axe','offensive-shield','rust-grater'],
@@ -28,8 +36,11 @@ export const sets = [
     id:'hug',name:'Давай обнимемся',items:['spike-sweater','wire','armor'],
     hint:'Под шерстью броня, в подкладке колючая проволока.',
     effect:'Свитер отражает 30% урона прямых ударов вместо 20%.'
-  }
+  },
+  contract
 ]
+
+export const hasContract = items => contract.items.every(id => items.includes(id))
 
 export function checkSets(items,active,discover){
   const owned=new Set(items)

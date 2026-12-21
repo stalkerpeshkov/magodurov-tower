@@ -10,7 +10,7 @@ function recipe(set,icon,owned){
 
 export function setJournal(known,icon){
   const entries=sets.map((set,index)=>known.has(set.id)?
-    `<article class="earned"><b>★ ${set.name}</b>${recipe(set,icon)}${set.effect}</article>`:
+    `<article class="earned"><b>★ ${set.name}</b>${recipe(set,icon)}${set.effect}${set.joke?'<br><i>'+set.joke+'</i>':''}</article>`:
     `<article><b>✧ Тайный комплект №${index+1}</b><br>${set.hint}</article>`).join('')
   return `<div class="archive" role="dialog" aria-label="Комплекты"><h2>Комплекты · ${known.size} / ${sets.length}</h2>
     <small>Собери три разных предмета за один забег.<br>Рецепты сохраняются, бонусы действуют до конца забега.<br>Рецепты открываются в обычных забегах.</small>

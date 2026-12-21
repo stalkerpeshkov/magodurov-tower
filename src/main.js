@@ -33,6 +33,7 @@ import './enemy-details.css';
 import { enemyDetails } from './enemy-details.js';
 import './random-events/event.css';
 import {eventScreen,effectStrip,effectDialog,updateReels} from './random-events/ui.js';
+import {contract} from './sets.js';
 import {menuControls,soundButton,windowButton,syncWindowButton,towerMenu} from './tower-menu.js';
 import {openSound,closeSound} from './sound-settings.js';
 import {audio} from './audio.js';
@@ -87,7 +88,9 @@ window.addEventListener('resize', resize); window.visualViewport?.addEventListen
 window.addEventListener('game-viewport-change', () => syncWindowButton(root));
 
 function rewardCardBody(item) {
-  return `<span class="reward-symbol"><span class="reward-icon">${itemIcon(item.id)}</span>${itemTag(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">Цена: ${item.cost}</span>` : ''}<small class="${evolutions[item.id]?'evolution-hint':''}">${synergyHint(item.id,run.items)||evolutionLabel(item,run.items)}</small></span><span class="reward-arrow">›</span>`;
+  const completesContract = item.cost && journal.known.has(contract.id) && !run.activeSets.has(contract.id) &&
+    contract.items.every(id => id === item.id || run.items.includes(id));
+  return `<span class="reward-symbol"><span class="reward-icon">${itemIcon(item.id)}</span>${itemTag(item.id)}</span><span class="reward-copy">${item.tier === 'mythic' ? '<em class="mythic-label">✺ МИФИЧЕСКИЙ</em>' : ''}${item.tier === 'rare' ? `<em class="rare-label">✧ РЕДКИЙ${item.heroes ? ' · ' + item.heroes.map(id => HEROES[id].name.toUpperCase()).join(', ') : ''}</em>` : ''}${item.rarity ? `<em class="rarity-label">${item.rarity === 'legendary' ? '✦ ЛЕГЕНДАРНЫЙ' : '☠ ПРОКЛЯТЫЙ'}</em>` : ''}<b>${item.name}</b><strong>${rewardDescription(item, run.combatHero, run.items)}</strong>${item.cost ? `<span class="reward-cost">${completesContract ? '★ Полный трындец · штрафы первых копий сняты' : 'Цена: '+item.cost}</span>` : ''}<small class="${evolutions[item.id]?'evolution-hint':''}">${synergyHint(item.id,run.items)||evolutionLabel(item,run.items)}</small></span><span class="reward-arrow">›</span>`;
 }
 function render() {
   audio.scene(screen,run,paused || inventoryOpen);

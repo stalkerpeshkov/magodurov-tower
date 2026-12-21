@@ -1,3 +1,4 @@
+import { hasContract } from './sets.js';
 import { trialItem } from './trials.js';
 import {synergyPanel} from './synergies.js';
 import {activeRecipes} from './sets-ui.js';
@@ -17,7 +18,7 @@ export function inventoryStacks(items, trial) {
 const number = value => Number(value.toFixed(2)).toLocaleString('ru');
 const labels = { attack: 'Атака', defense: 'Защита', maxHp: 'Максимум HP', speed: 'Атак/сек', damageMultiplier: 'Наносимый урон', damageTakenMultiplier: 'Получаемый урон' };
 
-export function stackDescription(item, count, healed, innateLifeSteal = 0) {
+export function stackDescription(item, count, healed, innateLifeSteal = 0, waived = false) {
   if (item.build) return [item.effect];
   if (item.skipFloor) return [`Использовано свитков: ${count}. Пропущено этажей без боя: ${count}. Награды за них получены обычным выбором.`];
   if (item.id === 'cat-in-bag') return ['Неизвестный эффект'];
@@ -33,13 +34,17 @@ export function stackDescription(item, count, healed, innateLifeSteal = 0) {
     if (effect.stat === 'hp' && effect.fullHeal) return `Каждая копия полностью восстанавливает HP при получении.${healed !== undefined ? ` Всего восстановлено: ${number(healed)} HP.` : ''}`;
     if (effect.stat === 'hp' && effect.maxHpRate) return `Лечение каждой копии при получении: ${number(effect.maxHpRate * 100)}% ${item.id === 'second-heart' ? 'нового ' : ''}максимума HP${effect.add ? `, минимум ${effect.add}` : ''}.${healed !== undefined ? ` Всего восстановлено: ${number(healed)} HP.` : ''}`;
     if (effect.stat === 'hp') return `Лечение при получении: до ${number((effect.add ?? 0) * count)} HP суммарно`;
+    if (effect.curse && waived) {
+      return count === 1 ? 'Штраф снят комплектом.' : 'Первая копия без штрафа. За каждую из остальных (' + (count - 1) + ') действует штраф «' + item.cost + '».';
+    }
     if (effect.multiply !== undefined) return `${labels[effect.stat]}: ×${number((effect.firstMultiply ?? effect.multiply) * effect.multiply ** (count - 1))}${effect.round ? ' (с округлением при каждой копии)' : ''}`;
     return `${labels[effect.stat]}: +${number(effect.add * count)}`;
   });
 }
 
 export function inventoryMarkup(items, itemIcon, itemHealing = {}, heroId, trial) {
-  return inventoryStacks(items,trial).map(({ item, count }) => `<article class="inventory-entry inventory-${item.rarity ?? item.tier ?? 'common'}" data-item="${item.id}"><span class="inventory-entry-icon">${itemIcon(item.id)}</span><div class="inventory-entry-copy"><h3>${item.name}${itemTag(item.id)}</h3><span class="inventory-entry-count">КОПИЙ: ${count}${rewardCopyLimit(item, heroId) ? ` / ${rewardCopyLimit(item, heroId)}` : ''}</span>${evolutionDetails(item.id,count)}<ul>${stackDescription(item, count, itemHealing[item.id], HEROES[heroId]?.baseLifeSteal ?? 0).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul></div></article>`).join('') || '<p class="empty-inventory">Награды появятся после первой победы</p>';
+  const waived = hasContract(items);
+  return inventoryStacks(items,trial).map(({ item, count }) => `<article class="inventory-entry inventory-${item.rarity ?? item.tier ?? 'common'}" data-item="${item.id}"><span class="inventory-entry-icon">${itemIcon(item.id)}</span><div class="inventory-entry-copy"><h3>${item.name}${itemTag(item.id)}</h3><span class="inventory-entry-count">КОПИЙ: ${count}${rewardCopyLimit(item, heroId) ? ` / ${rewardCopyLimit(item, heroId)}` : ''}</span>${evolutionDetails(item.id,count)}<ul>${stackDescription(item, count, itemHealing[item.id], HEROES[heroId]?.baseLifeSteal ?? 0, waived).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul></div></article>`).join('') || '<p class="empty-inventory">Награды появятся после первой победы</p>';
 }
 
 export function inventoryScreen(run, itemIcon, known) {
@@ -58,5 +63,6 @@ export function inventoryDetails(items, id, itemIcon, itemHealing = {}, heroId, 
   const stack = inventoryStacks(items,trial).find(stack => stack.item.id === id);
   if (!stack) return '';
   const { item, count } = stack;
-  return `<div class="inventory-overlay"><section class="inventory-details" role="dialog" aria-modal="true" aria-labelledby="inventory-name"><span class="detail-icon inventory-${item.rarity ?? item.tier ?? 'common'}">${itemIcon(id)}</span><h2 id="inventory-name">${item.name}</h2><p class="inventory-copies">КОПИЙ: ${count}${rewardCopyLimit(item, heroId) ? ` / ${rewardCopyLimit(item, heroId)}` : ''}</p>${evolutionDetails(item.id,count)}<ul>${stackDescription(item, count, itemHealing[id], HEROES[heroId]?.baseLifeSteal ?? 0).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul><p class="inventory-note">${rewardEffects(item).some(effect => effect.stat === 'hp') ? 'Лечение применяется один раз при получении и ограничено недостающим здоровьем.' : item.id === 'paladin-shield' ? 'Процентный бонус действует только на первую копию; повторы дают плоскую защиту.' : 'Суммарный эффект всех копий этого предмета.'}${item.effects?.some(effect => effect.multiply !== undefined) ? ' Проценты применяются последовательно к характеристике на момент получения.' : ''}</p><button class="secondary" data-action="close-item">ПОНЯТНО</button></section></div>`;
+  const waived = hasContract(items);
+  return `<div class="inventory-overlay"><section class="inventory-details" role="dialog" aria-modal="true" aria-labelledby="inventory-name"><span class="detail-icon inventory-${item.rarity ?? item.tier ?? 'common'}">${itemIcon(id)}</span><h2 id="inventory-name">${item.name}</h2><p class="inventory-copies">КОПИЙ: ${count}${rewardCopyLimit(item, heroId) ? ` / ${rewardCopyLimit(item, heroId)}` : ''}</p>${evolutionDetails(item.id,count)}<ul>${stackDescription(item, count, itemHealing[id], HEROES[heroId]?.baseLifeSteal ?? 0, waived).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul><p class="inventory-note">${rewardEffects(item).some(effect => effect.stat === 'hp') ? 'Лечение применяется один раз при получении и ограничено недостающим здоровьем.' : item.id === 'paladin-shield' ? 'Процентный бонус действует только на первую копию; повторы дают плоскую защиту.' : 'Суммарный эффект всех копий этого предмета.'}${item.effects?.some(effect => effect.multiply !== undefined) ? ' Проценты применяются последовательно к характеристике на момент получения.' : ''}</p><button class="secondary" data-action="close-item">ПОНЯТНО</button></section></div>`;
 }
