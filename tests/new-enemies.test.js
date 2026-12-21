@@ -5,11 +5,11 @@ import {ENEMIES,enemiesForFloor,BOSSES, bossForFloor,BALANCE} from '../src/data.
 import {Run,seededRandom,enemyForFloor} from '../src/game.js';
 
 test('новые противники открываются по этажам, Ким появляется с 16-го',()=>{
- assert.equal(ENEMIES.length,23);
- assert.equal(enemiesForFloor(1).length,3);assert.equal(enemiesForFloor(4).length,3);assert.equal(enemiesForFloor(5).length,8);
- assert.equal(enemiesForFloor(6).length,11);assert.equal(enemiesForFloor(9).length,11);
- assert.equal(enemiesForFloor(11).length,14);assert.equal(enemiesForFloor(15).length,14);
- assert.equal(enemiesForFloor(16).length,16);assert.equal(enemiesForFloor(100).length,23);
+ assert.equal(ENEMIES.length,24);
+ assert.equal(enemiesForFloor(1).length,3);assert.equal(enemiesForFloor(4).length,3);assert.equal(enemiesForFloor(5).length,9);
+ assert.equal(enemiesForFloor(6).length,12);assert.equal(enemiesForFloor(9).length,12);
+ assert.equal(enemiesForFloor(11).length,15);assert.equal(enemiesForFloor(15).length,15);
+ assert.equal(enemiesForFloor(16).length,17);assert.equal(enemiesForFloor(100).length,24);
  for(const floor of [1,5,6,9,11,16,19,21]){
   const found=new Set();
   for(let seed=0;seed<500;seed++){
@@ -51,11 +51,11 @@ test('Ким и Госпожа Пронхабл — редкие враги, р�
  const common=new Set(ENEMIES.filter(e=>!e.rarity).map(e=>e.id));
  for(const [id,count]of counts)if(common.has(id))assert.ok(count>kim*4);
  const lady=counts.get('lady-pronhabl');assert.ok(lady/50000>0.018&&lady/50000<0.026);
- const run=new Run('barbarian',()=>9.1/10.4);run.cleared=15;run.startFloor();
+ const run=new Run('barbarian',()=>9.1/10.6);run.cleared=15;run.startFloor();
  assert.equal(run.enemyId,'sarcastic-kim');assert.equal(run.enemyRarity,'rare');
  run.state='second-chance';run.hero.hp=0;assert.ok(run.revive());assert.equal(run.enemyRarity,'rare');
  run.state='ready';run.cleared=19;run.startFloor();assert.equal(run.enemyRarity,'boss');
- const screens=new Run('mage',()=>9.3/10.4);screens.cleared=15;screens.startFloor();
+ const screens=new Run('mage',()=>9.3/10.6);screens.cleared=15;screens.startFloor();
  assert.equal(screens.enemyId,'lady-pronhabl');assert.equal(screens.enemyRarity,'rare');
 });
 
@@ -67,7 +67,7 @@ test('Иркутский тюлень — редкий противник с п�
  let encounters=0;
  for(let seed=0;seed<20000;seed++)encounters+=enemyForFloor(5,seededRandom(seed)).id===seal.id;
  assert.ok(encounters/20000>0.044&&encounters/20000<0.056);
- const run=new Run('barbarian',()=>3.1/4);run.cleared=4;run.startFloor();
+ const run=new Run('barbarian',()=>3.1/4.2);run.cleared=4;run.startFloor();
  assert.equal(run.enemyId,seal.id);assert.equal(run.enemyRarity,'rare');assert.equal(run.floor,5);
  assert.equal(run.enemy.hp,148);assert.equal(run.enemy.attack,15);assert.equal(run.enemy.defense,4);
 });
@@ -80,7 +80,7 @@ test('Мадам Кандибобер появляется на тех же ус
  assert.equal(madame.weight,seal.weight);
  assert.deepEqual(madame.stats,seal.stats);
  for(let floor=1;floor<5;floor++)assert.ok(!enemiesForFloor(floor).includes(madame));
- assert.equal(enemyForFloor(5,()=>3.3/4),madame);
+ assert.equal(enemyForFloor(5,()=>3.3/4.2),madame);
  assert.notEqual(enemyForFloor(31,()=>3.3/4,'rare').rarity,'rare');
 });
 
@@ -91,7 +91,7 @@ test('Омская птица делит условия встречи и ста
   assert.deepEqual(bird[key],madame[key]);
  }
  for(let floor=1;floor<5;floor++) assert.ok(!enemiesForFloor(floor).includes(bird));
- const run=new Run('barbarian',()=>3.5/4); run.cleared=4; run.startFloor();
+ const run=new Run('barbarian',()=>3.5/4.2); run.cleared=4; run.startFloor();
  assert.equal(run.enemyId,bird.id); assert.equal(run.enemyRarity,'rare'); assert.equal(run.enemy.hp,148);
  assert.notEqual(enemyForFloor(31,()=>0.999,'rare').rarity,'rare');
 });
@@ -101,7 +101,7 @@ test('Сборщик косарей — редкий противник с ве�
  const toll=ENEMIES.find(e=>e.id==='stump-tollkeeper');
  for(const key of ['minFloor','rarity','weight','stats']) assert.deepEqual(toll[key],seal[key]);
  for(let floor=1;floor<5;floor++) assert.ok(!enemiesForFloor(floor).includes(toll));
- const run=new Run('barbarian',()=>3.7/4); run.cleared=4; run.startFloor();
+ const run=new Run('barbarian',()=>3.7/4.2); run.cleared=4; run.startFloor();
  assert.equal(run.enemyId,toll.id); assert.equal(run.enemyRarity,'rare'); assert.equal(run.enemy.hp,148);
 });
 
@@ -110,7 +110,18 @@ test('Эксперты с района — один редкий противн�
  const duo=ENEMIES.find(e=>e.id==='district-duo');
  for(const key of ['minFloor','rarity','weight','stats']) assert.deepEqual(duo[key],seal[key]);
  for(let floor=1;floor<5;floor++) assert.ok(!enemiesForFloor(floor).includes(duo));
- const run=new Run('barbarian',()=>3.9/4); run.cleared=4; run.startFloor();
+ const run=new Run('barbarian',()=>3.9/4.2); run.cleared=4; run.startFloor();
  assert.equal(run.enemyId,duo.id); assert.equal(run.enemyRarity,'rare'); assert.equal(run.enemy.hp,148);
  assert.equal(run.enemyAbility,null);
+});
+
+test('Подземный житель входит в общий пул редких мем-противников',()=>{
+ const enemy=ENEMIES.find(e=>e.id==='underground-dweller');
+ const peer=ENEMIES.find(e=>e.id==='district-duo');
+ for(const key of ['minFloor','weight','rarity','stats'])assert.deepEqual(enemy[key],peer[key]);
+ assert.ok(!enemiesForFloor(4).includes(enemy));
+ const run=new Run('mage',()=>4.1/4.2);run.cleared=4;run.startFloor();
+ assert.equal(run.enemyId,enemy.id);
+ assert.equal(run.enemyAbility,null);
+ assert.equal(run.enemy.hp,148);
 });

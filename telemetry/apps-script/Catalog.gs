@@ -170,7 +170,8 @@ var TELEMETRY_CATALOG = {
     "boss-vaitran",
     "boss-vice-city-duo",
     "boss-todd",
-    "boss-patch-keeper"
+    "boss-patch-keeper",
+    "underground-dweller"
   ],
   "bosses": [
     "boss-false-king",
