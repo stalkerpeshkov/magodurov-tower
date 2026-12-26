@@ -42,5 +42,5 @@ test('Первая и повторные копии щита/реликвии с
  assert.ok(!inventoryMarkup(r.items,()=>'',{},'barbarian').includes('NaN'));
 });
 test('Фоля по-прежнему +20 и одна копия, у Леди Лайк рост до 2 HP за этаж',()=>{
- const r=new Run('succubus');r.cleared=20;assert.ok(take(r,'folya-blessing'));assert.equal(r.hero.defense,22);assert.equal(take(r,'folya-blessing'),false);r.hero.hp=r.hero.maxHp;r.leech(100000,[]);assert.equal(r.hero.maxHp,122);assert.equal(r.hero.hp,122);
+ const r=new Run('succubus');r.cleared=20;assert.ok(take(r,'folya-blessing'));assert.equal(r.hero.defense,22);assert.equal(take(r,'folya-blessing'),false);r.hero.hp=r.hero.maxHp;r.leech(100000,[]);assert.equal(r.hero.maxHp,132);assert.equal(r.hero.hp,132);
 });

@@ -27,7 +27,11 @@ export function tradeNotes(run, event, id, known = new Set()) {
   return notes;
 }
 
+const art = {donor:'blood-type',pharmacy:'sturdy-flask',copier:'reissue-scroll'};
 const deals = {
+  donor:['Пункт сдачи крови','Печенье закончилось.','', 'Забрать'],
+  pharmacy:['Ночная аптека','Рецепт не нужен. Тара нужна.','', 'Обменять'],
+  copier:['Бюро ксерокопий','Оригинал останется у вас.','Потрать одну заморозку награды и получи копию выбранной вещи.','Копировать'],
   forge:['Кузнец-самоучка','Диплом ещё куется.','75% — получишь ещё одну копию. 25% — потеряешь одну.','Ковать'],
   market:['Барахолка','Торг здесь неуместен.','Выбери, какую вещь отдать за редкий предмет. Заберут одну копию.','Отдать'],
   altar:['Алтарь разработчика','Удалить без возможности отката?','Убери один предмет из будущих наград до конца забега. Собранные копии останутся.','Убрать'],
@@ -36,10 +40,15 @@ const deals = {
 
 export function dealScreen(e,icon,run,known){
   const [title,joke,terms,action]=deals[e.id];
+  const price = e.id==='donor' ? 'Отдай '+e.bloodCost+' HP (20% максимума) за предмет. Останется '+(run.hero.hp-e.bloodCost)+' HP.' :
+    e.id==='pharmacy' ? 'Отдай одну фласку за улучшение. Останется фласок: '+(run.consumables['sturdy-flask']-1)+'.' : terms;
+  const banner = art[e.id] ? '<div class="deal-emblem '+e.id+'">'+icon(art[e.id])+'</div>' :
+      '<div style="background-image:url(./art/deals.png)" class="deal-art '+e.id+'"></div>';
   const card=(id,i)=>{
     const item=REWARD_BY_ID[id];
-    const notes=i===undefined || e.id==='loan' ? [synergyHint(id,run.items)].filter(Boolean) : tradeNotes(run,e,id,known);
-    const stock=i!==undefined && ['market','forge'].includes(e.id) ? ' · в сумке ×'+copies(run.items,id) : '';
+    const notes=i===undefined || e.id==='loan' || art[e.id] ? [synergyHint(id,run.items)].filter(Boolean) : tradeNotes(run,e,id,known);
+    if(e.id==='copier' && copies(run.items,id)===2) notes.push('Эволюция → '+evolutions[id][0]);
+    const stock=i!==undefined && ['market','forge','copier'].includes(e.id) ? ' · в сумке ×'+copies(run.items,id) : '';
     const tag=i===undefined?'div':'button';
     return `<${tag} class="deal-card" ${i===undefined?'':'data-action="deal" data-index="'+i+'"'}>
       <span>${icon(id)}</span><span><small>${i===undefined?'Получишь':action+stock}</small>
@@ -47,11 +56,11 @@ export function dealScreen(e,icon,run,known){
   };
   return `<section class="archive deal">
     <div class="eyebrow">МЕЖДУ ЭТАЖАМИ · ${e.floor} ↑ ${e.floor+1}</div>
-    <div style="background-image:url(./art/deals.png)" class="deal-art ${e.id}"></div>
+    ${banner}
     <h2>${title}</h2><em>${joke}</em>
     ${e.result ? `<p role="status">${e.result.message}</p>
       <button class="secondary" data-action="event-continue">ДАЛЬШЕ ↑</button>` :
-    `<p>${terms}</p>${e.id==='market'?card(e.reward):''}
+    `<p>${price}</p>${e.id==='market'?card(e.reward):''}
       ${e.choices.map(card).join('')}
       <button class="secondary" data-action="event-skip">ПРОЙТИ МИМО</button>`}
   </section>`;

@@ -5,11 +5,11 @@ import {ENEMIES,enemiesForFloor,BOSSES, bossForFloor,BALANCE} from '../src/data.
 import {Run,seededRandom,enemyForFloor} from '../src/game.js';
 
 test('новые противники открываются по этажам, Ким появляется с 16-го',()=>{
- assert.equal(ENEMIES.length,24);
+ assert.equal(ENEMIES.length,25);
  assert.equal(enemiesForFloor(1).length,3);assert.equal(enemiesForFloor(4).length,3);assert.equal(enemiesForFloor(5).length,9);
  assert.equal(enemiesForFloor(6).length,12);assert.equal(enemiesForFloor(9).length,12);
- assert.equal(enemiesForFloor(11).length,15);assert.equal(enemiesForFloor(15).length,15);
- assert.equal(enemiesForFloor(16).length,17);assert.equal(enemiesForFloor(100).length,24);
+ assert.equal(enemiesForFloor(11).length,15);assert.equal(enemiesForFloor(15).length,16);
+ assert.equal(enemiesForFloor(16).length,18);assert.equal(enemiesForFloor(100).length,24);
  for(const floor of [1,5,6,9,11,16,19,21]){
   const found=new Set();
   for(let seed=0;seed<500;seed++){
@@ -25,7 +25,7 @@ test('новые враги используют общий рост харак�
   const pool=enemiesForFloor(enemy.minFloor);const total=pool.reduce((s,e)=>s+(e.weight??1),0);const before=pool.slice(0,pool.indexOf(enemy)).reduce((s,e)=>s+(e.weight??1),0);const rng=()=> (before+(enemy.weight??1)/2)/total;
   const run=new Run('archer',rng);run.cleared=enemy.minFloor-1;run.startFloor();
   assert.equal(run.enemyId,enemy.id);assert.equal(run.isBoss,false);
-  const [hp,attack,,speed]=floorFactors(run.floor); assert.equal(run.enemy.maxHp,Math.round(enemy.stats.maxHp*(1+BALANCE.hpGrowth*(run.floor-1))*hp));
+  const [hp,attack,,speed]=floorFactors(run.floor); assert.equal(run.enemy.maxHp,Math.round(enemy.stats.maxHp*(1+.6*Math.max(0,run.floor-50)/50)*(1+BALANCE.hpGrowth*(run.floor-1))*hp));
   assert.equal(run.enemy.attack,Math.round(enemy.stats.attack*(1+BALANCE.attackGrowth*(run.floor-1))*attack));
   assert.equal(run.enemy.speed,enemy.stats.speed*speed);
   const picture={...run.enemyPresentation};const name=run.enemyName;
@@ -51,11 +51,11 @@ test('Ким и Госпожа Пронхабл — редкие враги, р�
  const common=new Set(ENEMIES.filter(e=>!e.rarity).map(e=>e.id));
  for(const [id,count]of counts)if(common.has(id))assert.ok(count>kim*4);
  const lady=counts.get('lady-pronhabl');assert.ok(lady/50000>0.018&&lady/50000<0.026);
- const run=new Run('barbarian',()=>9.1/10.6);run.cleared=15;run.startFloor();
+ const run=new Run('barbarian',()=>enemyRoll(16,'sarcastic-kim'));run.cleared=15;run.startFloor();
  assert.equal(run.enemyId,'sarcastic-kim');assert.equal(run.enemyRarity,'rare');
  run.state='second-chance';run.hero.hp=0;assert.ok(run.revive());assert.equal(run.enemyRarity,'rare');
  run.state='ready';run.cleared=19;run.startFloor();assert.equal(run.enemyRarity,'boss');
- const screens=new Run('mage',()=>9.3/10.6);screens.cleared=15;screens.startFloor();
+ const screens=new Run('mage',()=>enemyRoll(16,'lady-pronhabl'));screens.cleared=15;screens.startFloor();
  assert.equal(screens.enemyId,'lady-pronhabl');assert.equal(screens.enemyRarity,'rare');
 });
 
@@ -125,3 +125,32 @@ test('Подземный житель входит в общий пул редк
  assert.equal(run.enemyAbility,null);
  assert.equal(run.enemy.hp,148);
 });
+
+test('Дочь Игоря меняет только облик при половине HP',()=>{
+ const id='igor-daughter';
+ for(let floor=1;floor<=100;floor++){
+   const available=enemiesForFloor(floor).some(e=>e.id===id);
+   assert.equal(available,(floor>=15&&floor<=19)||(floor>=51&&floor<=55));
+ }
+ for(const floor of [15,19,20,50,51,55]){
+   const r=new Run('mage');
+   r.cleared=floor-1;
+   if(floor%10!==0) r.rng=()=>enemyRoll(floor,id);
+   r.startFloor();
+   if(floor%10===0){assert.equal(r.enemyId,bossForFloor(floor).id);continue}
+   assert.equal(r.enemyRarity,'rare');
+   r.enemy.hp=r.enemy.maxHp/2+1;
+   assert.equal(r.enemySpriteId,id);
+   r.enemy.hp--;
+   assert.equal(r.enemySpriteId,'igor-daughter-rage');
+   assert.equal(r.enemyId,id);
+ }
+});
+
+function enemyRoll(floor,id){
+ const pool=enemiesForFloor(floor);
+ const index=pool.findIndex(e=>e.id===id);
+ assert.ok(index>=0);
+ const sum=a=>a.reduce((s,e)=>s+(e.weight??1),0);
+ return (sum(pool.slice(0,index))+(pool[index].weight??1)/2)/sum(pool);
+}

@@ -1,10 +1,10 @@
-import { builds, finishers } from './builds.js';
+import { builds, finishers, buildCurses } from './builds.js';
 // Временный баланс первого прототипа. Стартовая экипировка уже учтена в stats.
 export const HEROES = {
   barbarian: { id: 'barbarian', passiveName: 'А вот теперь обидно', passiveDescription: 'При здоровье ниже 35% урон увеличивается на 20%.', passiveJoke: 'Джекилу больно. Теперь очередь Хайда!', damageLabel: 'ВАРВАР · ФИЗИЧЕСКИЙ УРОН', equipmentIcons: ['axe', 'armor'], name: 'Борис Бей', role: 'Сила есть. Магия подождёт.', color: '#ffab57', stats: { maxHp: 160, attack: 19, defense: 5, speed: 0.9 }, equipment: ['Ржавый топор', 'Потёртый нагрудник'] },
   mage: { id: 'mage', passiveName: 'Научный тык', passiveDescription: 'Каждая третья атака игнорирует защиту врага. Действует на оба попадания мультикаста.', passiveJoke: 'Если теория не работает, добавь огня.', damageLabel: 'МАГ · МАГИЧЕСКИЙ УРОН', equipmentIcons: ['staff', 'book'], name: 'Профессор Пыхтин', role: 'Взрывы решают всё. Почти.', color: '#cf91ff', stats: { maxHp: 128, attack: 17, defense: 3, speed: 1.35 }, equipment: ['Трещащий посох', 'Учебник колдовства'] },
   archer: { id: 'archer', passiveName: 'Второе дыхание', passiveDescription: 'После десяти атак скорость возрастает на 10% до конца боя. Мультикаст считается одной атакой.', passiveJoke: 'Разогрелся. Теперь бы обратно в душ.', damageLabel: 'ЛУЧНИК · ФИЗИЧЕСКИЙ УРОН', equipmentIcons: ['compound-bow', 'bathrobe'], name: 'Астарионэль', role: 'Из душа. Сразу в душу.', color: '#bbdf60', stats: { maxHp: 144, attack: 13, defense: 3, speed: 1.65 }, equipment: ['Блочный лук', 'Банный халат'] },
-  succubus: { id: 'succubus', name: 'Леди Лайк', damageLabel: 'МАГИЧЕСКИЙ УРОН · СУККУБ', role: 'Твоё сердечко уже моё.', description: 'Пришла в башню за вечной молодостью и хорошим светом. Чужую жизненную силу принимает за донаты.', passiveName: 'Жажда внимания', passiveDescription: 'Вампиризм 6%. Избыток лечения от ударов даёт до +2 HP к максимуму за этаж. Подарок Графа даёт +3 п.п. за копию, максимум три копии.', passiveJoke: 'Каждый лайк продлевает жизнь.', baseLifeSteal: 0.06, overhealToMaxHp: true, color: '#ed83b7', stats: { maxHp: 120, attack: 16, defense: 2, speed: 1.35 }, equipment: ['Селфи-палка', 'Корсет роковой ошибки'], equipmentIcons: ['selfie-stick', 'succubus-corset'] },
+  succubus: { id: 'succubus', name: 'Леди Лайк', damageLabel: 'МАГИЧЕСКИЙ УРОН · СУККУБ', role: 'Твоё сердечко уже моё.', description: 'Пришла в башню за вечной молодостью и хорошим светом. Чужую жизненную силу принимает за донаты.', passiveName: 'Жажда внимания', passiveDescription: 'Вампиризм 6%. Избыток лечения от ударов даёт до +2 HP к максимуму за этаж. Подарок Графа даёт +3 п.п. за копию, максимум три копии.', passiveJoke: 'Каждый лайк продлевает жизнь.', baseLifeSteal: 0.06, overhealToMaxHp: true, color: '#ed83b7', stats: { maxHp: 130, attack: 16, defense: 2, speed: 1.35 }, equipment: ['Селфи-палка', 'Корсет роковой ошибки'], equipmentIcons: ['selfie-stick', 'succubus-corset'] },
 };
 export const ENEMIES = [
   { id: 'mushroom', name: 'Грибной сектант', stats: { maxHp: 75, attack: 10, defense: 2, speed: 0.75 } },
@@ -23,6 +23,7 @@ export const ENEMIES = [
   { id: 'omsk-bird', name: 'Омская птица', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'stump-tollkeeper', name: 'Сборщик косарей', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'district-duo', name: 'Эксперты с района', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
+  { id: 'igor-daughter', name: 'Дочь Игоря', rarity: 'rare', weight: 0.2, minFloor: 15, windows: [[15,19],[51,55]], secondSprite: 'igor-daughter-rage', skillName: 'Вся в отца', mechanic: 'При 50% здоровья и ниже растут мышцы и усы. Характеристики остаются прежними.', spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'underground-dweller', name: 'Подземный житель', rarity: 'rare', weight: 0.2, minFloor: 5, spriteSize: 183, spriteX: 262, stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'goblin-padla', name: 'Гоблин-падла', minFloor: 31, spriteSize: 187, spriteX: 262, skillName: 'Подлый удар', mechanic: 'Начинает бой с одной быстрой атаки, затем атакует с обычной скоростью.', ability: { kind: 'ambush' }, stats: { maxHp: 64, attack: 7, defense: 2, speed: 1.1 } },
   { id: 'spiked-hedgehog', name: 'Бронежопый шипастик', rarity: 'rare', weight: 0.2, minFloor: 31, spriteSize: 185, spriteX: 262, skillName: 'Колючий ответ', mechanic: 'Возвращает 20% фактически потерянного HP. Общий ответ за одну атаку героя ограничен собственной атакой шипастика до брони. Мультикаст делит этот лимит. Броня и уклонение работают, вампиризм разрешён.', ability: { kind: 'thorns', rate: 0.2 }, stats: { maxHp: 104, attack: 10, defense: 7, speed: 0.5 } },
@@ -32,10 +33,11 @@ export const ENEMIES = [
   { id: 'reflection-knight', name: 'Рыцарь отражения', rarity: 'rare', weight: 0.2, minFloor: 71, spriteSize: 191, spriteX: 262, skillName: 'Зеркальная стойка', mechanic: 'Каждая третья атака героя наносит на 50% меньше урона. Если рыцарь выжил, он отвечает ударом силой своей атаки вместо ближайшей обычной атаки. Все попадания мультикаста входят в одну атаку; вампиризм разрешён.', ability: { kind: 'mirror', every: 3, damageScale: 0.5 }, stats: { maxHp: 96, attack: 11, defense: 6, speed: 0.6 } },
   { id: 'almost-immortal-grandpa', name: 'Дед Бессмертный (почти)', rarity: 'rare', weight: 0.2, minFloor: 71, spriteSize: 191, spriteX: 262, skillName: 'Рано хоронишь', mechanic: 'Дважды переживает смертельное попадание и восстанавливает 80% максимального HP. После каждого спасения получает +15% исходной атаки и +10% исходной скорости. Третье смертельное попадание окончательное.', ability: { kind: 'last-stand', saves: 2, healRate: 0.8, attackBonus: 0.15, speedBonus: 0.1 }, stats: { maxHp: 58, attack: 9, defense: 2, speed: 0.65 } },
 ];
-export const enemiesForFloor = floor => ENEMIES.filter(enemy => (enemy.minFloor ?? 1) <= floor);
+export const enemiesForFloor = floor => ENEMIES.filter(enemy => (enemy.minFloor ?? 1) <= floor &&
+  (!enemy.windows || enemy.windows.some(([from,to]) => floor >= from && floor <= to)));
 export const BOSSES = [
   { id: 'boss-false-king', name: 'Барон Самозван', arena: 'arena-throne', quote: 'Корону купил. Подданных забыл.', mechanic: 'Каждый третий удар наносит ×1,6 урона.', skill: 'heavy-strike', stats: { maxHp: 92, attack: 11, defense: 3, speed: 0.66 } },
-  { id: 'boss-fungal-pope', name: 'Верховный гриб', arena: 'arena-catacombs', quote: 'Ты ещё не вступил в нашу грибницу?', mechanic: 'После каждой третьей атаки получает щит на 10% своего максимального HP.', skill: 'spore-shield', stats: { maxHp: 90, attack: 10, defense: 2, speed: 0.72 } },
+  { id: 'boss-fungal-pope', name: 'Верховный гриб', arena: 'arena-catacombs', quote: 'Ты ещё не вступил в нашу грибницу?', mechanic: 'После каждой третьей атаки получает щит на 10% своего максимального HP.', skill: 'spore-shield', stats: { maxHp: 85, attack: 10, defense: 2, speed: 0.72 } },
   { id: 'boss-necro-auditor', name: 'Некроаудитор', arena: 'arena-laboratory', quote: 'За смерть без декларации — штраф.', mechanic: 'При половине HP один раз входит в ярость: +20% атаки и +25% скорости.', skill: 'audit-rage', stats: { maxHp: 88, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'boss-hod-kotami', name: 'ХОД КОТАМИ', tribute: 'Гостевой босс · подкаст «Ход Котами»', arena: 'arena-throne', quote: 'Пятый удар? Обсудим после выпуска.', mechanic: 'Каждый пятый удар героя проходит мимо и не наносит урона.', skill: 'fifth-dodge', stats: { maxHp: 78, attack: 10, defense: 2, speed: 0.85 } },
 ];
@@ -91,7 +93,7 @@ export const SPECIAL_BOSSES = [
       'Раньше на три гигабайта целые миры помещались.'
     ]
   },
-  { id: 'boss-folika', name: 'Верховная жрица Фолика', every: 100, arena: 'arena-catacombs', quote: 'Чем крепче здоровье, тем щедрее подношение.', skillName: 'Двойное благословение', mechanic: 'Каждая вторая атака — два попадания по 65% силы. К силе атаки добавляется 1% максимума HP героя в начале боя. Броня и снижение урона работают. Вампиризм разрешён.', skill: 'double-blessing', heroHpRate: 0.01, doubleHitScale: 0.65, spriteSize: 215, spriteX: 254, stats: { maxHp: 96, attack: 10, defense: 3, speed: 0.7 } },
+  { id: 'boss-folika', name: 'Верховная жрица Фолика', every: 100, arena: 'arena-catacombs', quote: 'Чем крепче здоровье, тем щедрее подношение.', skillName: 'Двойное благословение', mechanic: 'Каждая вторая атака — два попадания по 65% силы. К силе атаки добавляется 1% максимума HP героя в начале боя. Броня и снижение урона работают. Вампиризм разрешён.', skill: 'double-blessing', heroHpRate: 0.01, doubleHitScale: 0.65, spriteSize: 215, spriteX: 254, stats: { maxHp: 260, attack: 10, defense: 3, speed: 0.7 } },
   { id: 'boss-baby-wolf', name: 'Малыш Вольф', floors: [60, 650], arena: 'arena-black-abyss', quote: '650 этажей прошёл. А ты до меня дойдёшь?', skillName: 'Кровь не донат', mechanic: 'Вампиризм не работает. Здесь сердечки не принимают. Подарок Графа и Жажда внимания не лечат и не увеличивают максимум HP.', skill: 'no-life-steal', spriteSize: 215, spriteX: 254, stats: { maxHp: 100, attack: 11, defense: 3, speed: 0.7 } },
 ];
 export function bossForFloor(floor) {
@@ -148,7 +150,7 @@ export const SPECIAL_REWARDS = [
   { id: 'coward-armor', art: 'coward-armor', rarity: 'cursed', name: 'Доспех трусливого демона', effect: '+8 к защите', cost: '−15% текущей атаки до конца забега', joke: 'Не больно. Но как-то неубедительно.', effects: [{ stat: 'defense', add: 8 }, { curse: true, stat: 'attack', multiply: 0.85 }] },
 ];
 REWARDS.push(...builds);
-SPECIAL_REWARDS.push(...finishers);
+SPECIAL_REWARDS.push(...finishers,...buildCurses);
 export const ALL_REWARDS = [...REWARDS, ...SPECIAL_REWARDS];
 export const REWARD_BY_ID = Object.fromEntries(ALL_REWARDS.map(reward => [reward.id, reward]));
 

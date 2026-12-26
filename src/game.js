@@ -1,3 +1,4 @@
+import {enterRoute} from './routes.js';
 import { checkSets, contract } from './sets.js';
 import { evolvedItems } from './evolutions.js';
 import { newEffects, onDamage, pulse } from './builds.js';
@@ -52,6 +53,7 @@ export function rewardCopyLimit(item, heroId) {
 }
 
 export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, consumables = {}, defeatedBosses) {
+  if (item.requiresAny && !item.requiresAny.some(id=>ownedItems.includes(id))) return false;
   if (item.requiresItem && !ownedItems.includes(item.requiresItem)) return false;
   if (item.requiresBoss && !defeatedBosses?.has(item.requiresBoss)) return false;
   const copies = ownedItems.filter(id => id === item.id).length;
@@ -64,12 +66,16 @@ export function rewardEligible(item, heroId, ownedItems = [], floor = Infinity, 
 
 export function rewardOffers(cleared, rng = Math.random, ownedItems = [], heroId = 'barbarian', specialRarity = null, consumables = {}, defeatedBosses, lock = null, banned = new Set()) {
   const pool = REWARDS.filter(item => !banned.has(item.id) && rewardEligible(item, heroId, ownedItems, cleared, consumables, defeatedBosses));
-  const milestone = cleared > 0 && cleared % 5 === 0;
+  const milestone = cleared > 0 && (cleared % 5 === 0 || specialRarity==='legendary' || specialRarity==='cursed');
   // Reserve precisely one ordinary slot, only if still legal in the new pool.
   const position = lock ? pool.findIndex(item => item.id === lock.id) : -1;
   const frozen = position < 0 ? null : pool.splice(position, 1)[0];
   const offers = [];
   const ordinarySlots = (milestone ? 2 : 3) - (frozen ? 1 : 0);
+  if(specialRarity==='rare' && frozen?.tier!=='rare'){
+    const rare=pool.filter(item=>item.tier==='rare');
+    if(rare.length)offers.push(pool.splice(pool.indexOf(rare[weightedIndex(rare,rng)]),1)[0]);
+  }
   while (offers.length < ordinarySlots) offers.push(pool.splice(weightedIndex(pool, rng), 1)[0]);
   if (milestone) {
     const rarity = cleared % 10 === 0 ? 'legendary' : (specialRarity ?? (rng() < BALANCE.milestoneLegendaryChance ? 'legendary' : 'cursed'));
@@ -163,6 +169,8 @@ export class Run {
   }
   get combatHero() {
     const h={...this.hero};h.maxHp=Math.max(1,Math.round(h.maxHp*this.effects.multiplier('maxHp')));
+    if(this.items.includes('toxic-fang')) h.damageMultiplier*=.9;
+    if(this.items.includes('spite-glove')) h.damageTakenMultiplier*=1.15;
     h.damageMultiplier*=this.magic?.damage??1;
     h.speed=Math.max(0.01,h.speed*this.effects.multiplier('speed'));if(this.heroId==='archer' && this.enemy?.heroAttackCycles>=10) h.speed*=1.1;
     h.speed*=this.magic?.speed??1;
@@ -204,6 +212,10 @@ export class Run {
   emit(type, detail = {}) {
     try { this.observer?.(type, detail, this); } catch { /* Observability cannot affect combat. */ }
   }
+  get enemySpriteId() {
+    return this.secondSprite && this.enemy.hp * 2 <= this.enemy.maxHp ? this.secondSprite : this.enemyId;
+  }
+
   startFloor() {
     if (this.state !== 'ready') return false;
     this.skippedFloor = false;
@@ -217,6 +229,7 @@ export class Run {
     const template = this.boss ?? enemyForFloor(this.floor, this.rng, this.enemyRarity);
     this.enemyPresentation = { size: template.spriteSize ?? (this.isBoss ? 215 : 191), x: template.spriteX ?? (this.isBoss ? 254 : 274) };
     this.enemyId = template.id;
+    this.secondSprite = template.secondSprite;
     this.enemyName = template.name;
     this.enemyAbility = template.ability ?? null;
     this.enemySkillName = template.skillName ?? '';
@@ -243,6 +256,7 @@ export class Run {
       }
       this.location = this.blockArena;
     }
+    enterRoute(this);
     this.enemyStart = { ...this.enemy };
     this.resetCombat();
     this.emit('floor_started');
@@ -548,7 +562,7 @@ export class Run {
     }
   }
   get healingMultiplier() {
-    return (this.trial?.healing??1)*(this.items.includes('odd-bandage') ? 1.1 : 1)*(this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing')*(this.modifiers?.active==='healing' ? .5 : 1);
+    return (this.items.includes('hell-stove') ? 0.8 : 1)*(this.trial?.healing??1)*(this.items.includes('odd-bandage') ? 1.1 : 1)*(this.state === 'battle' && this.enemyAbility?.kind === 'healing-suppression' ? this.enemyAbility.multiplier : 1)*this.effects.multiplier('healing')*(this.modifiers?.active==='healing' ? .5 : 1);
   }
   get lifeStealBlocked() {
     return this.effects.has('dry_law') || (this.boss?.skill === 'no-life-steal' && ['boss-intro', 'battle', 'second-chance'].includes(this.state));
@@ -610,13 +624,14 @@ export class Run {
     this.fortuneReward = !this.isBoss && this.effects.has('fortune_smile') && !debt;
     // Debt skips this choice. Fortune replaces all slots. Neither uses up a carried card.
     const lock = !debt && !this.fortuneReward ? this.pendingFreeze : null;
-    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, null, this.consumables, this.defeatedBosses, lock, this.banned);
+    if(this.elite && !skipped)this.routeReward=this.rng()<.25 || !this.eventItemPool('rare').length?'legendary':'rare';
+    this.offers = rewardOffers(this.cleared, this.rng, this.items, this.heroId, this.routeReward, this.consumables, this.defeatedBosses, lock, this.banned);
     if (lock) {
       this.pendingFreeze = null;
       if (this.offers[lock.index]?.id === lock.id) this.rewardLock = lock;
     }
     if(this.fortuneReward)this.offers=this.drawEventOffers('enhanced');
-    this.rewardRarity = this.offers.find(item => item.rarity)?.rarity ?? null;
+    this.rewardRarity = this.routeReward ?? this.offers.find(item => item.rarity)?.rarity ?? null;
     this.emit('floor_cleared', { skipped });
     if (debt) {
       if (loan) this.loanDebt--;
@@ -635,7 +650,7 @@ export class Run {
     if (next.every(item => previous.has(item.id))) {
       const replacements = (this.fortuneReward?this.eventItemPool('enhanced'):REWARDS).filter(item => !this.banned.has(item.id) && rewardEligible(item, this.heroId, this.items, this.cleared, this.consumables, this.defeatedBosses) && !previous.has(item.id) && !next.some(other => other.id === item.id));
       if (!replacements.length) return false;
-      const slot = next.findIndex(item => !item.rarity && item.id !== this.frozenId);
+      const slot = next.findIndex(item => !item.rarity && item.id !== this.frozenId && !(this.routeReward==='rare' && item.tier==='rare' && next.filter(i=>i.tier==='rare').length===1));
       if (slot < 0 && !this.fortuneReward) return false;
       next[Math.max(0,slot)] = replacements[weightedIndex(replacements, this.rng)];
     }
@@ -732,6 +747,7 @@ export class Run {
     this.state = 'ready';
     if(eventReward){this.randomEvents.current.status='completed';this.randomEvents.emit('random_event_effect_applied',{itemId:reward.id,before:beforeEventReward,after:{...this.combatHero}});}
     if (reward.skipFloor) {
+      if(this.cleared===20 && !this.path)this.deferredPath=true;
       this.startFloor();
       this.enemy.hp = 0;
       this.completeFloor(true);

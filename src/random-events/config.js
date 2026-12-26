@@ -1,4 +1,4 @@
-export const DEAL_IDS = ['forge','market','altar','loan'];
+export const DEAL_IDS = ['forge','market','altar','loan','donor','pharmacy','copier'];
 // Internal configuration. Do not copy weights, eligibility or outcome lists into player-facing documentation.
 export const SLOT_ID = 'goblin_slot_machine';
 export const SLOT = {id:SLOT_ID,name:'Гоблинский лохотрон',description:'Подозрительный магический автомат. Бесплатно. Последствия прилагаются.',art:'goblin-slot-machine',minFloor:10,chance:0.05,interval:15,durationMs:4000};

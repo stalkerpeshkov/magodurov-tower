@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {ENEMIES,enemiesForFloor} from '../src/data.js';
 import {chromium,html,art,bundle} from './reward-offline-harness.mjs';
-const newcomers=ENEMIES.filter(x=>x.ability), source=bundle.outputFiles[0].text;
+const newcomers=ENEMIES.filter(x=>x.ability || x.secondSprite), source=bundle.outputFiles[0].text;
 const gameAssignment=source.match(/var (\w+) = createArena\(\);/);
 assert.ok(gameAssignment,'Game test handle anchor missing');
 const code=source.replace(gameAssignment[0],gameAssignment[0]+' window.__enemyGame = '+gameAssignment[1]+';');
@@ -39,6 +39,27 @@ try {
   await page.locator('[data-action=pause]').click();await page.locator('.pause-overlay [data-action=enemy-info]').click();await page.locator('[data-action=close-enemy-info]').click();
   assert.equal(await page.locator('.pause-overlay').count(),1,'Closing info must preserve an existing pause');
   await page.locator('.pause-overlay [data-action=pause]').click();
+  if(enemy.secondSprite) {
+   await page.evaluate(()=>{
+     const r=window.__enemyRun;
+     r.enemy.hp=Math.floor(r.enemy.maxHp/2)+1;
+     r.nextHero=0;
+   });
+   await page.waitForFunction(key=>window.__enemyGame.scene.getScene('Arena').enemySprite.texture.key===key,enemy.secondSprite,{timeout:5000});
+   assert.equal(await image.evaluate(img=>img.src===window.__offlineArt['igor-daughter-rage']),true);
+   await page.locator('[data-action=enemy-info]').click();
+   await page.getByText('Вся в отца',{exact:true}).waitFor();
+   await page.locator('[data-action=close-enemy-info]').click();
+   await page.locator('#app').screenshot({path:'outputs/previews/new-enemy-'+enemy.secondSprite+'.png'});
+   await page.evaluate(()=>{
+     const r=window.__enemyRun;
+     r.hero.hp=1;
+     r.nextHero=100000;
+     r.nextEnemy=0;
+   });
+   await page.locator('[data-action=revive]').click({timeout:7000});
+   await page.waitForFunction(key=>window.__enemyGame.scene.getScene('Arena').enemySprite.texture.key===key,enemy.id,{timeout:5000});
+  }
   if(enemy.id==='doctor-malakhrenov') {
    await page.evaluate(()=>window.__enemyRun.hero.hp=1);await page.waitForTimeout(80);
    assert.equal(await page.locator('[data-flask-heal]').textContent(),'+30% HP');

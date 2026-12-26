@@ -20,6 +20,19 @@ export const dressing = {
   description:'Если после удара осталось меньше 35% HP, свитер отражает ещё 8% полученного прямого урона.'
 };
 
+export const stitches = {
+  name:'Швы разошлись', items:['surgeon','odd-bandage'], factor:1.35,
+  description:'Кровотечение наносит на 35% больше урона, если у цели осталось меньше половины HP.'
+};
+export const ferment = {
+  name:'Брожение в баке', items:['fuel-can','culture'], cooldown:1.5,
+  description:'Гремучая смесь может взрываться раз в 1,5 с вместо 2 с. Условия поджога и отравления сохраняются.'
+};
+export const reflex = {
+  name:'Стальные нервы', items:['wire','nervous-tic'], rate:.5,
+  description:'Каждая контратака Нервного тика дополнительно наносит урон в размере 50% твоей защиты. Шанс остаётся 20%.'
+};
+
 export function synergies(items){
   const has=id=>items.includes(id);
   const result=[];
@@ -32,6 +45,9 @@ export function synergies(items){
   if(has('spike-sweater')){
     if(fire)result.push(roast);
     if(has('odd-bandage'))result.push(dressing);
+  }
+  for(const rule of [stitches,ferment,reflex]){
+    if(rule.items.every(has)) result.push(rule);
   }
   return result;
 }

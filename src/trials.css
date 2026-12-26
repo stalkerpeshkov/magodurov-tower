@@ -12,3 +12,11 @@
 .trial-art .item-art{display:block;width:39px;height:39px;object-fit:contain;margin-bottom:18px}
 .trial-art .item-art+ .item-art{margin:18px 0 0 -14px}
 .trials .secondary{min-height:40px}
+.paths h2{color:#ffe299;margin:2px 0;font-size:23px}
+.paths{text-align:center;font:13px/1.35 Rubik,Arial}
+.paths .path-card{width:100%;min-height:63px;cursor:pointer}
+.paths .path-card .item-art{position:static;width:42px;height:42px;object-fit:contain;flex:none}
+.path-card strong{font-size:16px;color:#ffe197}
+.path-card small{margin-left:8px;color:#bdf794;font-size:11px}
+.paths>small{font-size:12px}
+.path-card strong,.path-card small{display:inline-block;margin-bottom:4px}

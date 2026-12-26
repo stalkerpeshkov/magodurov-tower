@@ -5,7 +5,10 @@ var TELEMETRY_CATALOG = {
     "forge",
     "market",
     "altar",
-    "loan"
+    "loan",
+    "donor",
+    "pharmacy",
+    "copier"
   ],
   "effectIds": [
     "magic_hangover",
@@ -135,7 +138,10 @@ var TELEMETRY_CATALOG = {
     "blood-type",
     "reverse-extinguisher",
     "toxic-cloud",
-    "last-argument"
+    "last-argument",
+    "hell-stove",
+    "toxic-fang",
+    "spite-glove"
   ],
   "enemies": [
     "mushroom",
@@ -171,7 +177,8 @@ var TELEMETRY_CATALOG = {
     "boss-vice-city-duo",
     "boss-todd",
     "boss-patch-keeper",
-    "underground-dweller"
+    "underground-dweller",
+    "igor-daughter"
   ],
   "bosses": [
     "boss-false-king",
@@ -231,7 +238,8 @@ var TELEMETRY_CATALOG = {
     "0.5.2",
     "0.6.0",
     "0.7.0",
-    "0.7.1"
+    "0.7.1",
+    "0.8.0"
   ],
   "heroFields": [
     "hp",

@@ -65,11 +65,11 @@ test('Расход сохраняется после смерти, возрож�
 
 test('Фласка не разгоняет HP суккуба, работает против Вольфа и отдельно показана в инвентаре',()=>{
   const r=new Run('succubus');r.cleared=59;r.startFloor();r.beginBossFight();r.hero.hp=10;
-  assert.ok(r.lifeStealBlocked);assert.equal(r.useConsumable(id),90);
-  assert.equal(r.hero.hp,100);assert.equal(r.hero.maxHp,120);assert.equal(r.lifeStealGrowth,0);
+  assert.ok(r.lifeStealBlocked);assert.equal(r.useConsumable(id),98);
+  assert.equal(r.hero.hp,108);assert.equal(r.hero.maxHp,130);assert.equal(r.lifeStealGrowth,0);
   assert.deepEqual(r.itemHealing,{});assert.ok(grant(r));
   const html=inventoryScreen(r,()=>'<i></i>');
-  assert.match(html,/В ЗАПАСЕ: 1 \/ 2/);assert.match(html,/Использовано: 1. Восстановлено: 90 HP/);
+  assert.match(html,/В ЗАПАСЕ: 1 \/ 2/);assert.match(html,/Использовано: 1. Восстановлено: 98 HP/);
   assert.ok(!html.includes('data-item="sturdy-flask"'));assert.ok(!/undefined|NaN/.test(html));
 });
 

@@ -60,7 +60,7 @@ export function createBook(storage=()=>localStorage){
         save()
       }
       if(type==='hit' && d.status==='blast')s.blast=true
-      if(type==='hit' && d.synergies?.length)s.returned=true
+      if(type==='hit' && (d.synergies?.length || d.steelReflex))s.returned=true
       if(type==='hit') s[d.from==='hero'?'dealt':'taken']+=d.damage
       if(type==='healing'||type==='revived'){
         s.healed+=d.amount

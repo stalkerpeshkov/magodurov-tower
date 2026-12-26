@@ -16,3 +16,7 @@
 body:has(.archive.deal,.inventory-overlay) .slot-dev-toggle{display:none}
 .deal .trade-note{display:block;color:#ffb5cd;font-size:12px;margin-top:2px}
 .deal:has(.trade-note) .market{width:96px;height:96px}
+.deal-emblem{--glow:#ff648c;display:grid;place-items:center;width:96px;height:96px;margin:3px auto;border:2px solid #efbc77;border-radius:50%;background:radial-gradient(var(--glow),#371b43 70%);box-shadow:0 0 0 4px #331932,0 0 20px #e9aa622b}
+.deal-emblem.pharmacy{--glow:#59decb}
+.deal-emblem.copier{--glow:#b084ef}
+.deal-emblem .item-art{position:static;width:78px;height:78px;object-fit:contain}

@@ -14,7 +14,7 @@ function fight(star=false) {
 test('Duo: unique floor, final stats and intro',()=>{
   for(let n=1;n<=7000;n++)assert.equal(bossForFloor(n)?.id==='boss-vice-city-duo',n===70);
   const r=fight(),e=r.enemy;
-  assert.deepEqual([e.hp,e.attack,e.defense],[1850,115,20]);
+  assert.deepEqual([e.hp,e.attack,e.defense],[2590,136,20]);
   assert.ok(Math.abs(e.speed-.85)<1e-10);
   assert.ok(r.boss.lines.includes(r.boss.line));
   r.tick(50);assert.equal(r.wantedLevel,0);
@@ -40,7 +40,7 @@ test('Direct damage at exact thresholds, with armor and temporary effects',()=>{
     for(let i=1;i<=30;i++){
       const hits=r.tick(1).filter(e=>e.type==='hit');
       assert.equal(hits[0].damage,Math.round(20*(k*(1+Math.floor(i/5)*.05))));
-      if(i%4===0)assert.equal(hits[1].damage,Math.round(100*(1+Math.min(5,i/4)/10)));
+      if(i%4===0)assert.equal(hits[1].damage,Math.round(121*(1+Math.min(5,i/4)/10)));
     }
   }
 });

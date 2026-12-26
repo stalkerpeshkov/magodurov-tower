@@ -106,3 +106,55 @@ test('altar protects recipe secrecy until discovery',()=>{
   assert.deepEqual(tradeNotes(run,altar,'argument-fork'),[]);
   assert.match(tradeNotes(run,altar,'argument-fork',new Set(['grill']))[0],/комплекта/);
 });
+import {offerDeal} from '../src/random-events/deals.js'
+import {dealScreen} from '../src/random-events/deal-ui.js'
+
+function lateDeal(id,prepare=()=>{}){
+  const run=new Run('mage',()=>0)
+  run.cleared=24
+  prepare(run)
+  const event=offerDeal(run,run.rng,null,id)
+  if(event)run.randomEvents.open(event)
+  return run
+}
+test('donation cannot kill, repeat or bypass frozen or banned cards',()=>{
+  const run=lateDeal('donor',r=>{
+    r.banned.add('rust-grater')
+    r.pendingFreeze={id:'bad-yogurt',index:0}
+  })
+  const m=run.randomEvents
+  const hp=run.hero.hp
+  assert.equal(m.current.choices.length,3)
+  assert.ok(!m.current.choices.some(id=>['rust-grater','bad-yogurt'].includes(id)))
+  assert.match(dealScreen(m.current,id=>id,run),/Останется/)
+  assert.ok(m.choose(0))
+  assert.ok(!m.choose(0))
+  assert.equal(run.hero.hp,hp-Math.ceil(hp*.2))
+  assert.ok(run.items.includes(m.current.choices[0]))
+  assert.equal(lateDeal('donor',r=>r.hero.hp=Math.ceil(r.hero.maxHp*.2)).state,'ready')
+})
+test('pharmacy only trades a real flask for eligible upgrades',()=>{
+  const prepare=r=>r.applyReward(REWARD_BY_ID['kid-matches'])
+  assert.equal(lateDeal('pharmacy').state,'ready')
+  assert.equal(lateDeal('pharmacy',r=>{prepare(r);r.consumables['sturdy-flask']=0}).state,'ready')
+  const run=lateDeal('pharmacy',prepare)
+  assert.deepEqual(run.randomEvents.current.choices,['fuel-can'])
+  assert.ok(run.randomEvents.choose(0))
+  assert.ok(run.items.includes('fuel-can'))
+  assert.equal(run.consumables['sturdy-flask'],0)
+  assert.equal(lateDeal('pharmacy',r=>{prepare(r);r.applyReward(REWARD_BY_ID['fuel-can'])}).state,'ready')
+})
+test('copier previews evolution, declining is free and copying costs a freeze',()=>{
+  const prepare=r=>{r.applyReward(REWARD_BY_ID.axe);r.applyReward(REWARD_BY_ID.axe)}
+  const run=lateDeal('copier',prepare)
+  assert.match(dealScreen(run.randomEvents.current,id=>id,run),/Топор, который смог/)
+  assert.ok(run.randomEvents.choose(0))
+  assert.equal(run.freezesRemaining,0)
+  assert.equal(run.items.length,3)
+  assert.ok(run.randomEvents.continue())
+  assert.equal(offerDeal(run,run.rng,null,'copier'),null)
+  const skip=lateDeal('copier',prepare)
+  assert.ok(skip.randomEvents.skip())
+  assert.equal(skip.freezesRemaining,1)
+  assert.equal(skip.items.length,2)
+})

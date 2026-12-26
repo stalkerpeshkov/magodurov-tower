@@ -82,7 +82,7 @@ export class Arena extends Phaser.Scene {
     }
     this.overlayFloorShade.setVisible(backdrop);
     this.heroSprite.setTexture(run?.heroId ?? 'barbarian').setVisible(fight);
-    this.enemySprite.setTexture(run?.enemyId ?? 'mushroom').setVisible(fight);
+    this.enemySprite.setTexture(run?.enemySpriteId ?? run?.enemyId ?? 'mushroom').setVisible(fight);
     // Герои нарисованы вправо, враги — влево.
     this.enemySprite.setFlipX(this.enemySprite.texture.key === 'madame-kandibober');
     fitSprite(this.heroSprite, 211);

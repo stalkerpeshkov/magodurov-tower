@@ -14,7 +14,7 @@ function fight(floor,rng=seededRandom(32)) {
   return r;
 }
 
-for (const [floor,hp,attack,defense,speed] of [[80,2400,145,24,.8],[90,3200,155,28,.9]]) {
+for (const [floor,hp,attack,defense,speed] of [[80,3840,184,24,.8],[90,5760,211,28,.9]]) {
   test('Stats, win, reset, next floor '+floor,()=>{
     const r=fight(floor);
     assert.deepEqual([r.enemy.hp,r.enemy.attack,r.enemy.defense],[hp,attack,defense]);
@@ -50,10 +50,10 @@ for (const [floor,hp,attack,defense,speed] of [[80,2400,145,24,.8],[90,3200,155,
 test('Todd crosses three thresholds with healing and no repeats',()=>{
   const r=fight(80,()=>.999);
   const events=[];
-  r.eventDamage(r.enemy,1800,events);
-  assert.equal(r.enemy.hp,840);
-  assert.equal(r.modifiers.healed,240);
-  r.eventDamage(r.enemy,300,events);
+  r.eventDamage(r.enemy,2880,events);
+  assert.equal(r.enemy.hp,1344);
+  assert.equal(r.modifiers.healed,384);
+  r.eventDamage(r.enemy,480,events);
   assert.deepEqual(r.modifiers.buffs,['heal','defense','speed']);
   assert.equal(r.enemy.defense,24*1.2);
   assert.ok(Math.abs(r.enemy.speed-.92)<1e-9);
@@ -62,7 +62,7 @@ test('Todd crosses three thresholds with healing and no repeats',()=>{
 test('Todd exact thresholds, lethal bypass and reproducibility',()=>{
   const r=fight(80,()=>0);
   for(let n=1;n<=3;n++){
-    r.eventDamage(r.enemy,599,[]);
+    r.eventDamage(r.enemy,959,[]);
     assert.equal(r.modifiers.buffs.length,n-1);
     r.eventDamage(r.enemy,1,[]);
     assert.equal(r.modifiers.buffs.length,n);

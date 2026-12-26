@@ -8,7 +8,7 @@ const byFloor = (a,b) => a.floor - b.floor;
 function creature(entry, floor, boss = false) {
   const stats = {...entry.stats};
   scaleEnemy(stats, floor, boss, BALANCE);
-  const schedule = entry.every ? `Каждый ${entry.every}-й этаж`
+  const schedule = entry.windows ? 'Этажи ' + entry.windows.map(w=>w.join('–')).join(' и ') : entry.every ? `Каждый ${entry.every}-й этаж`
     : entry.floors ? 'Этаж ' + entry.floors.join(' и ') : boss ? `Впервые на ${floor}-м этаже` : `С ${floor}-го этажа`;
   return {...entry, floor, stats, schedule, kind:boss ? 'Босс' : entry.rarity === 'rare' ? 'Редкий' : 'Обычный'};
 }
@@ -44,6 +44,7 @@ function itemNotes(item) {
   if(item.cost) notes.push(`<strong>Цена · ${item.cost}</strong>`);
   if(item.heroes) notes.push(item.heroes.map(id=>HEROES[id].name).join(', ')+' · другим героям нужен Учебник ОБЖ');
   if(item.requiresBoss) notes.push('После победы над боссом «'+bosses.find(b=>b.id===item.requiresBoss).name+'» в этом забеге');
+  if(item.requiresAny) notes.push('Нужен один из предметов: '+item.requiresAny.map(id=>'«'+REWARD_BY_ID[id].name+'»').join(' или '));
   if(item.requiresItem) notes.push('Нужен предмет «'+REWARD_BY_ID[item.requiresItem].name+'»');
   if(item.minFloor) notes.push('С '+item.minFloor+'-го этажа');
   if(item.unique) notes.push('Можно взять один раз');

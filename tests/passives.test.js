@@ -31,5 +31,5 @@ test('Игрушка только при пересечении порога, в
 });
 test('Лимит роста не сбрасывается вторым шансом',()=>{
  const r=fight('succubus');r.leech(100,[]);r.state='second-chance';r.revive();r.leech(100,[]);
- assert.equal(r.hero.maxHp,122);r.state='ready';r.cleared=1;r.startFloor();r.leech(100,[]);assert.equal(r.hero.maxHp,124);
+ assert.equal(r.hero.maxHp,132);r.state='ready';r.cleared=1;r.startFloor();r.leech(100,[]);assert.equal(r.hero.maxHp,134);
 });

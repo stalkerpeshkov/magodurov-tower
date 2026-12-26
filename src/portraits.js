@@ -9,6 +9,7 @@ export const portraits = {
   'madame-kandibober': [72,29,53],
   'omsk-bird': [62,27,64],
   'stump-tollkeeper': [83,26,55],
+  'igor-daughter': [71,23,37], 'igor-daughter-rage': [77,22,39],
   'underground-dweller': [81,31,49],
   'district-duo': [69,22,65],
   'goblin-padla': [58,46,54], 'spiked-hedgehog': [52,59,49],

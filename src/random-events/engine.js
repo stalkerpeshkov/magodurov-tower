@@ -19,6 +19,10 @@ export class RandomEventManager {
    if(ticket<SLOT.chance) event={id:SLOT.id,sloganId:pick(SLOGANS,this.cosmeticRng).id};
    else if(run.cleared>10 && ticket<SLOT.chance+.09) event=offerDeal(run,this.rng,this.current?.id);
    if(!event)return false;
+   return this.open(event);
+ }
+ open(event){
+   const run=this.run;
    this.lastAppeared=run.cleared;
    this.current={sloganId:null,...event,instanceId:event.id+'-'+(++this.sequence)+'-'+run.cleared,
      floor:run.cleared,status:'offered',result:null,applied:false};

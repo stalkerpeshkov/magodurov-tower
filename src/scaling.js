@@ -27,6 +27,11 @@ export function scaleEnemy(enemy, floor, boss, balance) {
     : floor <= 100 ? [1.3,1.1,1.05]
     : floor <= 200 ? [1.35,1.15,1.08]
     : [1.45,1.2,1.1];
+  // Two continuous ramps. Above 150 only the original curve keeps growing.
+  const mid = Math.max(0, Math.min(1, (floor - 50) / 50));
+  const late = Math.max(0, Math.min(1, (floor - 100) / 50));
+  enemy.maxHp *= 1 + mid * (boss ? 1 : .6) + late * .15;
+  enemy.attack *= 1 + (boss ? mid * .45 : 0) + late * .15;
   enemy.maxHp = Math.round(enemy.maxHp * (1 + balance.hpGrowth*(floor-1)) * bossHp * hp);
   enemy.hp = enemy.maxHp;
   enemy.attack = Math.round(enemy.attack * (1 + balance.attackGrowth*(floor-1)) * bossAttack * attack);

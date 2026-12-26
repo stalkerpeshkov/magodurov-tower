@@ -20,10 +20,10 @@ function training(r) {
   return r;
 }
 test('Семь новых врагов открываются строго с 31/51/71, боссов не заменяют',()=>{
-  assert.equal(fresh.length,7);assert.equal(ENEMIES.length,24);
+  assert.equal(fresh.length,7);assert.equal(ENEMIES.length,25);
   for(const e of fresh){assert.ok(!enemiesForFloor(e.minFloor-1).includes(e));assert.ok(enemiesForFloor(e.minFloor).includes(e));}
   assert.equal(enemiesForFloor(30).length,17);assert.equal(enemiesForFloor(31).length,20);
-  assert.equal(enemiesForFloor(51).length,22);assert.equal(enemiesForFloor(71).length,24);
+  assert.equal(enemiesForFloor(51).length,23);assert.equal(enemiesForFloor(71).length,24);
   for(const floor of [30,40,50,60,70,100,650]){const r=new Run('mage');r.cleared=floor-1;r.startFloor();assert.equal(r.enemyId,bossForFloor(floor).id);}
 });
 test('С 31-го редкие враги не идут подряд; второй шанс сохраняет того же врага',()=>{
@@ -81,8 +81,8 @@ test('Убитый берсерк не контратакует; ответ ув
 test('Доктор уменьшает фласку, вампиризм и рост HP ровно на 60%; награды не ослабляет',()=>{
   const r=fight('doctor-malakhrenov','succubus');r.hero.hp=1;
   assert.equal(r.healingMultiplier,.4);assert.equal(flaskState(r).healPercent,30);
-  assert.equal(r.useConsumable('sturdy-flask'),36);assert.equal(r.hero.hp,37);
-  r.hero.hp=r.hero.maxHp;r.leech(100,[]);assert.equal(r.hero.maxHp,122);assert.equal(r.hero.hp,122);
+  assert.equal(r.useConsumable('sturdy-flask'),39);assert.equal(r.hero.hp,40);
+  r.hero.hp=r.hero.maxHp;r.leech(100,[]);assert.equal(r.hero.maxHp,132);assert.equal(r.hero.hp,132);
   r.state='reward';assert.equal(r.healingMultiplier,1);
   r.hero.hp=1;r.offers=[{id:'potion',effects:[{stat:'hp',add:45}]}];r.chooseReward('potion');
   assert.equal(r.hero.hp,46);assert.equal(r.hero.defense,2);
