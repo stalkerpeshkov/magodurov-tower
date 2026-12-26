@@ -414,7 +414,7 @@ root.addEventListener('click', event => {
     case 'close-hero-info': root.querySelector('.hero-details-overlay')?.remove(); root.querySelector('[data-action=hero-info]')?.focus({ preventScroll: true }); break;
     case 'hero-prev': changeHero(-1); break;
     case 'hero-next': changeHero(1); break;
-    case 'fullscreen': toggleFullscreen(); break;
+    case 'fullscreen': toggleFullscreen(notify); break;
     case 'tools':
       root.innerHTML=towerMenu(armed);
       root.querySelector('[data-action=secrets]').focus({preventScroll:true});

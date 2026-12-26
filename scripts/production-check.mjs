@@ -217,6 +217,19 @@ try {
       await toggle.click();
       await toggle.click();
       assert.deepEqual((await windowCalls()).slice(-2),['requestFullscreen','exitFullscreen']);
+      const original = await page.evaluate(() => {
+        const app=window.Telegram.WebApp;
+        window.restoreRequest=app.requestFullscreen;
+        app.requestFullscreen=()=>window.__tgEvents.fullscreenFailed();
+        return app.isFullscreen;
+      });
+      assert.equal(original,false);
+      await toggle.click();
+      await toggle.click();
+      await page.waitForFunction(()=>!!document.fullscreenElement);
+      await toggle.click();
+      await page.waitForFunction(()=>!document.fullscreenElement);
+      await page.evaluate(()=>{window.Telegram.WebApp.requestFullscreen=window.restoreRequest});
       await page.locator('.pause-overlay [data-action=pause]').click();
     }
     if(mode==='telegram') {
