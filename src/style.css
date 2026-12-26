@@ -14,3 +14,16 @@
 #ui[data-screen=select] .start{position:absolute;bottom:47px;left:18px;margin:0;min-height:48px}
 #ui[data-screen=select]>.footnote{position:absolute;bottom:15px;left:0;right:0;margin:0}
 #loading{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#140e26;color:#f5d38b;font-size:14px}
+
+/* Долгое нажатие в игре не должно выделять интерфейс. */
+#app {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#app img { -webkit-user-drag: none; }
+#app :is(input, textarea, .spells code) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

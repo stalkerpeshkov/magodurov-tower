@@ -58,6 +58,9 @@ import { createArena } from './arena.js';
 import { setupTelegram, toggleFullscreen } from './telegram.js';
 
 const root = document.querySelector('#ui');
+document.querySelector('#app').addEventListener('dragstart', event => {
+  if (event.target.closest?.('img')) event.preventDefault();
+});
 const toast = document.querySelector('#toast');
 let screen = 'menu', chosenHero = Object.keys(HEROES)[0], run = null, paused = false, transition = false, toastTimer, inventoryOpen = false;
 const battleSpeeds = [1, 1.5, 2];

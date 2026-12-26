@@ -77,6 +77,17 @@ try {
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('magodurov.audio.v1')).effectsOn),false);
     // Must exist even when the endpoint or Telegram SDK is unavailable.
     assert.equal(await page.locator('.menu-copy,[data-action=blog],[data-action=secrets],.statistics-link').count(),0);
+    assert.deepEqual(await page.locator('#app').evaluate(app => {
+      const panel = document.createElement('div');
+      panel.className = 'spells';
+      panel.innerHTML = '<span>Текст</span><img><input><code>Код</code>';
+      app.append(panel);
+      const selection = Array.from(panel.children, el => getComputedStyle(el).userSelect);
+      const drag = new DragEvent('dragstart', {bubbles:true, cancelable:true});
+      panel.querySelector('img').dispatchEvent(drag);
+      panel.remove();
+      return [selection, drag.defaultPrevented];
+    }), [['none','none','text','text'], true]);
     const controls=await page.locator('.tower-icon').evaluateAll(buttons=>buttons.map(b=>{
       const a=b.getBoundingClientRect(), i=b.querySelector('svg').getBoundingClientRect();
       return Math.abs(a.left+a.right-i.left-i.right)<1 && Math.abs(a.top+a.bottom-i.top-i.bottom)<1;
