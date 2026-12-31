@@ -4,7 +4,8 @@ import {createGuide} from './guide.js';
 import './guide.css';
 import {chooseCover} from './menu-cover.js';
 import {synergyHint} from './synergies.js';
-import {applyTrial,trialMenu} from './trials.js';
+import {openCard} from './result-card.js';
+import {applyTrial,trialMenu,dailyChallenge} from './trials.js';
 import './trials.css';
 import {dealScreen} from './random-events/deal-ui.js';
 import './random-events/deals.css';
@@ -272,12 +273,24 @@ function launch(){
  if(run.magic)audio.play('magicStart');
  nextFloor();
 }
-function start(code=null,trial=null){
+function startDaily(date){
+ const today=dailyChallenge();
+ if(date!==today.date){
+   screen='select';
+   root.innerHTML=trialMenu(chosenHero,itemIcon,journal.best);
+   notify('Начался новый день. Проверь условия испытания.');
+   return;
+ }
+ start(null,today.trial.id,today);
+}
+
+function start(code=null,trial=null,daily=null){
  if(run)telemetry.finish(run,'restarted');
  recap=journal.track();
- run=new Run(chosenHero,rng,(...args)=>{ telemetry.observe(...args); recap.observe(...args); if(args[0]==='set_completed') notify('✦ Комплект «'+args[1].name+'» собран!'); });
+ run=new Run(daily?.heroId ?? chosenHero,daily ? seededRandom(daily.seed) : rng,(...args)=>{ telemetry.observe(...args); recap.observe(...args); if(args[0]==='set_completed') notify('✦ Комплект «'+args[1].name+'» собран!'); });
  armed=null;
  if(trial)applyTrial(run,trial);
+ run.daily=daily;
  if(code){
    const entry=book.known.get(code.id);
    applyCode(run,code,entry.found?'found':'entered');
@@ -435,8 +448,16 @@ root.addEventListener('click', event => {
       }
       break;
     case 'trial-back': render(); root.querySelector('.trial-open')?.focus(); break;
+    case 'result-card':
+      if(screen==='defeat'){
+        toast.classList.remove('visible');
+        openCard(root,run,recap,notify);
+      }
+      break;
+    case 'daily-run': if(screen==='select'&&!armed)startDaily(target.dataset.date); break;
     case 'trial-run': if(screen==='select'&&!armed)start(null,target.dataset.trial); break;
     case 'start': case 'retry':
+      if(target.dataset.action==='retry'&&run?.daily){ startDaily(run.daily.date); break; }
       if(target.dataset.action==='retry'&&run?.trial){ start(null,run.trial.id); break; }
       if(armed)panel('ЗАПРЕТНАЯ МАГИЯ',spellCard(armed)+'<p>Этот забег не учитывается в обычном рейтинге башни.</p>'+spellButton('coded','Начать с кодом')+spellButton('plain','Начать обычный забег'));
       else start();

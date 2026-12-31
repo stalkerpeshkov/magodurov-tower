@@ -30,6 +30,10 @@ export function createBook(storage=()=>localStorage){
       scores[mode][id]=Number.isSafeInteger(value)&&value>0?value:0
     }
   }
+  scores.daily={}
+  for(const [date,value] of Object.entries(data.daily??{})){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isSafeInteger(value)&&value>0) scores.daily[date]=value
+  }
   const unlocked=new Set(awards.map(a=>a[0]).filter(id=>Array.isArray(data.awards)&&data.awards.includes(id)))
   const known=new Set(sets.filter(set=>Array.isArray(data.sets)&&data.sets.includes(set.id)).map(set=>set.id))
   function save(){
@@ -39,10 +43,12 @@ export function createBook(storage=()=>localStorage){
   function track(){
     const s={dealt:0,taken:0,healed:0,bosses:0,skips:0,flasks:0,seconds:0,newAwards:[]}
     function update(r){
-      const board=scores[r.trial?.id ?? (r.magic?'magic':'plain')]
+      const slot=r.daily?.date ?? r.heroId
+      const board=scores[r.daily ? "daily" : r.trial?.id ?? (r.magic?'magic':'plain')]
       let changed=false
-      if(r.cleared>board[r.heroId]){
-        board[r.heroId]=r.cleared
+      if(r.cleared>(board[slot]??0)){
+        board[slot]=r.cleared
+        if(r.daily) for(const old of Object.keys(board).sort().slice(0,-7)) delete board[old]
         s.record=changed=true
       }
       if(!r.magic&&!r.trial) for(const [id,name,,test] of awards){
@@ -89,11 +95,11 @@ export function summary(r,s,icon,note){
   const stats=[['Время в бою',clock],['Побед над боссами',s.bosses],['Урон нанесён',s.dealt],['Урон получен',s.taken],['Восстановлено HP',s.healed],['Выпито фласок',s.flasks],['Боссов пропущено',s.skips],['Второй шанс',r.secondChanceUsed?'Да':'Нет']]
   return `<div class="archive defeat recap"><h2>${s.dead?'Башня оказалась выше.':'Забег завершён'}</h2>
   <small>${s.dead?'☠ '+r.enemyName+' · этаж '+r.floor:'Ты ушёл на своих двоих · этаж '+r.floor}</small>
-  <div class="result"><span>${s.record?'♛ НОВЫЙ РЕКОРД ГЕРОЯ':'ПРОЙДЕНО ЭТАЖЕЙ'}</span><strong>${r.cleared}</strong><p>${HEROES[r.heroId].name} · ${r.trial?.name ?? (r.magic?'Забег с запретной магией':'Обычный забег')}</p></div>
+  <div class="result"><span>${s.record?(r.daily?'♛ РЕКОРД ДНЯ':'♛ НОВЫЙ РЕКОРД ГЕРОЯ'):'ПРОЙДЕНО ЭТАЖЕЙ'}</span><strong>${r.cleared}</strong><p>${HEROES[r.heroId].name} · ${r.daily ? "Испытание дня · "+r.daily.label.slice(0,5) : r.trial?.name ?? (r.magic?'Забег с запретной магией':'Обычный забег')}</p></div>
   <div class="history-scroll">
   ${s.newAwards.length?`<article class="earned">★ ${s.newAwards.join(' · ')}</article>`:''}
   ${sets.filter(set=>r.activeSets?.has(set.id)).map(set=>`<article class="earned">✦ ${set.name}</article>`).join('')}
   <div class="run-totals">${stats.map(([label,value])=>`<span>${label} <b>${Math.round(value)||value}</b></span>`).join('')}</div>
   <h3>Моя сборка · ${r.items.length}</h3><div class="loot-grid">${inventoryStacks(r.items).map(({item,count})=>`<span>${icon(item.id)}<b>${count>=3 && evolutions[item.id]?"★":""}×${count}</b>${item.name}</span>`).join('')||'Без наград'}</div></div>
-  <small>${note}</small><button class="gold" data-action="retry">↻ ${r.trial?"ПОВТОРИТЬ":"ЕЩЁ ЗАБЕГ"}</button><button class="secondary" data-action="menu">В ГЛАВНОЕ МЕНЮ</button></div>`
+  <small>${note}</small><button class="gold" data-action="retry">↻ ${r.trial?"ПОВТОРИТЬ":"ЕЩЁ ЗАБЕГ"}</button><div class="result-actions"><button class="secondary" data-action="result-card">Карточка</button><button class="secondary" data-action="menu">В главное меню</button></div></div>`
 }

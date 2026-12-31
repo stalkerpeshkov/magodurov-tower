@@ -4,6 +4,10 @@
 .best-grid b{color:#922649}
 .personal strong{align-self:center;padding:5px 13px;border-radius:10px;background:#542640;color:#ffe5a1}
 .archive,.archive.recap{position:absolute;inset:0;z-index:99;background:linear-gradient(#301c40f7,#21182bfa);display:flex;flex-direction:column;gap:7px;padding:23px 16px 17px;text-align:center;color:#ffe3a3;font:13px Rubik,Arial}
+.result-actions{display:flex;gap:7px;flex:none}
+.archive .result-actions .secondary{margin:0;width:auto;display:grid;place-items:center;flex:1;min-width:0;padding:0 4px;font-size:12px;text-decoration:none}
+.archive.share-card{z-index:101;justify-content:center;background:#20132f}
+.share-card img{display:block;height:455px;width:auto;margin:4px auto 10px;border-radius:10px;box-shadow:0 4px 12px #140b23}
 .archive h2,.archive h3{margin:0;color:#ffda85}
 .archive h2{font-size:22px}
 .archive small{color:#efcde9;font-size:11px}
